@@ -25,5 +25,5 @@ C1 = {isa = XCConfigurationList; buildConfigurations = (D1, D2); defaultConfigur
 C2 = {isa = XCConfigurationList; buildConfigurations = (D3, D4); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 }; rootObject = A1; }
 P
-S='PRODUCT_NAME = GrowMyTree; PRODUCT_BUNDLE_IDENTIFIER = "app.treeidrew.game"; INFOPLIST_FILE = App/Info.plist; GENERATE_INFOPLIST_FILE = YES; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; IPHONEOS_DEPLOYMENT_TARGET = 17.0; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_VERSION = 5.0; CODE_SIGN_STYLE = Automatic; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 2; CODE_SIGN_ENTITLEMENTS = App.entitlements;'
+S='PRODUCT_NAME = GrowMyTree; PRODUCT_BUNDLE_IDENTIFIER = "app.treeidrew.game"; INFOPLIST_FILE = App/Info.plist; GENERATE_INFOPLIST_FILE = YES; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; IPHONEOS_DEPLOYMENT_TARGET = 17.0; TARGETED_DEVICE_FAMILY = "1,2"; SWIFT_VERSION = 5.0; CODE_SIGN_STYLE = Automatic; MARKETING_VERSION = 0.1.0; CURRENT_PROJECT_VERSION = 3; CODE_SIGN_ENTITLEMENTS = App.entitlements;'
 sed -i '' "s|{SETTINGS}|{ $S }|" GrowMyTree.xcodeproj/project.pbxproj
