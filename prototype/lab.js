@@ -232,9 +232,9 @@ export function* labBit(canvas, opt = {}) {
   const sprite = (col, s, x, y, z, op = 1, parent = world) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); parent.add(m); return m; };
   const blob = blobTexture(), G0 = { tall: H0 > W0, world, scene, room, tods, ticks, lamps, sprite, blob, noiseTex };
   const feltTex = noiseTex(256, (x, s) => { const d = x.createImageData(s, s), R = rng(5); for (let i = 0; i < s * s; i++) { const v = 105 + R() * 120; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); x.globalAlpha = .4; for (let i = 0; i < 500; i++) { x.strokeStyle = R() > .5 ? '#fff' : '#444'; x.beginPath(); const a = R() * s, b = R() * s; x.moveTo(a, b); x.lineTo(a + (R() - .5) * 26, b + (R() - .5) * 26); x.stroke(); } }, 2);
-  if (night) { scene.fog = new THREE.FogExp2(0x2b3f7d, room ? .02 : .026); forest(G0); yield; if (room) yield* dining({ ...G0, rng, C }); else cabin(G0); yield; }
-  if (ice) { scene.fog = new THREE.Fog(0xf6bfd2, 13, 62); iceLand(G0); }
-  if (felt) craftTable({ ...G0, feltTex });
+  if (night) { scene.fog = new THREE.FogExp2(0x2b3f7d, room ? .02 : .026); yield* forest(G0); yield; if (room) yield* dining({ ...G0, rng, C }); else yield* cabin(G0); yield; }
+  if (ice) { scene.fog = new THREE.Fog(0xf6bfd2, 13, 62); yield* iceLand(G0); }
+  if (felt) yield* craftTable({ ...G0, feltTex });
   yield;
   // a breath of light behind the tree, so its outline reads at every hour
   const aura = room || felt ? null : sprite(0xffffff, 9.5, 0, 2.5, -2.4, 0); if (aura) { aura.renderOrder = -3; tods.push((t) => { aura.material.color.copy(c3(ice ? [0x5fa8ff, 0xffc2d0, 0xffffff] : [0x5f86ff, 0xffc69a, 0xffffff], t)); aura.material.opacity = n3([.2, .3, .12], t); }); }

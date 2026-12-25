@@ -82,37 +82,55 @@ function lidGeo(form, fh, off) { // around its own middle; the skirt goes on wit
   const g = s.done(); g.userData.mid = mid; return g;
 }
 
-let satin = null, glowMap = null; // shared by all presents, made once
+let satin = null, glowMap = null, rayMap = null; // shared by all presents, made once
 function sharedMaps() {
   if (satin) return; const c = canvasOf(64, 16), g = c.getContext('2d'); g.fillStyle = '#f7f7f7'; g.fillRect(0, 0, 64, 16); g.fillStyle = '#fff'; g.fillRect(4, 0, 4, 16); g.fillRect(56, 0, 4, 16); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, 0, 3, 16); g.fillRect(61, 0, 3, 16); g.fillRect(9, 0, 1.500, 16); g.fillRect(53.500, 0, 1.500, 16);
   satin = new THREE.CanvasTexture(c); satin.colorSpace = THREE.SRGBColorSpace; satin.wrapT = THREE.RepeatWrapping; satin.anisotropy = 4;
   const d = canvasOf(128), x = d.getContext('2d'), q = x.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(.25, 'rgba(255,255,255,.55)'); q.addColorStop(.6, 'rgba(255,255,255,.13)'); q.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = q; x.fillRect(0, 0, 128, 128); glowMap = new THREE.CanvasTexture(d);
+  const e = new Uint8Array(256 * 4); for (let i = 0; i < 256; i++) e.set([i, i, i, 255], i * 4); rayMap = new THREE.DataTexture(e, 256, 1); rayMap.minFilter = rayMap.magFilter = THREE.LinearFilter; rayMap.needsUpdate = true;
 }
 
-// One big picture, or a pattern that repeats? A picture gets its ribbon to one side, so that the ribbon does not cross a face.
-function isPicture(paper) {
-  const c = canvasOf(32), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(paper, 0, 0, 32, 32); const d = g.getImageData(0, 0, 32, 32).data; let sum = 0; for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) for (let k = 0; k < 3; k++) sum += Math.abs(d[(y * 32 + x) * 4 + k] - d[(y * 32 + x + 16) * 4 + k]); return sum / (32 * 16 * 3) > 5;
+// What a sheet of paper looks like, read once: is it one big picture or a pattern that repeats (a picture gets its ribbon to one
+// side, so that the ribbon does not cross a face), and its strongest colours, for the confetti.
+const looks = new WeakMap();
+function lookOf(paper) {
+  const had = looks.get(paper); if (had) return had;
+  const c = canvasOf(56, 32), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(paper, 0, 0, 32, 32); g.imageSmoothingEnabled = false; g.drawImage(paper, 32, 0, 24, 24); const d = g.getImageData(0, 0, 56, 32).data; let sum = 0; for (let y = 0; y < 32; y++) for (let x = 0; x < 16; x++) for (let k = 0; k < 3; k++) sum += Math.abs(d[(y * 56 + x) * 4 + k] - d[(y * 56 + x + 16) * 4 + k]);
+  const bins = new Map(); for (let y = 0; y < 24; y++) for (let x = 32; x < 56; x++) { const i = (y * 56 + x) * 4, hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]), k = (d[i] >> 6) * 16 + (d[i + 1] >> 6) * 4 + (d[i + 2] >> 6), e = bins.get(k) || [0, 0, 0, 0, 0]; e[0] += d[i]; e[1] += d[i + 1]; e[2] += d[i + 2]; e[3]++; e[4] += .15 + (hi - lo) / 255; bins.set(k, e); }
+  const cols = [...bins.values()].sort((a, b) => b[4] - a[4]).slice(0, 6).filter((e) => e[3] > 2).map((e) => new THREE.Color().setRGB(e[0] / e[3] / 255, e[1] / e[3] / 255, e[2] / e[3] / 255, THREE.SRGBColorSpace)), out = { picture: sum / (32 * 16 * 3) > 5, cols }; looks.set(paper, out); return out;
+}
+function coloursOf(paper, ribbon) { const out = [...lookOf(paper).cols, new THREE.Color(ribbon)]; if (out.length < 3) out.push(new THREE.Color('#ffd257'), new THREE.Color('#ffffff')); return out; }
+
+// The paper shapes are the same for every present of one form: cut once, used by all
+const cuts = new Map(); let standing = 0; // presents that use them now
+function letGo() { for (const c of cuts.values()) for (const g of [...c.walls, c.shut, c.lid, c.floor]) g.dispose(); for (const t of [satin, glowMap, rayMap]) if (t) t.dispose(); } // the copies on the graphics chip; the shapes themselves stay
+function cutOf(shape, form, off) {
+  const key = `${shape}/${off}`; if (cuts.has(key)) return cuts.get(key);
+  const { w, h } = form, round = form === FORMS.round, fh = Math.round(512 * h / form.face), count = round ? 6 : 4, turn = (i) => i * TAU / count + (round ? TAU / 12 : 0), s = soup(), M = new THREE.Matrix4(), walls = round ? [wallGeo(form, fh, 1), wallGeo(form, fh, 0)] : [wallGeo(form, fh)];
+  for (let i = 0; i < count; i++) s.add(walls[i % walls.length], M.makeRotationY(turn(i)).multiply(new THREE.Matrix4().makeTranslation(0, 0, w / 2)));
+  const floor = round ? new THREE.CircleGeometry(w / 2 - WALL, 40) : new THREE.PlaneGeometry(w - WALL, w - WALL); { const uv = floor.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ...inRect(AT.inner, uv.getX(i), uv.getY(i))); }
+  const out = { count, turn, walls, shut: s.done(), lid: lidGeo(form, fh, off), floor }; cuts.set(key, out); return out;
 }
 
-// The strongest colours of the drawing, for the confetti
-function coloursOf(paper, ribbon) {
-  const c = canvasOf(24), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(paper, 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, bins = new Map();
-  for (let i = 0; i < d.length; i += 4) { const hi = Math.max(d[i], d[i + 1], d[i + 2]), lo = Math.min(d[i], d[i + 1], d[i + 2]), k = (d[i] >> 6) * 16 + (d[i + 1] >> 6) * 4 + (d[i + 2] >> 6), e = bins.get(k) || [0, 0, 0, 0, 0]; e[0] += d[i]; e[1] += d[i + 1]; e[2] += d[i + 2]; e[3]++; e[4] += .15 + (hi - lo) / 255; bins.set(k, e); }
-  const out = [...bins.values()].sort((a, b) => b[4] - a[4]).slice(0, 6).filter((e) => e[3] > 2).map((e) => new THREE.Color().setRGB(e[0] / e[3] / 255, e[1] / e[3] / 255, e[2] / e[3] / 255, THREE.SRGBColorSpace)); out.push(new THREE.Color(ribbon)); if (out.length < 3) out.push(new THREE.Color('#ffd257'), new THREE.Color('#ffffff')); return out;
+/** Two specks with the surfaces of a present (paper, ribbon and confetti; light), so that their shaders are built before the first one stands. colours(material) gives them the game's colours. */
+export function giftSample(colours = () => {}) {
+  sharedMaps(); const g = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), paper = new THREE.MeshStandardMaterial({ map: satin, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), light = new THREE.MeshBasicMaterial({ map: rayMap, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }); colours(paper);
+  for (const m of [paper, light]) { const o = new THREE.Mesh(geo, m); o.frustumCulled = false; o.castShadow = o.receiveShadow = m === paper; g.add(o); } g.scale.setScalar(1e-6); g.position.set(0, 2, 0); return g;
 }
 
 export function createGift({ paper, ribbon = '#f0303f', shape = 'box', size = .6, calm = isCalm() } = {}) {
-  sharedMaps(); const form = FORMS[shape] || FORMS.box, { w, h } = form, round = form === FORMS.round, fh = Math.round(512 * h / form.face), root = new THREE.Group(), body = new THREE.Group(), R0 = rng(11); root.add(body); body.scale.setScalar(size);
+  standing++; let gone = false; sharedMaps(); const form = FORMS[shape] || FORMS.box, { w, h } = form, round = form === FORMS.round, fh = Math.round(512 * h / form.face), root = new THREE.Group(), body = new THREE.Group(), R0 = rng(11); root.add(body); body.scale.setScalar(size);
   // --- paper parts
   const atlas = canvasOf(PX), tex = new THREE.CanvasTexture(atlas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const paperMat = new THREE.MeshStandardMaterial({ map: tex, roughness: .46 }), ribMat = new THREE.MeshStandardMaterial({ color: ribbon, map: satin, roughness: .34, metalness: .08, side: THREE.DoubleSide });
+  // paper, ribbon and confetti are one kind of material on purpose: every other kind costs a phone up to a second the first time
+  const paperMat = new THREE.MeshStandardMaterial({ map: tex, roughness: .46, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), ribMat = new THREE.MeshStandardMaterial({ color: ribbon, map: satin, roughness: .34, metalness: .08, side: THREE.DoubleSide });
   const mesh = (g, m, parent = body) => { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = true; parent.add(o); return o; };
-  const count = round ? 6 : 4, walls = round ? [wallGeo(form, fh, 1), wallGeo(form, fh, 0)] : [wallGeo(form, fh)], hinges = [], s = soup(), M = new THREE.Matrix4(), turn = (i) => i * TAU / count + (round ? TAU / 12 : 0), half = w / 2;
-  for (let i = 0; i < count; i++) { const g = walls[i % walls.length], q = new THREE.Group(); q.rotation.y = turn(i); const o = mesh(g, paperMat, q); o.position.z = half; q.visible = false; body.add(q); hinges.push(o); s.add(g, M.makeRotationY(turn(i)).multiply(new THREE.Matrix4().makeTranslation(0, 0, half))); }
-  const floor = round ? new THREE.CircleGeometry(half - WALL, 40) : new THREE.PlaneGeometry(w - WALL, w - WALL); { const uv = floor.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, ...inRect(AT.inner, uv.getX(i), uv.getY(i))); } const plate = mesh(floor, paperMat); plate.rotation.x = -Math.PI / 2; plate.position.y = .012; plate.castShadow = false;
-  const shut = mesh(s.done(), paperMat), lid = mesh(lidGeo(form, fh, !round && isPicture(paper) ? .25 * w : 0), paperMat), lidY = lid.geometry.userData.mid;
+  const off = !round && lookOf(paper).picture ? .25 * w : 0, cut1 = cutOf(FORMS[shape] ? shape : 'box', form, off), hinges = [], half = w / 2;
+  for (let i = 0; i < cut1.count; i++) { const q = new THREE.Group(); q.rotation.y = cut1.turn(i); const o = mesh(cut1.walls[i % cut1.walls.length], paperMat, q); o.position.z = half; q.visible = false; body.add(q); hinges.push(o); }
+  const plate = mesh(cut1.floor, paperMat); plate.rotation.x = -Math.PI / 2; plate.position.y = .012; plate.castShadow = false;
+  const shut = mesh(cut1.shut, paperMat), lid = mesh(cut1.lid, paperMat), lidY = lid.geometry.userData.mid;
   // --- ribbon: every piece is a soft strip whose shape is a function of the opening time
-  const ACROSS = 5, strips = [], top = h + WALL + .006, off = !round && isPicture(paper) ? .25 * w : 0, tw = round ? Math.PI / 4 : 0; let verts = 0;
+  const ACROSS = 5, strips = [], top = h + WALL + .006, tw = round ? Math.PI / 4 : 0; let verts = 0;
   const strip = (n, wide, pose, notch = 0) => { strips.push({ n, wide, pose, notch, at: verts }); verts += (n + 1) * ACROSS; };
   const P = { x: 0, y: 0, z: 0, wx: 0, wy: 0, wz: 0, arch: 0 };
   const dirX = (a) => Math.sin(a), dirZ = (a) => Math.cos(a);
@@ -141,12 +159,21 @@ export function createGift({ paper, ribbon = '#f0303f', shape = 'box', size = .6
   }
   // --- light and confetti: nothing of this is drawn while the present is closed
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color: new THREE.Color('#ffd98a').multiplyScalar(1.5), transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, fog: false })); glow.visible = false; glow.renderOrder = 3; body.add(glow);
-  const RAYS = 12, rayP = [], rayC = []; for (let i = 0; i < RAYS; i++) { const a = i / RAYS * TAU + R0() * .3, wd = .07 + R0() * .08, len = 1.1 + R0() * .7, tilt = .42 + R0() * .3; for (const [d, r, y, c] of [[-wd * .4, .1, 0, .5], [wd * .4, .1, 0, .5], [wd, tilt * len, len, 0], [-wd * .4, .1, 0, .5], [wd, tilt * len, len, 0], [-wd, tilt * len, len, 0]]) { rayP.push(Math.sin(a + d) * r, y, Math.cos(a + d) * r); rayC.push(c, c * .8, c * .42); } }
-  const rayGeo = new THREE.BufferGeometry(); rayGeo.setAttribute('position', new THREE.Float32BufferAttribute(rayP, 3)); rayGeo.setAttribute('color', new THREE.Float32BufferAttribute(rayC, 3)); const rays = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false })); rays.visible = false; body.add(rays);
-  const CN = calm ? 0 : 130, bit = new THREE.PlaneGeometry(.05, .032), conf = new THREE.InstancedMesh(bit, new THREE.MeshStandardMaterial({ roughness: .6, side: THREE.DoubleSide }), Math.max(1, CN)), cs = new Float32Array(Math.max(1, CN) * 10), dummy = new THREE.Object3D(); conf.frustumCulled = false; conf.visible = false; conf.castShadow = false; body.add(conf);
-  function paintBits() { const cols = coloursOf(paper, ribbon); for (let i = 0; i < Math.max(1, CN); i++) conf.setColorAt(i, cols[i % cols.length]); conf.instanceColor.needsUpdate = true; }
+  const RAYS = 12, rayP = [], rayU = [], rayI = []; for (let i = 0; i < RAYS; i++) { const a = i / RAYS * TAU + R0() * .3, wd = .07 + R0() * .08, len = 1.1 + R0() * .7, tilt = .42 + R0() * .3; for (const [d, r, y, c] of [[-wd * .4, .1, 0, .5], [wd * .4, .1, 0, .5], [wd, tilt * len, len, 0], [-wd * .4, .1, 0, .5], [wd, tilt * len, len, 0], [-wd, tilt * len, len, 0]]) { rayP.push(Math.sin(a + d) * r, y, Math.cos(a + d) * r); rayU.push((.5 + c * 510) / 256, .5); } const n = i * 6; rayI.push(n, n + 1, n + 2, n + 3, n + 4, n + 5, n, n + 2, n + 1, n + 3, n + 5, n + 4); }
+  const rayGeo = new THREE.BufferGeometry(); rayGeo.setAttribute('position', new THREE.Float32BufferAttribute(rayP, 3)); rayGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rayU, 2)); rayGeo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(rayP.length), 3)); /* unused, but without it the shader would be another one */ rayGeo.setIndex(rayI); const rays = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ map: rayMap, color: new THREE.Color(.5, .4, .21), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); /* the shader of the soft patches on the floor; seen from both sides because every triangle lies there twice */ rays.visible = false; body.add(rays);
+  const CN = calm ? 0 : 130, cs = new Float32Array(Math.max(1, CN) * 10), cp = new Float32Array(CN * 12), cn = new Float32Array(CN * 12), cu = new Float32Array(CN * 8), ci = [], bitGeo = new THREE.BufferGeometry(); for (let i = 0; i < CN; i++) ci.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+  for (const [k, a, n] of [['position', cp, 3], ['normal', cn, 3], ['uv', cu, 2]]) bitGeo.setAttribute(k, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage)); bitGeo.setIndex(ci);
+  const conf = mesh(bitGeo, new THREE.MeshStandardMaterial({ map: tex, roughness: .6, side: THREE.DoubleSide })); conf.frustumCulled = false; conf.visible = false; conf.castShadow = false;
+  function paintBits() { // each colour is a small square on the big sheet, each piece of confetti shows one of them
+    const cols = coloursOf(paper, ribbon), g = atlas.getContext('2d'); cols.forEach((c, i) => { g.fillStyle = `#${c.getHexString()}`; g.fillRect(400 + i * 24, 900, 24, 24); });
+    for (let i = 0; i < CN; i++) for (let j = 0; j < 4; j++) { cu[(i * 4 + j) * 2] = (412 + (i % cols.length) * 24) / PX; cu[(i * 4 + j) * 2 + 1] = 1 - 912 / PX; } bitGeo.attributes.uv.needsUpdate = true;
+  }
   function burst() { for (let i = 0; i < CN; i++) { const a = R0() * TAU, v = .35 + R0() * 1.7, k = i * 10; cs[k] = Math.sin(a) * .2 * w; cs[k + 1] = h * .8; cs[k + 2] = Math.cos(a) * .2 * w; cs[k + 3] = Math.sin(a) * v; cs[k + 4] = 3.4 + R0() * 3.4; cs[k + 5] = Math.cos(a) * v; cs[k + 6] = R0() * TAU; cs[k + 7] = 4 + R0() * 9; cs[k + 8] = R0() * TAU; cs[k + 9] = .8 + R0() * .7; } conf.visible = CN > 0; }
-  function bits(dt) { const fade = shutting ? clamp(1 - (OPEN - T) / .7) : 1 - span(age, 4.5, 6.2); if (fade <= 0) { conf.visible = false; return; } const drag = Math.exp(-1.9 * dt); for (let i = 0; i < CN; i++) { const k = i * 10; if (cs[k + 1] > .014) { cs[k + 3] *= drag; cs[k + 5] *= drag; cs[k + 4] = cs[k + 4] * drag - 4.2 * dt; cs[k] += (cs[k + 3] + Math.sin(age * 3 + i) * .16) * dt; cs[k + 1] = Math.max(.013 + (i % 9) * .0012, cs[k + 1] + cs[k + 4] * dt); cs[k + 2] += (cs[k + 5] + Math.cos(age * 2.600 + i) * .16) * dt; cs[k + 6] += cs[k + 7] * dt; dummy.rotation.set(cs[k + 6], cs[k + 8], cs[k + 6] * .7); } else dummy.rotation.set(-Math.PI / 2, 0, cs[k + 8]); dummy.position.set(cs[k], cs[k + 1], cs[k + 2]); dummy.scale.setScalar(cs[k + 9] * fade); dummy.updateMatrix(); conf.setMatrixAt(i, dummy.matrix); } conf.instanceMatrix.needsUpdate = true; }
+  function bits(dt) { const fade = shutting ? clamp(1 - (OPEN - T) / .7) : 1 - span(age, 4.5, 6.2); if (fade <= 0) { conf.visible = false; return; } const drag = Math.exp(-1.9 * dt); for (let i = 0; i < CN; i++) { const k = i * 10; if (cs[k + 1] > .014) { cs[k + 3] *= drag; cs[k + 5] *= drag; cs[k + 4] = cs[k + 4] * drag - 4.2 * dt; cs[k] += (cs[k + 3] + Math.sin(age * 3 + i) * .16) * dt; cs[k + 1] = Math.max(.013 + (i % 9) * .0012, cs[k + 1] + cs[k + 4] * dt); cs[k + 2] += (cs[k + 5] + Math.cos(age * 2.600 + i) * .16) * dt; cs[k + 6] += cs[k + 7] * dt; lay(i, cs[k + 6], cs[k + 8], cs[k + 6] * .7, fade); } else lay(i, -Math.PI / 2, 0, cs[k + 8], fade); } bitGeo.attributes.position.needsUpdate = bitGeo.attributes.normal.needsUpdate = true; }
+  function lay(i, rx, ry, rz, fade) { // the four corners of one piece
+    const k = i * 10, q = i * 12, a = Math.cos(rx), b = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz), s = cs[k + 9] * fade, u = .025 * s, v = .016 * s, X = c * e * u, Y = (a * f + b * e * d) * u, Z = (b * f - a * e * d) * u, x = -c * f * v, y = (a * e - b * f * d) * v, z = (b * e + a * f * d) * v;
+    for (let j = 0; j < 4; j++) { const m = j === 0 || j === 3 ? -1 : 1, n = j < 2 ? -1 : 1, o = q + j * 3; cp[o] = cs[k] + X * m + x * n; cp[o + 1] = cs[k + 1] + Y * m + y * n; cp[o + 2] = cs[k + 2] + Z * m + z * n; cn[o] = d; cn[o + 1] = -b * c; cn[o + 2] = a * c; }
+  }
 
   // --- one owner of the whole pose
   let T = 0, going = 0, shutting = false, age = 0, told = true, reveal = null, afterShut = null, jump = 9, dirty = true, isOpen = false, clock = 0;
@@ -161,7 +188,7 @@ export function createGift({ paper, ribbon = '#f0303f', shape = 'box', size = .6
   function lights() { // calm: the light alone tells the story
     const on = shutting ? 0 : calm ? bump(T, 0, CALM) + (T >= CALM_REVEAL ? .3 * (1 - span(age, .5, 3)) : 0) : span(T, 1.18, 1.3) * (1 - .72 * span(age, .25, 1.1)) * (1 - span(age, 2.5, 4.5)); glow.visible = on > .004; rays.visible = glow.visible && !calm; glow.material.opacity = clamp(on) * (calm ? .95 : .7); const z = calm ? 2.6 : 1.3 + 1.5 * on; glow.scale.set(z, z, 1); glow.position.y = calm ? h * .55 : h * .75; rays.material.opacity = on * .8; rays.position.y = h * .35; rays.rotation.y = clock * .35; rays.scale.setScalar(.7 + .4 * on);
   }
-  function setPaper(c, colour) { if (c) paper = c; if (colour) { ribbon = colour; ribMat.color.set(ribbon); } paintAtlas(atlas, paper, form, ribbon); tex.needsUpdate = true; paintBits(); }
+  function setPaper(c, colour) { if (c) paper = c; if (colour) { ribbon = colour; ribMat.color.set(ribbon); } paintAtlas(atlas, paper, form, ribbon); paintBits(); tex.needsUpdate = true; }
   setPaper(paper); pose(0);
   const api = {
     root, size, height: (h + WALL) * size, radius: 1.9 * size, // radius: floor space the opened parcel needs
@@ -176,7 +203,7 @@ export function createGift({ paper, ribbon = '#f0303f', shape = 'box', size = .6
       if (going) { T = clamp(T + dt * (going > 0 ? 1 : -end / (calm ? .5 : SHUT)), 0, end); dirty = true; if (going > 0 && !told && T >= tell) { told = true; age = 0; burst(); if (reveal) reveal(); } if (T === end && going > 0) going = 0; if (T === 0 && going < 0) { going = 0; shutting = false; conf.visible = false; const f = afterShut; afterShut = null; pose(0); if (f) f(); } }
       if (told && T >= tell) age += dt; if (dirty) { pose(calm ? (T >= CALM_REVEAL ? OPEN : 0) : T); dirty = false; } if (conf.visible) bits(dt); lights();
     },
-    dispose() { root.removeFromParent(); body.traverse((o) => { if (o.geometry && !o.isSprite) o.geometry.dispose(); }); conf.dispose(); tex.dispose(); for (const m of [paperMat, ribMat, glow.material, rays.material, conf.material]) m.dispose(); },
+    dispose() { if (gone) return; gone = true; root.removeFromParent(); for (const g of [rib, rayGeo, bitGeo]) g.dispose(); tex.dispose(); if (--standing === 0) letGo(); for (const m of [paperMat, ribMat, glow.material, rays.material, conf.material]) m.dispose(); },
   };
   return api;
 }

@@ -317,11 +317,16 @@ export function openCard(host, { photo, start, onClose, save, sound, toys = [] }
 
   // --- picture of the card on the screen
   function lay() {
-    buttons(); const m = sh.mid(); k = Math.min((m.w - 16) / W, (m.h - 16) / H); const w = Math.floor(W * k), h = Math.floor(H * k); rect = { x: m.x + (m.w - w) / 2, y: m.y + (m.h - h) / 2, w, h };
+    pieces = []; buttons(); const m = sh.mid(); k = Math.min((m.w - 16) / W, (m.h - 16) / H); const w = Math.floor(W * k), h = Math.floor(H * k); rect = { x: m.x + (m.w - w) / 2, y: m.y + (m.h - h) / 2, w, h };
     Object.assign(card.style, { left: (m.w - w) / 2 + 'px', top: (m.h - h) / 2 + 'px', width: w + 'px', height: h + 'px' });
     const d = Math.min(2, window.devicePixelRatio || 1), cw = Math.min(W, Math.round(w * d)), ch = Math.round(cw * H / W); for (const c of [baseF, inkF, baseB, inkB]) { c.width = cw; c.height = ch; }
-    base(); const g = baseB.getContext('2d'); g.setTransform(cw / W, 0, 0, cw / W, 0, 0); paintBack(g, W, H); inkAll(); thumbs();
+    base(); inkAll(); thumbs();
+    piece(() => { const g = baseB.getContext('2d'); g.setTransform(cw / W, 0, 0, cw / W, 0, 0); paintBack(g, W, H); flipPic(); });
   }
+  // What the child cannot see yet (the back of the card, the little frame pictures) is painted one piece per picture, so that the card lands without a jerk
+  let pieces = [], pieceAt = 0;
+  function piece(f) { pieces.push(f); if (!pieceAt) pieceAt = requestAnimationFrame(nextPiece); }
+  function nextPiece() { pieceAt = 0; if (sh.closed) { pieces = []; return; } const f = pieces.shift(); if (f) f(); if (pieces.length && !pieceAt) pieceAt = requestAnimationFrame(nextPiece); }
   function base() { const g = baseF.getContext('2d'); g.setTransform(baseF.width / W, 0, 0, baseF.width / W, 0, 0); paintFront(g, photo, S.frame, W, H); }
   function inkAll(skip) { for (const s of ['front', 'back']) { const g = ctx[s], f = g.canvas.width / W; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(f, 0, 0, f, 0, 0); paintInk(g, S[s], S.art, skip); } flipPic(); }
   // --- buttons
@@ -336,7 +341,7 @@ export function openCard(host, { photo, start, onClose, save, sound, toys = [] }
     let p = sh.area.m.querySelector('.pop'); if (strip && !p) { p = document.createElement('div'); p.className = 'pop'; p.innerHTML = toys.map((t, i) => button(`toy:${i}`, t.name || 'Toy', `<img alt="" draggable="false" src="${t.thumb}">`)).join(''); sh.area.m.append(p); } else if (!strip && p) p.remove(); flipPic();
   }
   function thumbs() { const z = Math.round(Math.max(60, sh.info.b) * Math.min(2, window.devicePixelRatio || 1)), f = z / Math.max(W, H); let small = photo; if (photo && photo.width > 700) { small = canvasOf(photo.width * 480 / photo.width, photo.height * 480 / photo.width); small.getContext('2d').drawImage(photo, 0, 0, small.width, small.height); }
-    sh.area.l.querySelectorAll('canvas').forEach((c) => { c.width = W * f; c.height = H * f; const g = c.getContext('2d'); g.scale(f, f); paintFront(g, small, c.dataset.f, W, H); }); }
+    sh.area.l.querySelectorAll('canvas').forEach((c) => { c.width = W * f; c.height = H * f; piece(() => { const g = c.getContext('2d'); g.scale(f, f); paintFront(g, small, c.dataset.f, W, H); }); }); }
   function flipPic() { // the button shows the other side of this very card
     const c = sh.area.r.querySelector('[data-k=flip] canvas'); if (!c) return; const g = c.getContext('2d'), o = side === 'front' ? [baseB, inkB] : [baseF, inkF], m = 116 / Math.max(W, H), w = W * m, h = H * m; g.clearRect(0, 0, 150, 150); g.save(); g.translate(75, 66); g.transform(1, -.1, 0, 1, 0, 0); g.shadowColor = 'rgba(40,20,60,.5)'; g.shadowBlur = 6; g.fillStyle = '#fff'; g.fillRect(-w / 2, -h / 2, w, h); g.shadowColor = 'transparent'; o.forEach((i) => { if (i.width) g.drawImage(i, -w / 2, -h / 2, w, h); }); g.restore();
     g.lineCap = g.lineJoin = 'round'; for (const [c1, lw] of [['#fff', 20], ['#ff7a1f', 11]]) { g.strokeStyle = g.fillStyle = c1; g.lineWidth = lw; g.beginPath(); g.moveTo(28, 116); g.quadraticCurveTo(75, 146, 114, 122); g.stroke(); g.lineWidth = lw - 5; g.beginPath(); g.moveTo(106, 106); g.lineTo(128, 108); g.lineTo(120, 130); g.closePath(); g.fill(); g.stroke(); }

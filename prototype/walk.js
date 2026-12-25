@@ -210,7 +210,12 @@ function bendAt(U, px, py, pz, leg) {
 }
 
 // ===================================================================== a rig from the outline
+const rigs = new WeakMap(); // the same drawing walks the same way in every place
 function rigOf(points, mesh) {
+  const had = rigs.get(points); if (had && had.geometry === mesh.geometry) return had.rig;
+  const rig = makeRig(points, mesh); rigs.set(points, { geometry: mesh.geometry, rig }); return rig;
+}
+function makeRig(points, mesh) {
   const S = read(points), k = S.kind, lie = k === 'wiggly' && S.H > S.W * 1.15, feet = k === 'wide' || k === 'tall';
   const cb = lie ? 0 : 1, sb = lie ? -1 : 0; // a squiggle drawn upright lies down first
   const rest = S.pts.map(([x, y]) => [cb * x - sb * y, sb * x + cb * y]);
@@ -284,8 +289,9 @@ function eyesOf(S, r, mesh) { // the friendliest spot: room for two eyes, high u
   return out;
 }
 
+const paints = new WeakMap(); // reading a picture back from the graphics chip is slow: once per picture
 function toyColour(mesh) { // average paint of the toy, for its felt feet
-  const m = mesh.material, c = new THREE.Color(0xffc9a0);
+  const m = mesh.material, c = new THREE.Color(0xffc9a0), had = m.map && m.map.image && paints.get(m.map); if (had && had.v === m.map.version) return had.c.clone();
   try {
     if (m.map && m.map.image) {
       const k = document.createElement('canvas'); k.width = k.height = 8; const x = k.getContext('2d', { willReadFrequently: true }); x.drawImage(m.map.image, 0, 0, 8, 8);
@@ -293,7 +299,7 @@ function toyColour(mesh) { // average paint of the toy, for its felt feet
       c.setRGB(r / 4080, g / 4080, b / 4080, THREE.SRGBColorSpace);
     } else c.copy(m.color);
   } catch { /* a picture that may not be read keeps the soft default */ }
-  const h = {}; c.getHSL(h); return c.setHSL(h.h, Math.min(1, h.s * 1.05), h.l > .3 ? h.l * .62 : h.l + .16);
+  const h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s * 1.05), h.l > .3 ? h.l * .62 : h.l + .16); if (m.map) paints.set(m.map, { v: m.map.version, c: c.clone() }); return c;
 }
 
 // ===================================================================== small helpers for the caller
@@ -314,6 +320,12 @@ const spring = (s, to, response, damping, dt) => { const w = TAU / response, n =
 const near = (s, to, rate, dt) => s + (to - s) * (1 - Math.exp(-rate * dt));
 
 // ===================================================================== the walkers
+/** A speck with the walking version of this toy's surface, so that its shader is built before the toy is set on the floor. */
+export function walkSample(body) {
+  const g = new THREE.Group(), geo = new THREE.PlaneGeometry(1, 1), U = newUniforms(); geo.setAttribute('aLeg', new THREE.BufferAttribute(new Float32Array(4).fill(-1), 1));
+  const o = new THREE.Mesh(geo, patch(body.material.clone(), U, false, body.material)); o.customDepthMaterial = patch(new THREE.MeshDepthMaterial(), U, true); o.frustumCulled = false; o.castShadow = true; o.receiveShadow = body.receiveShadow; g.add(o); g.scale.setScalar(1e-6); g.position.set(0, 2, 0); return g;
+}
+
 export function createWalkers({ scene, bounds, avoid = [], calm = false, sound = null, ground = null, size = clamp((bounds.x1 - bounds.x0) * .075, .34, .42), face = false, prints = false }) {
   const list = [], root = new THREE.Group(); root.name = 'walkers'; scene.add(root);
   const floor = ground || (() => 0), quiet = () => typeof calm === 'function' ? !!calm() : !!calm;
@@ -321,8 +333,9 @@ export function createWalkers({ scene, bounds, avoid = [], calm = false, sound =
   let nShoe = 0, nEye = 0, nLid = 0, nBlob = 0, ids = 0, clock = 0, meetIn = 9; const beat = { on: false, bpm: 100, at: 0, phase: 0 };
 
   // ---------- shared small parts: six draw calls for all walkers together
-  const felt = (c, r = .95) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
-  const many = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); m.frustumCulled = false; m.castShadow = shadow; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; };
+  // All small parts share one shader (the one of the background firs): vertex colours, a colour per piece, both sides. Building another one takes a phone up to a second
+  const felt = (c, r = .95) => new THREE.MeshStandardMaterial({ color: c, roughness: r, vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+  const many = (geo, mat, n, shadow) => { const m = new THREE.InstancedMesh(geo, mat, n); if (mat.vertexColors) { if (!geo.attributes.color) geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3)); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); } m.frustumCulled = false; m.castShadow = shadow; m.count = 0; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); root.add(m); return m; };
   const shoeGeo = new THREE.SphereGeometry(1, 18, 12); { const p = shoeGeo.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0) p.setY(i, p.getY(i) * .55); shoeGeo.translate(0, .55, .25); shoeGeo.computeVertexNormals(); }
   const legGeo = new THREE.CylinderGeometry(1, 1, 1, 12, 1, true); legGeo.translate(0, .5, 0);
   const shoes = many(shoeGeo, felt(0xffffff), MAX * 2, true), shins = many(legGeo, felt(0xffffff), MAX * 2, true);
@@ -334,14 +347,14 @@ export function createWalkers({ scene, bounds, avoid = [], calm = false, sound =
     const c = new Float32Array((na + nb) * 3); for (let i = 0; i < na + nb; i++) c.set(i < na ? [.018, .013, .03] : [1, 1, 1], i * 3); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
     g.setIndex([...a.index.array, ...Array.from(b.index.array, (i) => i + na)]); a.dispose(); b.dispose(); return g;
   })();
-  const pupils = many(pupGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .2 }), MAX * 2, false);
-  const lids = many(new THREE.TorusGeometry(1, .2, 8, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0x241a2c, roughness: .5, side: THREE.DoubleSide }), MAX * 2, false); // closed eyes: a smile or a sleepy curve
-  const multiply = (frag) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: 'attribute float aK;varying float k;varying vec2 v;void main(){k=aK;v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: frag });
+  const pupils = many(pupGeo, felt(0xffffff, .2), MAX * 2, false);
+  const lids = many(new THREE.TorusGeometry(1, .2, 8, 14, Math.PI), felt(0x241a2c, .5), MAX * 2, false); // closed eyes: a smile or a sleepy curve
+  const multiply = (print) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, blending: THREE.MultiplyBlending, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uP: { value: print } }, // 0 a soft shadow, 1 a footprint
+    vertexShader: 'attribute float aK;varying float k;varying vec2 v;void main(){k=aK;v=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}', fragmentShader: 'uniform float uP;varying float k;varying vec2 v;void main(){float a=uP>.5?k:k*pow(max(0.,1.-dot(v,v)),1.6);gl_FragColor=vec4(mix(vec3(1.),uP>.5?vec3(.56,.64,.86):vec3(.2,.17,.3),a),1.);}' });
   const darken = (m, n) => { m.geometry.setAttribute('aK', new THREE.InstancedBufferAttribute(new Float32Array(n), 1)); m.renderOrder = 1; return m.geometry.attributes.aK; };
   const flat = new THREE.PlaneGeometry(2, 2); flat.rotateX(-Math.PI / 2);
-  const blobs = many(flat, multiply('varying float k;varying vec2 v;void main(){float a=k*pow(max(0.,1.-dot(v,v)),1.6);gl_FragColor=vec4(mix(vec3(1.),vec3(.2,.17,.3),a),1.);}'), MAX * 3, false), blobK = darken(blobs, MAX * 3);
-  const printMat = prints ? multiply('varying float k;varying vec2 v;void main(){gl_FragColor=vec4(mix(vec3(1.),vec3(.56,.64,.86),k),1.);}') : null;
+  const blobs = many(flat, multiply(0), MAX * 3, false), blobK = darken(blobs, MAX * 3);
+  const printMat = prints ? multiply(1) : null;
 
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(), SC = new THREE.Vector3(), ankle = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
@@ -674,8 +687,12 @@ export function createWalkers({ scene, bounds, avoid = [], calm = false, sound =
     w.caps = group.children.filter((o) => o !== body).map((o) => { o.matrixAutoUpdate = false; o.castShadow = false; return { o, local: local.get(o) }; }); group.matrixAutoUpdate = false;
     const keep = keepIn(w, { x: at.x, z: at.z }); w.x = w.px = keep.x; w.z = w.pz = keep.z;
     w.feet = rig.feet.map((f, i) => ({ rest: { x: f.x, z: rig.stub ? .06 : 0 }, side: i % 2, first: i < 2, t: 1, x: w.x, y: 0, z: w.z, fx: 0, fz: 0, ox: 0, oz: 0, rx: 0, rz: 0, up: true }));
-    if (prints) { const max = 16, sh = new THREE.Shape(S.pts.filter((_, i) => i % 4 === 0).map(([x, y]) => new THREE.Vector2(x - rig.mx * rig.cb, y - S.c[1]))), g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); const m = many(g, printMat, max, false); m.count = max; for (let i = 0; i < max; i++) m.setMatrixAt(i, M.makeScale(0, 0, 0)); w.prints = { mesh: m, k: darken(m, max), age: new Float32Array(max).fill(99), n: 0, max }; }
+    if (prints) { const max = 16, g = soleOf(S, rig); const m = many(g, printMat, max, false); m.count = max; for (let i = 0; i < max; i++) m.setMatrixAt(i, M.makeScale(0, 0, 0)); w.prints = { mesh: m, k: darken(m, max), age: new Float32Array(max).fill(99), n: 0, max }; }
     root.add(group); list.push(w); w.act = wake(w, Math.max(0, (at.y || 0) - floor(w.x, w.z) - (S.y1 - S.y0) / 2 * from)); if (position && at.y === undefined) w.air = 0; pose(w, 0); return w.id;
+  }
+  function soleOf(S, rig) { // the flat print of a drawing, cut out once; every walker gets its own fading values on it
+    if (!S.sole) { const q = S.sole = new THREE.ShapeGeometry(new THREE.Shape(S.pts.filter((_, i) => i % 4 === 0).map(([x, y]) => new THREE.Vector2(x - rig.mx * rig.cb, y - S.c[1])))); q.rotateX(-Math.PI / 2); }
+    const g = new THREE.BufferGeometry(); g.setIndex(S.sole.index); for (const k of Object.keys(S.sole.attributes)) g.setAttribute(k, S.sole.attributes[k]); return g;
   }
   const legOf = (S, x, y) => { const i = cellOf(x), j = cellOf(y); let best = -1, bd = 99; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const X = i + a, Y = j + b, d = a * a + b * b; if (d >= bd || X < 0 || Y < 0 || X >= GN || Y >= GN) continue; const l = S.low.label[Y * GN + X]; if (l < 0) continue; bd = d; best = S.low.legs.findIndex((q) => q.r === S.low.root(l)); } return best; };
   function outlineOf(body) { const p = body.geometry.attributes.position, v = []; for (let i = 0; i < p.count; i += 3) v.push([p.getX(i), p.getY(i)]); const h = hullOf(v); h.push(h[0]); return h; }

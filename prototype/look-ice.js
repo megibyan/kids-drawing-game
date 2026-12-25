@@ -1,18 +1,24 @@
 // The ice kingdom: mountains with snowy tops, a dark clear lake, glowing crystals at the edges.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { C, rng, lerp, clamp, smooth, c3, n3, makeSky, ridge, mist, tint, decal, canvas } from './look-kit.js';
+import { C, rng, lerp, clamp, smooth, c3, n3, makeSky, ridge, mist, tint, decal } from './look-kit.js';
 
-function range(seed, w, d, h, nx, nz) { // a mountain range as a height field, snow where it is high and not steep
-  const g = new THREE.PlaneGeometry(w, d, nx, nz); g.rotateX(-Math.PI / 2);
+function* range(seed, w, d, h, nx, nz) { // a mountain range as a height field, snow where it is high and not steep
+  const g = new THREE.PlaneGeometry(w, d, nx, nz); yield; g.rotateX(-Math.PI / 2); yield;
   const p = g.attributes.position, R = rng(seed), peaks = Array.from({ length: 11 }, (_, i) => [(i + .5 + (R() - .5) * .7) / 11 * w - w / 2, (R() - .5) * d * .3, (.5 + R() * .5) * h * (.55 + .55 * smooth(Math.abs((i - 5) / 5))), 1.4 + R() * 1.1]);
   for (let i = 0; i < p.count; i++) {
+    if (i % 450 === 449) yield;
     const x = p.getX(i), z = p.getZ(i); let y = 0;
     for (const [a, b, k, s] of peaks) { const q = Math.hypot((x - a), (z - b) * 1.1), ang = Math.atan2(z - b, x - a); y = Math.max(y, k * (1 - q / (k * s * .62) * (1 + .16 * Math.sin(ang * 5 + a) + .08 * Math.sin(ang * 11 + b)))); }
     y += (Math.sin(x * 2.1 + z) * Math.sin(z * 2.7 + seed) * .16 + Math.sin(x * 5.3) * Math.sin(z * 4.1) * .07) * Math.min(1, y); p.setY(i, y - .1);
   }
-  const f = g.toNonIndexed(); f.computeVertexNormals(); const N = f.attributes.normal;
-  return tint(f, (x, y, z, i) => { const s = smooth((y / h - .2 + (N.getY(i) - .55) * .9 + .1 * Math.sin(x * 3 + z * 2)) * 2.6); return C(0x5f7fd0).lerp(C(0xffffff), s); });
+  yield; const f = g.toNonIndexed(); yield; f.computeVertexNormals(); yield; const N = f.attributes.normal;
+  const Q = f.attributes.position.array, n = Q.length, c = new Float32Array(n), blue = C(0x5f7fd0);
+  for (let i = 0; i < n; i += 3) {
+    if (i % 9000 === 8997) yield;
+    const s = smooth((Q[i + 1] / h - .2 + (N.array[i + 1] - .55) * .9 + .1 * Math.sin(Q[i] * 3 + Q[i + 2] * 2)) * 2.6); c[i] = blue.r + (1 - blue.r) * s; c[i + 1] = blue.g + (1 - blue.g) * s; c[i + 2] = blue.b + (1 - blue.b) * s;
+  }
+  f.setAttribute('color', new THREE.BufferAttribute(c, 3)); return f;
 }
 function crystal(R, h, r) { // a six-sided column with a pointed, slightly off-centre tip
   const g = new THREE.CylinderGeometry(r * .82, r, h, 6, 1).toNonIndexed(), t = new THREE.ConeGeometry(r * .82, h * .42, 6, 1).toNonIndexed(), a = R() * 6; g.translate(0, h / 2, 0); t.translate(0, h * 1.21, 0);
@@ -20,13 +26,13 @@ function crystal(R, h, r) { // a six-sided column with a pointed, slightly off-c
   return tint(q, (x, y) => lo.clone().lerp(hi, clamp(y / top) ** 1.2));
 }
 
-export function iceLand({ tall, world, tods, ticks, sprite, blob }) {
+export function* iceLand({ tall, world, tods, ticks, sprite, blob }) {
   const MIST = [0x4f7ad0, 0xf6cfe0, 0xdff3fd];
   const sky = makeSky({ top: [0x070b34, 0x3570cc, 0x2b8be6], mid: [0x1c2f86, 0xa8b0ee, 0x86cff6], low: [0x3f66c0, 0xffc6bc, 0xe2f6ff], cloud: [0x2d3f92, 0xffc0d0, 0xffffff], moon: tall ? [.055, .215, -1] : [.2, .19, -1], sun: tall ? [[.1, .11], [-.08, .2]] : [[.2, .095], [-.26, .2]], aurora: 1.7 });
   world.add(sky.mesh); tods.push(sky.tod); ticks.push(sky.tick);
   const back = ridge({ z: -48, y: -.5, h: 10, f: .07, seed: 6, order: -9, snow: .75, top: [0x31479f, 0x8a78cc, 0x8fbfec], mist: MIST }); world.add(back.mesh); tods.push(back.tod);
-  const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });
-  for (const [s, z, w, h, d] of [[3, -30, 58, 7.2, 14], [8, -21, 50, 4.2, 9]]) { const m = new THREE.Mesh(range(s, w, d, h, 92, 18), rock); m.position.z = z; world.add(m); }
+  yield; const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });
+  for (const [s, z, w, h, d] of [[3, -30, 58, 7.2, 14], [8, -21, 50, 4.2, 9]]) { const m = new THREE.Mesh(yield* range(s, w, d, h, 92, 18), rock); m.position.z = z; world.add(m); yield; }
   for (const [z, y, h, op] of [[-25, .7, 4.6, [.5, .6, .6]], [-15, .15, 1.8, [.45, .55, .5]]]) { const q = mist(world, z, y, 60, h, MIST, op, -5); world.add(q.mesh); tods.push(q.tod); ticks.push(q.tick); }
 
   // the lake: deep colour below, sky colour at a flat angle, white cracks and swept snow
@@ -56,10 +62,11 @@ export function iceLand({ tall, world, tods, ticks, sprite, blob }) {
   ticks.push((t) => { U.time.value = t; });
   tods.push((t) => { U.deep.value.copy(c3([0x0d2a72, 0x2470b8, 0x1f86cc], t)); U.near.value.copy(c3([0x2a6cc8, 0x4db4dc, 0x58c2ee], t)); U.sheen.value.copy(c3([0x3b62c4, 0xe8b4d4, 0xc4ebfb], t)); U.snow.value.copy(c3([0xdfeaff, 0xfdf1fa, 0xffffff], t)); U.au.value = clamp(1 - t * 2.4); });
 
+  yield;
   // crystal clusters frame the picture; the middle stays free for the tree and its friends
   const R = rng(12), list = [], glints = [];
   const cluster = (x, z, size, n) => { for (let i = 0; i < n; i++) { const a = i * 2.4 + R(), d = i ? size * (.16 + .2 * R()) * Math.sqrt(i) : 0, h = size * (i ? .28 + .5 * R() : 1), g = crystal(R, h, size * (.1 + .05 * R())), lean = i ? .16 + .4 * R() : .05; g.rotateZ(-Math.cos(a) * lean); g.rotateX(Math.sin(a) * lean); g.translate(x + Math.cos(a) * d, -.06, z + Math.sin(a) * d); list.push(g); } glints.push([x, z, size]); };
-  cluster(-7.4, -6.4, 2.7, 9); cluster(7.6, -6.8, 3.1, 10); cluster(-5.6, -8.6, 1.9, 7); cluster(5.5, -9.2, 1.7, 7); cluster(-9.6, -9.5, 3.4, 8); cluster(10.2, -10, 3.6, 8); cluster(-2.2, -10.5, 1.0, 5); cluster(2.6, -11.5, 1.2, 5); cluster(5.4, -2.2, .85, 6); cluster(-5.9, -2.6, .95, 6);
+  for (const c of [[-7.4, -6.4, 2.7, 9], [7.6, -6.8, 3.1, 10], [-5.6, -8.6, 1.9, 7], [5.5, -9.2, 1.7, 7], [-9.6, -9.5, 3.4, 8], [10.2, -10, 3.6, 8], [-2.2, -10.5, 1.0, 5], [2.6, -11.5, 1.2, 5], [5.4, -2.2, .85, 6], [-5.9, -2.6, .95, 6]]) { cluster(...c); yield; }
   const mat = new THREE.MeshPhysicalMaterial({ vertexColors: true, flatShading: true, roughness: .12, clearcoat: 1, clearcoatRoughness: .05, iridescence: .6, iridescenceIOR: 1.4, envMapIntensity: 1.3 });
   mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vColor.rgb*(.16+.4*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.));'); };
   const all = new THREE.Mesh(mergeGeometries(list), mat); all.castShadow = true; world.add(all);

@@ -78,7 +78,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var shown = false
     /// the other device's game the page got at its start, and whether one came while it was starting
     private var given: String?, late = false
-    private var opened = false
+    private var opened = false, silent = false
     private var web: WKWebView!
     override var prefersStatusBarHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -91,8 +91,13 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         // never swap the game under a finger: if the child is already playing, both are joined at the next opening
         cloud.arrived = { [weak self] in guard let self, !touched, store.get("cloud-new-stamp") != given else { return }; if shown { load() } else { late = true } }
         load()
-        // this takes tens of milliseconds and nothing sounds before the first touch: not on the main thread, not before the page
-        DispatchQueue.global(qos: .userInitiated).async { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
+        // On a silent phone the game starts without sound; its own button turns it on, and that counts even on silent. The question
+        // has to come before the category, which stops the switch from having a say.
+        Silent.check { [weak self] silent in
+            self?.silent = silent
+            self?.hush()
+            DispatchQueue.global(qos: .userInitiated).async { try? AVAudioSession.sharedInstance().setCategory(.playback, options: .mixWithOthers) }
+        }
         cloud.sync()
     }
     /// The app comes to the front again. The system also says so right after the start, when the page is already loading.
@@ -101,6 +106,11 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         if cloud.waiting { load() }
         touched = false
         cloud.sync()
+    }
+
+    /// Tells the page that the phone is on silent; again when the game is on screen, because the first time there may be no page yet.
+    private func hush() {
+        if silent { web?.evaluateJavaScript("window.SILENT = true; window.game && game.silent(); 0") }
     }
 
     private func load() {
@@ -115,7 +125,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         // what the files hold goes into the page before the game starts; every later change goes back to the files
         let lang = Bundle.main.preferredLocalizations.first ?? "en"
         let bridge = """
-        window.LANG_OVERRIDE = "\(lang)"; window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
+        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
         addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { capture: true }); (() => { const S = Storage.prototype, set = S.setItem, del = S.removeItem, tell = (k, v) => webkit.messageHandlers.store.postMessage({ k, v });
           const saved = \(saved); try { localStorage.clear(); } catch (_) {}
           for (const k in saved) try { set.call(localStorage, k, saved[k]); } catch (_) {}
@@ -172,7 +182,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         if m.name == "cloud" {
             switch m.body as? String {
             case "touched": touched = true
-            case "shown": shown = true; if late, !touched, cloud.waiting { load() }
+            case "shown": shown = true; hush(); if late, !touched, cloud.waiting { load() }
             case "on": touched = false; given = nil; cloud.turn(true) // here the other device's trees may appear at once
             case "off": cloud.turn(false)
             case "joined": given = nil; cloud.joined()

@@ -33,6 +33,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
   };
   const tell = (m) => webkit.messageHandlers.cloud.postMessage(m);
   try { if (window.INCOMING && TreeLab.takeIn(INCOMING[1], INCOMING[0])) tell('joined'); } catch (e) { /* the game on this device goes on; the other one is tried again next time */ }
+  try { navigator.audioSession.type = 'playback'; } catch (e) { /* older systems: the silent switch wins */ } // the sound button of the game decides, also on a silent phone
+  if (window.SILENT) queueMicrotask(() => window.game.silent());
   window.game = TreeLab.game({ host: play, look: 'room', save, cloud: { ...window.CLOUD, set: (v) => tell(v ? 'on' : 'off') } });
   // the shell waits for the first picture before it may bring in another device's game
   const seen = () => { let d; try { d = window.game.debug(); } catch (e) { /* then it counts as shown */ } if (d && d.ready === false) setTimeout(seen, 250); else tell('shown'); };

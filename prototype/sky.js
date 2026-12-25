@@ -35,7 +35,7 @@ export function lightsOf(spec) {
 
 export function createSky(scene, cam, glowTex) {
   const pos = new Float32Array(ALL * 3).fill(-90), col = new Float32Array(ALL * 3), geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
   const mat = new THREE.PointsMaterial({ map: glowTex, size: .3, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const mesh = new THREE.Points(geo, mat); mesh.frustumCulled = false; scene.add(mesh);
   const shots = Array.from({ length: SHOTS }, () => null), R = new THREE.Vector3(), U = new THREE.Vector3(), F = new THREE.Vector3(); let next = 0;

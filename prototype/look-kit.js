@@ -79,13 +79,14 @@ export function* bakeBit(root, keep = () => false) {
   const inv = root.matrixWorld.clone().invert(), bins = new Map(), gone = [];
   const all = []; root.traverse((o) => all.push(o)); let n9 = 0;
   for (const o of all) {
-    const m = o.material; if (++n9 % 6 === 0) yield;
+    const m = o.material;
     if (!o.isMesh || o.isInstancedMesh || !m || m.type !== 'MeshStandardMaterial' || m.map || m.transparent || m.bumpMap || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || keep(o)) continue;
     const key = [m.roughness.toFixed(1), m.metalness.toFixed(1), m.side, m.flatShading, o.castShadow].join();
-    let g = o.geometry.clone();
+    const size = o.geometry.attributes.position.count; if ((n9 += 150 + size) > 2500) { n9 = 0; yield; }
+    const g = new THREE.BufferGeometry().copy(o.geometry); // clone() would first build a whole default shape and throw it away
     if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
     const n = g.attributes.position.count, had = g.attributes.color, col = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) col.set([m.color.r * (had ? had.getX(i) : 1), m.color.g * (had ? had.getY(i) : 1), m.color.b * (had ? had.getZ(i) : 1)], i * 3);
+    const { r, g: gr, b } = m.color; for (let i = 0, q = 0; i < n; i++) { col[q++] = r * (had ? had.getX(i) : 1); col[q++] = gr * (had ? had.getY(i) : 1); col[q++] = b * (had ? had.getZ(i) : 1); }
     for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));

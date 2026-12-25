@@ -18,7 +18,7 @@ try{ await s('Page.enable'); await s('Emulation.setDeviceMetricsOverride',{width
  // a tree that is wide above and thin below
  await hold([at(0,.1),at(.3,.42),at(.06,.5),at(.05,.72),at(-.05,.72),at(-.06,.5),at(-.3,.42),at(0,.1)],25); await act('ready'); await until('G.debug().stage==="deco"',15000); await z(400);
  await act('make'); await z(300); await tap(...await btn('data-guide="heart"')); await act('ready'); await until('G.debug().stage==="paint"'); await z(300); await act('done'); await z(1600); await pic('hung');
- const tr=await dbg(); const T0=await T(); const cases=JSON.parse(process.argv[5]||'null')||[['a little left of the tree',[-.42,.5],1],['a little right of the tree',[.42,.5],1],['under the lowest branch',[.05,H>W?(W<500?.71:.72):.88],1],['above the top',[.1,W<500?.2:.04],1]];
+ const tr=await dbg(); const T0=await T(); const cases=JSON.parse(process.argv[5]||'null')||[['a little left of the tree',[-.42,.5],1],['a little right of the tree',[.42,.5],1],['under the lowest branch',[.05,H>W?(W<500?.71:.72):.88],1],['above the top',[.1,H>W?.2:.04],1]];
  for(const [n,[x,y],keep] of cases){ const a=await T(), b=at(x,y); await hold([a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],70); await z(1200); const d=await dbg(); ok(n+': '+(keep?'still on the tree':'off')+' at '+b.map(Math.round),(d.hung===1)===!!keep); await pic(n); }
  { const a=await T(), b=[W*.5,H*.97]; await hold([a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],70); await z(1200); const d=await dbg(); ok('carried far down into the drawer: off',d.hung===0); await pic('far'); }
 console.log('errors',JSON.stringify(await ev('S')));}catch(e){console.log('DRIVER',e.message,JSON.stringify(await ev('S')),JSON.stringify(await dbg()))}finally{ws.close();c.kill()}
