@@ -1,6 +1,6 @@
 # Christmas Tree: agent entry point
 
-A children's game for iPhone and iPad. Status: no game code yet; the concept comes from the owner.
+A children's game for iPhone and iPad. Status: Christmas is in TestFlight; new worlds follow `docs/design/worlds.md`. Not open source: see `LICENSE`.
 **This repository is public.** No personal data, child's details, team IDs, keys or private notes in any file or commit message.
 
 **Start of a session**
