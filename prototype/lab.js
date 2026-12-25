@@ -6,10 +6,12 @@ import { Glow, Finish } from './glow.js';
 import { finishToy, setHero, finishDay, prewarm, setCalm, bulbs, bulbMaterial, bulbMatrix, BULBS } from './finish.js';
 import { dining } from './room.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { reliefGeometry } from './relief.js';
 import { whole, heroKit, reflections, gradePass, blobTexture, decal } from './look-kit.js';
 import { forest, cabin, groundH } from './look-outdoor.js';
 import { iceLand } from './look-ice.js';
 import { craftTable } from './look-felt.js';
+import { speciesKit } from './trees.js';
 
 const TAU = Math.PI * 2, GA = 2.399963;
 const rng = (s) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -124,7 +126,7 @@ export function bodyFromStrokes(S) { // S: arrays of [x,y], y up. Returns { poin
   let W = 24; const pen = (s) => { g.lineWidth = W; g.beginPath(); s.forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.lineTo(X(s[s.length - 1][0]) + .1, Y(s[s.length - 1][1])); g.stroke(); };
   const solid = () => { const D = g.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N).fill(1), q = [0]; m[0] = 0; for (let h = 0; h < q.length; h++) { const p = q[h], x = p % N; for (const o of [x ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (o >= 0 && o < N * N && m[o] && D[o * 4 + 3] < 110) { m[o] = 0; q.push(o); } } return m; }; // everything the lines enclose
   const at = (m, [x, y]) => m[Math.round(Y(y)) * N + Math.round(X(x))] || 0, draw = (L) => { g.clearRect(0, 0, N, N); L.forEach(pen); };
-  let inside = []; if (S.length > 1) { inside = S.filter((s) => { draw(S.filter((q) => q !== s)); const m = solid(); return s.filter((p) => at(m, p)).length / s.length > .93; }); } let main = S.filter((s) => !inside.includes(s)); if (!main.length) main = [inside.shift()];
+  let inside = []; if (S.length > 1) { const wide = (s) => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of s) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return (b - a) * (d - c); }, big = S.reduce((p, s) => wide(s) > wide(p) ? s : p); draw([big]); const m0 = solid(); /* inside the biggest line alone is inside anyway: many dots cost nothing */ inside = S.filter((s) => { if (s !== big && s.filter((p) => at(m0, p)).length / s.length > .93) return true; draw(S.filter((q) => q !== s)); const m = solid(); return s.filter((p) => at(m, p)).length / s.length > .93; }); } let main = S.filter((s) => !inside.includes(s)); if (!main.length) main = [inside.shift()];
   draw(main); let m = solid(); if (m.reduce((p, v) => p + v, 0) < 9500) { W = 36; draw(main); m = solid(); } // a thin line gets a bit more body to paint on
   for (let t = 0; t < 40; t++) { // join loose parts with the shortest bridge
     const id = new Int32Array(N * N), parts = []; for (let i = 0; i < N * N; i++) if (m[i] && !id[i]) { const q = [i], e = []; id[i] = parts.length + 1; for (let h = 0; h < q.length; h++) { const p = q[h]; let edge = false; for (const o of [p - 1, p + 1, p - N, p + N]) { if (!m[o]) edge = true; else if (!id[o]) { id[o] = parts.length + 1; q.push(o); } } if (edge) e.push([p % N, p / N | 0]); } parts.push(e); }
@@ -132,12 +134,12 @@ export function bodyFromStrokes(S) { // S: arrays of [x,y], y up. Returns { poin
   }
   // where a single line runs across the inside of its own shape, keep it as a drawn line
   const deep = (x, y) => { for (let i = 0; i < 8; i++) if (!m[Math.round(y + Math.sin(i * TAU / 8) * W * .85) * N + Math.round(x + Math.cos(i * TAU / 8) * W * .85)]) return false; return true; };
-  for (const s of main) { let run = []; const end = () => { if (run.length > 7) inside.push(run); run = []; }; for (const p of s) if (deep(X(p[0]), Y(p[1]))) run.push(p); else end(); end(); }
+  const own = inside.length; for (const s of main) { let run = []; const end = () => { if (run.length > 7 && run.length > s.length * .2) inside.push(run); run = []; }; for (const p of s) if (deep(X(p[0]), Y(p[1]))) run.push(p); else end(); end(); }
   const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && m[y * N + x], s0 = m.indexOf(1), out = [], R8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], sx = s0 % N, sy = s0 / N | 0; let x = sx, y = sy, dir = 6; // walk round the outer edge
   for (let n = 0; n < 9000; n++) { out.push([x, y]); let f = false; for (let i = 0; i < 8; i++) { const e = (dir + 6 + i) % 8, nx = x + R8[e][0], ny = y + R8[e][1]; if (on(nx, ny)) { x = nx; y = ny; dir = e; f = true; break; } } if (!f || (x === sx && y === sy && n > 8)) break; }
   let P = out.filter((_, i) => i % 2 === 0).map(([x, y]) => [x, -y]); for (let t = 0; t < 4; t++) P = P.map((p, i) => [0, 1].map((q) => (P[(i + P.length - 1) % P.length][q] + 2 * p[q] + P[(i + 1) % P.length][q]) / 4));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const f = 2 / Math.max(x1 - x0, y1 - y0), fit = ([x, y]) => [(x - (x0 + x1) / 2) * f, (y - (y0 + y1) / 2) * f];
-  const points = P.map(fit); points.push(points[0].slice()); return { points, fit: { k: k * f, x: (N / 2 - (a + b) / 2 * k - (x0 + x1) / 2) * f, y: (-N / 2 - (c + d) / 2 * k - (y0 + y1) / 2) * f }, inside: inside.map((s) => s.map(([x, y]) => fit([X(x), -Y(y)]))) };
+  const points = P.map(fit); points.push(points[0].slice()); return { points, own, fit: { k: k * f, x: (N / 2 - (a + b) / 2 * k - (x0 + x1) / 2) * f, y: (-N / 2 - (c + d) / 2 * k - (y0 + y1) / 2) * f }, inside: inside.map((s) => s.map(([x, y]) => fit([X(x), -Y(y)]))) };
 }
 const topOf = (o) => { let t = -9; for (let i = 0; i < o.length; i++) { const [a, b] = o[(i || o.length) - 1], [c, d] = o[i]; if ((a > 1e-4) !== (c > 1e-4)) t = Math.max(t, b + (d - b) * (0 - a) / (c - a)); } return t < -1 ? .8 : t - .06; };
 const soften = (p) => { for (let k = 0; k < 2; k++) { const q = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; q.push([lerp(a[0], b[0], .16), lerp(a[1], b[1], .16)], [lerp(a[0], b[0], .84), lerp(a[1], b[1], .84)]); } q.push(q[0].slice()); p = q; } return p; };
@@ -230,7 +232,7 @@ export function* labBit(canvas, opt = {}) {
   const R0 = rng(4);
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(255,255,255,.62)'); g.addColorStop(.3, 'rgba(255,255,255,.22)'); g.addColorStop(.6, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
   const sprite = (col, s, x, y, z, op = 1, parent = world) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); parent.add(m); return m; };
-  const blob = blobTexture(), G0 = { tall: H0 > W0, world, scene, room, tods, ticks, lamps, sprite, blob, noiseTex };
+  const blob = blobTexture(), G0 = { turns: [], tall: H0 > W0, world, scene, room, tods, ticks, lamps, sprite, blob, noiseTex };
   const feltTex = noiseTex(256, (x, s) => { const d = x.createImageData(s, s), R = rng(5); for (let i = 0; i < s * s; i++) { const v = 105 + R() * 120; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); x.globalAlpha = .4; for (let i = 0; i < 500; i++) { x.strokeStyle = R() > .5 ? '#fff' : '#444'; x.beginPath(); const a = R() * s, b = R() * s; x.moveTo(a, b); x.lineTo(a + (R() - .5) * 26, b + (R() - .5) * 26); x.stroke(); } }, 2);
   if (night) { scene.fog = new THREE.FogExp2(0x2b3f7d, room ? .02 : .026); yield* forest(G0); yield; if (room) yield* dining({ ...G0, rng, C }); else yield* cabin(G0); yield; }
   if (ice) { scene.fog = new THREE.Fog(0xf6bfd2, 13, 62); yield* iceLand(G0); }
@@ -254,6 +256,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   const boughMat = night ? mats.fir : felt ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, sheen: 1, sheenRoughness: .55, sheenColor: C(0xd8ffe6), bumpMap: feltTex, bumpScale: 1.6 }) : new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .24, flatShading: true, iridescence: .35, iridescenceIOR: 1.4, transparent: true, opacity: .95, emissive: 0x2fb4e0, emissiveIntensity: .05 });
   hero(boughMat, 'bough', night ? .6 : ice ? .92 : .85); hero(mats.bark); hero(mats.snow);
   const snowGeo = lump(2, 2, .3); snowGeo.scale(1.15, 1.25, 1.15);
+  const kinds = speciesKit({ mat: boughMat, make: night ? 'needles' : ice ? 'ice' : 'felt', shade: !ice, wood: (c) => hero(new THREE.MeshStandardMaterial({ color: c, roughness: ice ? .15 : .95, flatShading: ice })) }), dipOf = (f) => { const s = tree.userData.sp; return s ? s.dip(f) : .2 * f * f; };
 
   const leafMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: ice ? .12 : felt ? 1 : .55, clearcoat: ice ? .8 : 0, sheen: felt ? 1 : .3, sheenRoughness: .5, sheenColor: C(0xd8ffe6), iridescence: ice ? .8 : 0 }), coreMat = new THREE.MeshStandardMaterial({ color: ice ? 0x2c7fae : 0x0f4a30, roughness: 1 });
   hero(leafMat);
@@ -268,7 +271,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
     const pts = Array.from({ length: 16 }, (_, i) => new THREE.Vector3(T.c(i / 15 * .97), i === 0 ? -.1 : T.base + (i / 15 * .97) * T.h, 0)); pts.splice(1, 0, new THREE.Vector3(0, .2, 0));
     const cur = new THREE.CatmullRomCurve3(pts), tg = new THREE.TubeGeometry(cur, 60, 1, ice ? 6 : 12), tp = tg.attributes.position, v = new THREE.Vector3();
     for (let i = 0; i < tp.count; i++) { const f = Math.floor(i / ((ice ? 6 : 12) + 1)) / 60; cur.getPointAt(f, v); const rad = lerp(.15, .012, f) * (T.h / 4); tp.setXYZ(i, v.x + (tp.getX(i) - v.x) * rad, v.y + (tp.getY(i) - v.y) * rad, v.z + (tp.getZ(i) - v.z) * rad); } tg.computeVertexNormals();
-    const tr = new THREE.Mesh(tg, mats.bark); tr.castShadow = true; tree.add(tr); D.trunk = tr; D.seg = tg.index.count;
+    const tr = new THREE.Mesh(tg, D.sp ? D.sp.bark : mats.bark); tr.castShadow = true; tree.add(tr); D.trunk = tr; D.seg = tg.index.count;
     { const w = clamp(Math.max(T.r(.02), T.r(.08), T.r(.16)), .45, 2.2) * 2.7, g = new THREE.PlaneGeometry(w, w * .86); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, underTree); m.position.set(T.c(.05) * .5, .052, .06); m.renderOrder = 2; tree.add(m); D.under = m; }
     const skin = new THREE.Mesh(drape(1, .06), new THREE.MeshBasicMaterial({ side: 2 })); skin.visible = false; tree.add(skin); D.skin = skin;
     if (D.leaf) { D.core = new THREE.Mesh(drape(.8, -.02), coreMat); D.core.castShadow = true; tree.add(D.core); }
@@ -277,18 +280,18 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
     const D = tree.userData; D.list.forEach((b) => { b.len = reach(b, D.leaf); }); shell();
     const old = D.strings; D.strings = []; for (const S of old) { tree.remove(S.g); S.im.dispose(); if (S.wire) S.wire.geometry.dispose(); const n = addString(S.pal); n.by = S.by; S.pts.forEach(([u, a]) => n.add(u, a, false)); n.weave(); } grow(99);
   }
-  const reach = (b, leaf) => Math.max(.13, T.r(b.u) * b.f / (leaf ? 1 : Math.cos(b.tilt) + .04)), root = (b) => clamp(b.u * T.h - b.len * (Math.sin(b.tilt) - .1), -.12, T.h * .97); // b.u is the height of the tip
+  const reach = (b, leaf) => Math.max(b.min || .13, T.r(b.u) * b.f / (leaf ? 1 : Math.cos(b.tilt) + .04)), root = (b) => clamp(b.u * T.h - b.len * (Math.sin(b.tilt) - (tree.userData.sp ? tree.userData.sp.dip(1) : .1)), -.12, T.h * .97); // b.u is the height of the tip
   function build(shape, keep, cover) {
     if (tree && !keep) { stage.remove(tree); tree.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); tree.children.forEach((o) => { if (o.isMesh) o.geometry.dispose(); }); } toys.length = 0;
     T = shape; tree = new THREE.Group(); tree.position.x = clamp(T.x, -2.3, 2.3); stage.add(tree);
-    const leaf = cover && cover.leaf, dens = [.42, 1, 1.55][cover ? cover.d : 1], R = rng(31), n = Math.round((leaf ? 250 : night ? 460 : felt ? 210 : 250) * dens * clamp(T.h / 3.8, .5, 1.15)), list = [];
+    const leaf = cover && cover.leaf, sp = leaf ? null : kinds.kindOf(cover && cover.sp), dens = [.42, 1, 1.55][cover ? cover.d : 1], R = rng(31), n = Math.round((leaf ? 250 : night ? 460 : felt ? 210 : 250) * dens * clamp(T.h / 3.8, .5, 1.15)), list = sp ? sp.plant(T, cover.d, reach) : [];
     // more boughs where the drawing is wide
     const cum = []; let s = 0; for (let i = 0; i < 100; i++) { s += (leaf ? .1 : .34) + T.r(i / 100); cum.push(s); }
-    for (let i = 0; i < n; i++) { const w = (i + .5) / n * s; let u = cum.findIndex((v) => v >= w) / 100 + R() * .01; u = clamp(u, 0, .985); const inner = i % 4 === 0 ? .62 : 1, saw = .96 + .07 * (1 - ((u * T.h / .42) % 1)); const b = { u, f: leaf ? 1 : inner * saw, a: i * GA + R() * .4, len: 0, tilt: lerp(-.16, .95, u ** 4) + (R() - .5) * .16, k: R() }; b.len = reach(b, leaf); list.push(b); }
-    tree.userData = { list, meshes: [], shape: T, leaf, dens: cover ? cover.d : 1 }; const geos = leaf ? [puffGeometry(leaf, .2, 30)] : boughGeo;
+    for (let i = 0; i < n && !sp; i++) { const w = (i + .5) / n * s; let u = cum.findIndex((v) => v >= w) / 100 + R() * .01; u = clamp(u, 0, .985); const inner = i % 4 === 0 ? .62 : 1, saw = .96 + .07 * (1 - ((u * T.h / .42) % 1)); const b = { u, f: leaf ? 1 : inner * saw, a: i * GA + R() * .4, len: 0, tilt: lerp(-.16, .95, u ** 4) + (R() - .5) * .16, k: R() }; b.len = reach(b, leaf); list.push(b); }
+    tree.userData = { list, meshes: [], shape: T, leaf, sp, dens: cover ? cover.d : 1 }; const geos = sp ? [] : leaf ? [puffGeometry(leaf, .2, 30)] : boughGeo; if (sp) for (const e of sp.meshes(list)) { tree.add(e[0]); tree.userData.meshes.push(e); }
     geos.forEach((g, gi) => { const L = list.filter((_, i) => i % geos.length === gi), m = new THREE.InstancedMesh(g, leaf ? leafMat : boughMat, L.length); m.castShadow = true; m.receiveShadow = !ice; m.frustumCulled = false;
       const pal = felt || (leaf && !ice) ? [0x1f8a57, 0x2c9f68, 0x43b37a, 0x1c7350] : null; L.forEach((b, i) => m.setColorAt(i, pal ? C(pal[(b.k * 4) | 0]) : ice ? C(0x36bfe6).lerp(C(0xff7dbf), clamp(b.u * 1.05 + b.k * .2 - .1)) : C(0xffffff).multiplyScalar(-.75 - b.k * .5))); tree.add(m); m.userData.plain = m.instanceColor.array.slice(); tree.userData.meshes.push([m, L, 'b']); });
-    { const base = night && !room, L = list.filter((b, i) => i % (base ? 3 : 2) === 0 && b.u < .95); L.forEach((b, i) => { b.snow = base && i % 2 === 0 ? 1 : 0; }); const m = new THREE.InstancedMesh(snowGeo, mats.snow, L.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; tree.add(m); tree.userData.meshes.push([m, L, 's']); }
+    { const base = night && !room, L = list.filter((b, i) => i % (sp && !base ? 4 : base ? 3 : 2) === 0 && b.u < .95); L.forEach((b, i) => { b.snow = base && i % 2 === 0 && !(sp && sp.snowy) ? 1 : 0; }); const m = new THREE.InstancedMesh(snowGeo, mats.snow, L.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; tree.add(m); tree.userData.meshes.push([m, L, 's']); }
     shell();
     if (night && !room) { const md = new THREE.Mesh(moundGeo, moundMat); md.receiveShadow = true; tree.add(md); }
     if (felt || room) { const pot = new THREE.Mesh(potGeo, potMat); pot.castShadow = pot.receiveShadow = true; tree.add(pot); }
@@ -313,8 +316,9 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
       const born = 2.7 * (1 - (1 - b.u * .97) ** (1 / 2.2)) + .1 + b.k * .16, k = Math.max(0, back((t - born) / 1.05)), y = T.base + (D.leaf ? b.u * T.h : root(b)), unf = (1 - clamp((t - born) / 1.05)) ** 2 * 1.1;
       const til = b.tilt + unf + sway * .012 * Math.sin(b.a * 3 + b.u * 6);
       if (kind === 'b' && D.leaf) { const z = lerp(.2, .36, clamp(T.r(b.u) * 1.1)) * [1.15, 1, .95][D.dens] * (.85 + b.k * .3) * k; E.set(-.3, Math.PI / 2 - b.a, (b.k - .5) * .7, 'YXZ'); Q.setFromEuler(E); S.set(z, z, z); const q = b.len * .93; P.set(T.c(b.u) + Math.cos(b.a) * q, y, Math.sin(b.a) * q); }
+      else if (kind !== 's' && D.sp) D.sp.pose(T, b, k, til, y, kind, E, Q, S, P);
       else if (kind === 'b') { const th = night ? lerp(.62, 1, clamp(b.len / 1.2)) * Math.max(b.len, .34) : b.len < .5 ? Math.max(b.len, .3) : b.len; E.set(0, -b.a, til, 'YXZ'); Q.setFromEuler(E); S.set(b.len * k, th * k, th * k); if (felt) { const tip = 1 - smooth((b.u - .55) / .43); S.set(b.len * k, Math.max(lerp(.3, .55, tip), b.len) * k, Math.max(lerp(.2, .6, tip), b.len * .95) * k); }; P.set(T.c(b.u), y, 0); }
-      else { const sn = smooth((t - 3.2 - b.k * .7) / .5), f = D.leaf ? .96 : .45 + b.k * .4, x = b.len * f; Q.identity(); const rr = (.07 + b.k * .1) * Math.min(1.1, .55 + b.len * .5) * sn * b.snow; S.set(rr * 1.25, rr * .5, rr * 1.1); P.set(T.c(b.u) + Math.cos(b.a) * x, D.leaf ? y + .1 : y + Math.sin(b.tilt) * x - .2 * b.len * f * f + .055, Math.sin(b.a) * x); }
+      else { const sn = smooth((t - 3.2 - b.k * .7) / .5), f = D.leaf ? .96 : .45 + b.k * .4, x = b.len * f; Q.identity(); const rr = (.07 + b.k * .1) * Math.min(1.1, .55 + b.len * .5) * sn * b.snow; S.set(rr * 1.25, rr * .5, rr * 1.1); P.set(T.c(b.u) + Math.cos(b.a) * x, D.leaf ? y + .1 : y + Math.sin(b.tilt) * x - dipOf(f) * b.len + .055, Math.sin(b.a) * x); }
       m.setMatrixAt(i, M.compose(P, Q, S)); }); m.instanceMatrix.needsUpdate = true; }
   }
   // on = seconds since the switch; the glow runs up the tree from the bottom
@@ -382,12 +386,12 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   function makeToy(spec, size = .24) {
     const g = new THREE.Group(); let top = 1;
     if (spec.ball) { const m = new THREE.Mesh(new THREE.SphereGeometry(.86, 40, 28), toyMat({ map: spec.pattern ? paintTexture(spec.color, spec.pattern, spec.accents) : null, color: spec.pattern ? 0xffffff : spec.color })); g.add(m); top = .86; }
-    else { const o = spec.points || SHAPES[spec.shape], m = new THREE.Mesh(puffGeometry(o, .4, size > .6 ? spec.fine || 60 : Math.min(spec.fine || 60, 52)), toyMat({ map: spec.tex ? texOf(spec.tex) : paintTexture(spec.color, spec.pattern || 'plain', spec.accents), side: 2, emissive: spec.glow ? spec.color : 0x000000, emissiveIntensity: spec.glow || 0 })); g.add(m); g.userData.body = m; top = topOf(o); }
+    else { const o = spec.points || SHAPES[spec.shape], m = new THREE.Mesh(spec.relief ? reliefGeometry(o, .4, size > .6 ? 92 : 54, spec.relief) : puffGeometry(o, .4, size > .6 ? spec.fine || 60 : Math.min(spec.fine || 60, 52)), toyMat({ map: spec.tex ? texOf(spec.tex) : paintTexture(spec.color, spec.pattern || 'plain', spec.accents), side: 2, emissive: spec.glow ? spec.color : 0x000000, emissiveIntensity: spec.glow || 0 })); g.add(m); g.userData.body = m; top = topOf(o); }
     if (!spec.topper) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .2, 18), gold), ring = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 8, 22), gold); cap.position.y = top + .04; ring.position.y = top + .24; g.add(cap, ring); }
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.scale.setScalar(size); g.userData.size = size; g.userData.top = top + .3; return finishToy(g, spec.finish || 'glass', { points: spec.ball ? null : spec.points || SHAPES[spec.shape], topper: spec.topper });
   }
   // every toy hangs from a real branch: the points where a hook can sit, and the one nearest to a wished place
-  function twigs() { const D = tree.userData, out = []; for (const b of D.list) { if (b.u > .97 || b.len < .1) continue; for (const f of D.leaf ? [.96] : [.62, .8, .93]) { const x = b.len * f, y = T.base + (D.leaf ? b.u * T.h - .02 : root(b) + Math.sin(b.tilt) * x - .2 * b.len * f * f + .03); out.push({ u: b.u, a: b.a, f, x: T.c(b.u) + Math.cos(b.a) * x, y, z: Math.sin(b.a) * x }); } } return out; }
+  function twigs() { const D = tree.userData, out = []; for (const b of D.list) { if (b.u > .97 || b.len < .1) continue; for (const f of D.leaf ? [.96] : [.62, .8, .93]) { const x = b.len * f, y = T.base + (D.leaf ? b.u * T.h - .02 : root(b) + Math.sin(b.tilt) * x - dipOf(f) * b.len + .03); out.push({ u: b.u, a: b.a, f, x: T.c(b.u) + Math.cos(b.a) * x, y, z: Math.sin(b.a) * x }); } } return out; }
   function twig(u, a) { const q = T.r(u), X = T.c(u) + Math.cos(a) * q, Y = T.base + u * T.h + .16, Z = Math.sin(a) * q; let best = null, bd = 1e9; for (const t of twigs()) { const d = Math.hypot(t.x - X, (t.y - Y) * 1.2, t.z - Z) - t.f * .05; if (d < bd) { bd = d; best = t; } } return best || { x: X, y: Y, z: Z, a }; }
   function place(t, spec, u, a, size) {
     if (spec.topper) t.position.set(T.c(1), T.base + T.h + size * .62, 0);
@@ -527,7 +531,7 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
   if (opt.calm) setCalm(true); if (opt.still) { const g = prewarm(renderer); scene.add(g); prep(g); scene.remove(g); }
   const desk = new THREE.PointLight(0xffe6c4, 0, 9); desk.position.set(-2, 4, 6.4); scene.add(desk); // the number of lamps never changes while a place is open: every shader would have to be built again
   tod(opt.time ?? (night && !room ? 0 : room ? .42 : felt ? 1 : .5), opt.lamp ?? 1);
-  return { desk, can, prep, later, get ready() { return first; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, info: renderer.info, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h) => { W0 = w; H0 = h; renderer.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
+  return { desk, can, prep, later, get ready() { return first; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, info: renderer.info, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h, d = renderer.getPixelRatio()) => { W0 = w; H0 = h; renderer.setDrawingBufferSize(w, h, d); comp._pixelRatio = d; comp.setSize(w, h); G0.turns.forEach((f) => f(h > w)); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
 }
 
 export const TOYSET = [

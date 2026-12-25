@@ -26,9 +26,10 @@ function crystal(R, h, r) { // a six-sided column with a pointed, slightly off-c
   return tint(q, (x, y) => lo.clone().lerp(hi, clamp(y / top) ** 1.2));
 }
 
-export function* iceLand({ tall, world, tods, ticks, sprite, blob }) {
+export function* iceLand({ tall, world, tods, ticks, sprite, blob, turns = [] }) {
+  const MOON = (tall) => tall ? [.055, .215, -1] : [.2, .19, -1], SUN = (tall) => tall ? [[.1, .11], [-.08, .2]] : [[.2, .095], [-.26, .2]];
   const MIST = [0x4f7ad0, 0xf6cfe0, 0xdff3fd];
-  const sky = makeSky({ top: [0x070b34, 0x3570cc, 0x2b8be6], mid: [0x1c2f86, 0xa8b0ee, 0x86cff6], low: [0x3f66c0, 0xffc6bc, 0xe2f6ff], cloud: [0x2d3f92, 0xffc0d0, 0xffffff], moon: tall ? [.055, .215, -1] : [.2, .19, -1], sun: tall ? [[.1, .11], [-.08, .2]] : [[.2, .095], [-.26, .2]], aurora: 1.7 });
+  const sky = makeSky({ top: [0x070b34, 0x3570cc, 0x2b8be6], mid: [0x1c2f86, 0xa8b0ee, 0x86cff6], low: [0x3f66c0, 0xffc6bc, 0xe2f6ff], cloud: [0x2d3f92, 0xffc0d0, 0xffffff], moon: MOON(tall), sun: SUN(tall), aurora: 1.7 }); turns.push((t) => sky.aim(MOON(t), SUN(t)));
   world.add(sky.mesh); tods.push(sky.tod); ticks.push(sky.tick);
   const back = ridge({ z: -48, y: -.5, h: 10, f: .07, seed: 6, order: -9, snow: .75, top: [0x31479f, 0x8a78cc, 0x8fbfec], mist: MIST }); world.add(back.mesh); tods.push(back.tod);
   yield; const rock = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, flatShading: true });

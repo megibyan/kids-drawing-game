@@ -1,0 +1,3 @@
+#!/bin/bash
+# kinds.sh : draws the button pictures kinds-*.jpg from the real trees; run again after a change in trees.js, then ./build.sh
+cd "$(dirname "$0")"; for p in room:needles ice:ice felt:felt; do l=${p%%:*}; n=${p#*:}; perl -e 'alarm 40; exec @ARGV' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --mute-audio --use-angle=metal --allow-file-access-from-files --no-first-run --user-data-dir="$PWD/prof/k-$l" --hide-scrollbars --window-size=2100,340 --virtual-time-budget=4000 --screenshot="$PWD/out/k-$n.png" "file://$PWD/kinds.html#$l" >/dev/null 2>&1; sips -z 180 1113 -s format jpeg -s formatOptions 62 out/k-$n.png --out kinds-$n.jpg >/dev/null; done; ls -la kinds-*.jpg

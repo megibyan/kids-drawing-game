@@ -1,0 +1,7 @@
+<!doctype html><body style="margin:0"><canvas id="o"></canvas><script src="lab.bundle.js"></script><script>
+// #look : one picture strip with every kind of tree in this place, for the buttons
+const look=location.hash.slice(1),W=300,H=340,K=['',...TreeLab.SPECIES],cv=document.createElement('canvas'),o=document.getElementById('o'),L=TreeLab.createLab(cv,{look,width:W*2,height:H*2,dpr:1,still:true}),T=L.THREE;
+o.width=W*K.length;o.height=H;const x=o.getContext('2d');x.imageSmoothingQuality='high';L.tod(1,1);L.world.visible=false;L.scene.fog=null;L.scene.background=new T.Color(0xf2ad92);L.scene.children.forEach(c=>{if(c.isSprite||c.isPoints)c.visible=false});
+const P=[[0,3.75],[1.42,.42],[-1.42,.42],[0,3.75]];
+K.forEach((sp,i)=>{L.world.children.forEach(()=>{});L.build(TreeLab.treeFromStroke(P.map(p=>p.slice())),false,{d:1,leaf:null,sp});L.tree.position.x=0;L.tree.rotation.y=.3;const D=L.tree.userData;if(D.under)D.under.visible=false;D.meshes.forEach(([m,l,k])=>{if(k==='s')m.visible=false});L.view(0,2.2,9.6,0,2.0,0,24.5);L.render();L.render();x.drawImage(cv,i*W,0,W,H)});console.log('LOG ok')
+</script>

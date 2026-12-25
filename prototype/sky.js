@@ -1,5 +1,6 @@
 // Fireworks that burst into the child's own drawings.
 import * as THREE from 'three';
+import { holesOf, inHole, sparksOf } from './relief.js';
 
 const SHOTS = 9, PER = 340, ALL = SHOTS * PER;
 
@@ -21,15 +22,16 @@ export function lightsOf(spec) {
   };
   let len = 0; const L = [0];
   for (let i = 1; i < n; i++) L.push(len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
-  const edge = 150, gold = new THREE.Color(1, .82, .42);
+  const more = sparksOf(spec.relief), H = holesOf(spec.relief), edge = more.length ? 110 : 150, gold = new THREE.Color(1, .82, .42);
   for (let k = 0, i = 1; k < edge; k++) {
     const d = k / edge * len; while (i < n - 1 && L[i] < d) i++;
     const f = (d - L[i - 1]) / (L[i] - L[i - 1] || 1), x = P[i - 1][0] + (P[i][0] - P[i - 1][0]) * f, y = P[i - 1][1] + (P[i][1] - P[i - 1][1]) * f;
     list.push([x, y, colour(x * .86, y * .86) || gold]);
   }
-  const inside = (x, y) => { let r = false; for (let i = 0, j = n - 1; i < n; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
+  { const len9 = (p) => p.reduce((a, q, i) => i ? a + Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1]) : 0, 0), all = more.reduce((a, p) => a + len9(p), 0), gap = Math.max(.05, all / 110); let left = gap; for (const p of more) for (let i = 1; i < p.length; i++) { const l = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); let t = left; for (; t < l; t += gap) { const x = p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t / l, y = p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t / l; list.push([x, y, gold]); } left = t - l; } }
+  const inside = (x, y) => { if (H.length && inHole(H, x, y)) return false; let r = false; for (let i = 0, j = n - 1; i < n; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
   const grid = []; for (let y = -.95; y < 1; y += .115) for (let x = -.95; x < 1; x += .115) if (inside(x, y)) { const q = colour(x, y); if (q) grid.push([x + (Math.random() - .5) * .09, y + (Math.random() - .5) * .09, q]); }
-  while (grid.length > PER - edge) grid.splice(Math.random() * grid.length | 0, 1);
+  while (grid.length > PER - list.length) grid.splice(Math.random() * grid.length | 0, 1);
   list.push(...grid); samples.set(spec, { tex: spec.tex, list }); return list;
 }
 

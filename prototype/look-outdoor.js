@@ -36,8 +36,9 @@ export function* snowGroundBit(sp, tick) {
   m.receiveShadow = true; m.userData.gK = U.gK; return m;
 }
 
-export function* forest({ tall, world, room, tods, ticks }) {
-  const sky = makeSky({ ...SKY, moon: room ? [.255, .135, -1] : tall ? [.055, .215, -1] : [.17, .195, -1], sun: room ? [[-.27, .07], [-.24, .19]] : tall ? [[-.1, .12], [-.08, .2]] : [[-.2, .1], [-.27, .2]] });
+export function* forest({ tall, world, room, tods, ticks, turns = [] }) {
+  const MOON = (tall) => tall ? [.055, .215, -1] : [.17, .195, -1], SUN = (tall) => tall ? [[-.1, .12], [-.08, .2]] : [[-.2, .1], [-.27, .2]];
+  const sky = makeSky({ ...SKY, moon: room ? [.255, .135, -1] : MOON(tall), sun: room ? [[-.27, .07], [-.24, .19]] : SUN(tall) }); if (!room) turns.push((t) => sky.aim(MOON(t), SUN(t)));
   world.add(sky.mesh); tods.push(sky.tod); ticks.push(sky.tick);
   for (const o of [
     { z: -46, y: -1, h: 9, f: .05, seed: 3, order: -9, snow: .55, top: [0x27418f, 0x8f93c8, 0x9cc6e8], mist: MIST },

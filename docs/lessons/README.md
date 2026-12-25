@@ -5,5 +5,6 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 
 - [iCloud: container, Production schema and simulator](icloud-container-first-build.md)
 - [The silent switch and the sound button](silent-switch.md)
+- [Turning the phone, sharpness, taps next to a friend](turning-and-sharpness.md)
 - [Speed on a phone: shaders, stand-ins, the cost of a picture](speed-on-a-phone.md)
 - [Draw new things from the numbers that are saved](draw-from-saved-numbers.md)

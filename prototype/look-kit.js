@@ -148,7 +148,7 @@ export function makeSky(D) {
     U.n.value = clamp(1 - t * 2.4); U.cl.value = n3(D.cl || [.2, .8, .7], t); U.sv.value = clamp((t - .16) * 4.5);
     const [a, b] = D.sun, k = clamp((t - .5) * 2), dn = clamp((.5 - t) * 2); U.sun.value.set(lerp(a[0], b[0], k), lerp(a[1], b[1], k) - dn * .3, -1).normalize();
   };
-  return { mesh: m, tod, tick: (t) => { U.time.value = t; } };
+  return { mesh: m, tod, tick: (t) => { U.time.value = t; }, aim: (moon, sun) => { U.moon.value.set(...moon).normalize(); D.sun = sun; } }; // aim: the screen was turned, the next tod() moves the sun
 }
 
 // ---------------------------------------------------------------- far hills with a line of little trees on top

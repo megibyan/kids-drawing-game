@@ -2,6 +2,7 @@
 // Toy units: the drawing fills -1..1, x right, y up, z towards the viewer.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { inHole, eyeHoles } from './relief.js';
 
 export const FINISHES = ['glass', 'glitter', 'wool', 'metal', 'candy', 'glow'];
 export const BULBS = ['round', 'star', 'heart', 'candle', 'icicle'];
@@ -182,11 +183,10 @@ function heightAt(geo) { // z of the front skin near x, y
 }
 const ROUND = Array.from({ length: 49 }, (_, i) => [Math.cos(i / 48 * TAU) * .86, Math.sin(i / 48 * TAU) * .86]);
 const insideOf = (pts) => (x, y) => { let w = 0; for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i]; if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) w += y2 > y1 ? 1 : -1; } return w !== 0; };
-function walk(pts, step) { // even points round the outline with the inward direction
+function walk(pts, step, ins = insideOf(pts)) { // even points round the outline with the inward direction
   const acc = [0]; for (let i = 1; i < pts.length; i++) acc.push(acc[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
   const L = acc[acc.length - 1], n = Math.max(12, Math.round(L / step)), P = [];
   for (let i = 0, k = 1; i < n; i++) { const t = i / n * L; while (k < pts.length - 1 && acc[k] < t) k++; const f = clamp((t - acc[k - 1]) / (acc[k] - acc[k - 1] || 1)); P.push([lerp(pts[k - 1][0], pts[k][0], f), lerp(pts[k - 1][1], pts[k][1], f)]); }
-  const ins = insideOf(pts);
   return P.map((p, i) => { const a = P[(i + n - 1) % n], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; let nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l; if (!ins(p[0] + nx * .03, p[1] + ny * .03)) { nx = -nx; ny = -ny; } return { x: p[0], y: p[1], nx, ny }; });
 }
 function scatter(geo, n, seed, keep) { // n random points on the skin: position, normal, uv
@@ -214,15 +214,15 @@ function woolExtra(geo, pts, yarn) {
     for (let i = 0; i < 3; i++) { nor.push(h.nx, h.ny, h.nz); uv.push(h.u, h.v); col.push(tone, tone, tone); } idx.push(k, k + 1, k + 2);
   }
   const hair = new THREE.BufferGeometry(); hair.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); hair.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); hair.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); hair.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); hair.setIndex(idx);
-  const z = heightAt(geo), ins = insideOf(pts), parts = [hair];
+  const holes = geo.userData.holes || [], z = heightAt(geo), in0 = insideOf(pts), ins = holes.length ? (x, y) => in0(x, y) && !inHole(holes, x, y) : in0, parts = [hair], rims = holes.map((p) => [...p, p[0]]); // holes are hemmed like the edge
   const thread = (curve, seg, r, round = 5) => { const t = painted(new THREE.TubeGeometry(curve, seg, r, round), yarn), u = t.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, NO_MAP + 1); parts.push(t); };
-  const V = (x, y, h) => new THREE.Vector3(x, y, h), ring = walk(pts, .155);
+  const V = (x, y, h) => new THREE.Vector3(x, y, h), ring = [...walk(pts, .155, ins), ...rims.flatMap((p) => walk(p, .155, ins))];
   for (const p of ring) {
     let k = .115; while (k > .055 && !ins(p.x + p.nx * k * 1.7, p.y + p.ny * k * 1.7)) k -= .02;
     const x = p.x + p.nx * k, y = p.y + p.ny * k, h = z(x, y) + .012, hm = z(p.x + p.nx * k * .4, p.y + p.ny * k * .4) + .022;
     thread(new THREE.CatmullRomCurve3([V(x, y, h), V(p.x + p.nx * k * .4, p.y + p.ny * k * .4, hm), V(p.x - p.nx * .03, p.y - p.ny * .03, 0), V(p.x + p.nx * k * .4, p.y + p.ny * k * .4, -hm), V(x, y, -h)]), 8, .0165);
   }
-  thread(new THREE.CatmullRomCurve3(walk(pts, .07).map((p) => V(p.x - p.nx * .022, p.y - p.ny * .022, 0)), true), Math.min(220, ring.length * 3), .019);
+  for (const e of [pts, ...rims]) { const w = walk(e, .07, ins); thread(new THREE.CatmullRomCurve3(w.map((p) => V(p.x - p.nx * .022, p.y - p.ny * .022, 0)), true), Math.min(220, Math.round(w.length * 1.36)), .019); }
   return mergeGeometries(parts);
 }
 function woolMaterial(map, colour) {
@@ -405,8 +405,8 @@ function eyesMaterial() {
   eyesMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = outgoingLight * .6 + diffuseColor.rgb * .42;\n#include <opaque_fragment>'); }; return eyesMat;
 }
 /** Where two eyes fit inside any silhouette: { x, y, gap, r }. Large, central and clear of the bow wins; never outside the drawing. */
-export function eyeSpot(pts) {
-  let best = null, score = -9; const ins = insideOf(pts), seg = pts.slice(1).map((b, i) => [pts[i], b]);
+export function eyeSpot(pts, holes = []) {
+  let best = null, score = -9; const in0 = insideOf(pts), ins = (x, y) => in0(x, y) && !inHole(holes, x, y), seg = [pts, ...holes.map((p) => [...p, p[0]])].flatMap((q) => q.slice(1).map((b, i) => [q[i], b]));
   const room = (x, y) => { if (!ins(x, y)) return 0; let m = 9; for (const [[a, b], [c, d]] of seg) { const dx = c - a, dy = d - b, t = clamp(((x - a) * dx + (y - b) * dy) / (dx * dx + dy * dy || 1e-9)); m = Math.min(m, Math.hypot(x - a - t * dx, y - b - t * dy)); } return m; };
   const top = Math.max(...pts.map((p) => p[1]));
   for (let y = -.8; y <= .85; y += .1) for (let x = -.8; x <= .81; x += .1) for (const gap of [.24, .2, .16, .12]) {
@@ -424,8 +424,8 @@ export function awake(toy, { face = false, seed, dancer } = {}) {
   const U = toy.userData; if (!U.rig) finishToy(toy, U.finish || 'glass'); if (U.dance) U.dance.stop();
   const id = seed ?? U.seed ?? 0, who = dancer || id, P = {}, rig = U.rig, eyes = []; let born = null, bye = null;
   if (face) {
-    const e = U.eyes || (U.eyes = eyeSpot(U.points)), z = heightAt(U.body.geometry);
-    for (const s of [-1, 1]) { const m = new THREE.Mesh(eyesGeometry(), eyesMaterial()); m.position.set(e.x + s * e.gap, e.y, z(e.x + s * e.gap, e.y) - e.r * .06); m.raycast = noPick; m.scale.setScalar(.001); U.hung.add(m); eyes.push(m); }
+    const H = U.body.geometry.userData.holes, own = eyeHoles(H), e = own ? { r: Math.max(.08, Math.min(own[0].r, own[1].r) * .95) } : U.eyes || (U.eyes = eyeSpot(U.points, H)), z = heightAt(U.body.geometry); // holes the child drew as eyes are the eyes
+    for (const s of [-1, 1]) { const m = new THREE.Mesh(eyesGeometry(), eyesMaterial()), h = own && own[s > 0 ? 1 : 0]; if (h) m.position.set(h.x, h.y, .2); else m.position.set(e.x + s * e.gap, e.y, z(e.x + s * e.gap, e.y) - e.r * .06); m.raycast = noPick; m.scale.setScalar(.001); U.hung.add(m); eyes.push(m); }
     eyes.r = e.r;
   }
   const rest = () => { rig.position.set(0, U.pivot, 0); rig.rotation.set(0, 0, 0); rig.scale.set(1, 1, 1); };

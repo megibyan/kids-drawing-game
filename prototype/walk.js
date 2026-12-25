@@ -1,5 +1,6 @@
 // Toys the child drew wake up on the floor and walk about. The outline decides the gait.
 // One owner per body: step() works out the whole pose of a walker; everything else only expresses wishes.
+import { eyeHoles, inHole } from './relief.js';
 import * as THREE from 'three';
 
 const TAU = Math.PI * 2;
@@ -264,8 +265,9 @@ const tableAt = (T, a) => { const N = T.length - 1, q = ((a / TAU) % 1 + 1) % 1 
 const rolled = (r, a) => Math.floor(a / TAU) * r.turn + tableAt(r.dist, a);
 
 function eyesOf(S, r, mesh) { // the friendliest spot: room for two eyes, high up, near the middle
+  const H = mesh.geometry.userData.holes || [], own = eyeHoles(H); if (own) return own.map((e) => ({ x: e.x, y: e.y, z: .2, R: Math.max(.08, e.r * .95), leg: -1 })); // holes the child drew as eyes
   const back = (x, y) => { const a = x + r.mx, b = y + r.y0; return [r.cb * a + r.sb * b, -r.sb * a + r.cb * b]; }; // rest frame -> drawing
-  const gap = (x, y) => { const [a, b] = back(x, y); if (Math.abs(a) >= GS || Math.abs(b) >= GS || !S.grid[cellOf(b) * GN + cellOf(a)]) return 0; let m = 9; for (let i = 0; i < S.pts.length; i += 2) m = Math.min(m, (S.pts[i][0] - a) ** 2 + (S.pts[i][1] - b) ** 2); return Math.sqrt(m); };
+  const gap = (x, y) => { const [a, b] = back(x, y); if (Math.abs(a) >= GS || Math.abs(b) >= GS || !S.grid[cellOf(b) * GN + cellOf(a)] || (H.length && inHole(H, a, b))) return 0; let m = 9; for (const p of H) for (const q of p) m = Math.min(m, (q[0] - a) ** 2 + (q[1] - b) ** 2); for (let i = 0; i < S.pts.length; i += 2) m = Math.min(m, (S.pts[i][0] - a) ** 2 + (S.pts[i][1] - b) ** 2); return Math.sqrt(m); };
   const aim = r.kind === 'legs' || r.kind === 'tall' ? .78 : r.kind === 'wiggly' ? .6 : .6, headX = r.kind === 'wiggly' ? r.W / 2 - .24 : 0;
   let best = null;
   for (const R of [.17, .145, .12, .1, .08, .06, .045]) {
