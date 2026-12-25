@@ -1,0 +1,5 @@
+<!doctype html><body style="margin:0;background:#000;overflow:hidden"><canvas id="c" style="display:block;width:100vw;height:100vh"></canvas><script src="lab.bundle.js"></script><script>
+const [n]=decodeURIComponent(location.hash.slice(1)).split(',');const t=performance.now();try{const L=TreeLab.shot(document.getElementById('c'),n,innerWidth,innerHeight,devicePixelRatio);
+const m=n.endsWith('grow0')?TreeLab.demoStroke.map(p=>[p[0],p[1],0]):L.raw?L.raw.map(p=>[p[0]*1,p[1],0]):n.endsWith('toy0')?TreeLab.SHAPES.cat.map(p=>[p[0],p[1]+2.45,2]):null;
+if(m){const c=document.createElement('canvas');c.style='position:absolute;inset:0;width:100vw;height:100vh';c.width=innerWidth*2;c.height=innerHeight*2;document.body.append(c);const x=c.getContext('2d');x.lineCap=x.lineJoin='round';for(const [k,w] of [['rgba(255,190,70,.5)',26],['#fff3c4',11]]){x.strokeStyle=k;x.lineWidth=w*innerHeight/500;x.beginPath();for(const p of m){const v=new L.THREE.Vector3(...p).project(L.cam);x.lineTo((v.x+1)/2*c.width,(1-v.y)/2*c.height)}x.stroke()}}console.log('OK '+n+' '+Math.round(performance.now()-t)+'ms')}catch(e){console.error('FAIL '+n+' '+e.stack)}
+</script>

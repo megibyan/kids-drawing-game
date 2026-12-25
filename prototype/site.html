@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Grow your own Christmas tree</title>
-<meta name="claude:search" content="A playable drawing game for young children. The child draws an outline and it grows into a 3D Christmas tree, then draws and colours toys, hangs light strings by finger, paints the branches, and draws snowflakes that fall. Full screen, touch first, with a robin that shows what to do. A christmas tree maker, drawing game and colouring game prototype.">
+<meta name="claude:search" content="A playable drawing game for young children. The child draws an outline and it grows into a 3D Christmas tree, then draws and colours toys, hangs light strings by finger, paints the branches, and draws snowflakes that fall. Animal friends visit, toys can walk around, presents can be wrapped, and there is a light show, picture cards and a bedtime moon. Four places: room, snowy forest, ice, craft table. Full screen, touch first, with a robin that shows what to do. A christmas tree maker, drawing game and colouring game prototype.">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
 <style>
@@ -19,8 +19,14 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
 <script src="game.js"></script>
 <script>
 {
+  // saving a picture: only when a grown-up asks for it; the viewer confirms, and may say no
+  const save = async (data, filename) => {
+    let d = null; try { d = await (window.claude ? claude.use('downloads') : null); } catch (_) { /* not offered here */ }
+    if (!d) return 'unavailable';
+    try { await d.save({ filename, data }); return 'saved'; } catch (e) { return e && e.code === 'unavailable' ? 'unavailable' : 'declined'; }
+  };
   const sorry = () => { if (!document.querySelector('#play canvas') || !window.started) document.getElementById('sorry').style.display = 'flex'; };
-  try { const c = document.createElement('canvas'); if (!c.getContext('webgl2')) throw new Error('no webgl2'); window.game = TreeLab.game({ host: document.getElementById('play'), look: 'room' }); window.started = true; } catch (e) { console.error(e); sorry(); }
+  try { const c = document.createElement('canvas'); if (!c.getContext('webgl2')) throw new Error('no webgl2'); window.game = TreeLab.game({ host: document.getElementById('play'), look: 'room', save }); window.started = true; } catch (e) { console.error(e); sorry(); }
 }
 </script>
 </body>
