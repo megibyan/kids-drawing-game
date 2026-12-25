@@ -162,7 +162,7 @@ void main(){ if(kk.x>.5){ vec2 p=q; float e=max(max(p.x*.9+p.y*.45,-p.x*.8+p.y*.
 function glKit(gl) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const start = (list) => Object.entries(list).map(([name, [v, f]]) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return [name, p, a, b]; });
-  const PX = gl.getExtension('KHR_parallel_shader_compile'), ready = (made) => !PX || made.every((q) => gl.getProgramParameter(q[1], PX.COMPLETION_STATUS_KHR));
+  const PX = gl.getExtension('KHR_parallel_shader_compile'), since = new WeakMap(), ready = (made) => !PX || (since.has(made) || since.set(made, performance.now()), performance.now() - since.get(made) > 4000) || made.every((q) => gl.getProgramParameter(q[1], PX.COMPLETION_STATUS_KHR));
   const programs = (made) => { // compile all of them side by side and only then ask for results: several times faster at a cold start
     const out = {};
     for (const [name, p, a, b] of made) {

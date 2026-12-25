@@ -187,6 +187,7 @@ const GRADE = {
   felt: { shade: [0x4040a8, 0x8a4a80, 0xa58a60], sk: [.05, .04, .02], vig: [0x7078c8, 0xc09098, 0xdcc4a4], vk: [.75, .6, .45], sat: [1.06, 1.08, 1.06] },
 };
 // ================================================================= the lab
+let mute9 = false; // this chip does not report finished shaders; known for all places once it has been seen
 export const createLab = (canvas, opt) => whole(labBit(canvas, opt));
 export function* labBit(canvas, opt = {}) {
   const look = opt.look || 'night', dense = opt.dense || 1; let W0 = opt.width, H0 = opt.height;
@@ -204,7 +205,12 @@ export function* labBit(canvas, opt = {}) {
     renderer.render = (o, c) => o.traverse((q) => { if (q.material) one(q, c, o); }); renderer.renderBufferDirect = (c, sc, geo, m, o) => one(o, c || cam, scene, m);
     try { draw(); } finally { [renderer.render, renderer.renderBufferDirect] = was; } return list;
   }
-  const built = (m) => { const P = renderer.properties.get(m).programs; if (P) for (const p of P.values()) if (!p.isReady()) return false; return true; };
+  // Some graphics chips never report a finished shader. When nothing has got ready for a while, the state of the link is asked for instead: that
+  // question waits for the answer, but it always gets one. After the first such case the patience is short, for the others will be the same.
+  const sure = new WeakMap(); let okAt = 0, pushed = 0;
+  const ready1 = (p) => { const a = sure.get(p); if (a === true) return true; const t = performance.now(); if (p.isReady()) { sure.set(p, true); okAt = t; return true; } if (a === undefined) { sure.set(p, t); return false; }
+    if (t - Math.max(a, okAt) < (mute9 ? 30 : 4000)) return false; const gl = renderer.getContext(); gl.getProgramParameter(p.program, gl.LINK_STATUS); pushed++; mute9 = true; sure.set(p, true); okAt = performance.now(); return true; };
+  const built = (m) => { const P = renderer.properties.get(m).programs; if (P) for (const p of P.values()) if (!ready1(p)) return false; return true; };
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, W0 / H0, .1, 120);
 
   // --- reflections and the light that keeps the child's colours true
@@ -531,7 +537,7 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
   if (opt.calm) setCalm(true); if (opt.still) { const g = prewarm(renderer); scene.add(g); prep(g); scene.remove(g); }
   const desk = new THREE.PointLight(0xffe6c4, 0, 9); desk.position.set(-2, 4, 6.4); scene.add(desk); // the number of lamps never changes while a place is open: every shader would have to be built again
   tod(opt.time ?? (night && !room ? 0 : room ? .42 : felt ? 1 : .5), opt.lamp ?? 1);
-  return { desk, can, prep, later, get ready() { return first; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, info: renderer.info, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h, d = renderer.getPixelRatio()) => { W0 = w; H0 = h; renderer.setDrawingBufferSize(w, h, d); comp._pixelRatio = d; comp.setSize(w, h); G0.turns.forEach((f) => f(h > w)); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
+  return { desk, can, prep, later, get ready() { return first; }, get pushed() { return pushed; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, info: renderer.info, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h, d = renderer.getPixelRatio()) => { W0 = w; H0 = h; renderer.setDrawingBufferSize(w, h, d); comp._pixelRatio = d; comp.setSize(w, h); G0.turns.forEach((f) => f(h > w)); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
 }
 
 export const TOYSET = [
