@@ -41,7 +41,7 @@ export function treeFromStroke(pts, base = 0.42, tidy = null) {
     for (let i = 0; i <= N; i++) { r.push((R[i] - L[i]) / 2); c.push((R[i] + L[i]) / 2); }
     const mean = r.reduce((a, b) => a + b) / r.length;
     if (mean < 0.12 * h) for (let i = 0; i <= N; i++) r[i] = Math.max(r[i], (tidy === null ? .3 : lerp(.09, .32, clamp(tidy * 1.6))) * h * (1 - i / N) + 0.03); // a single line is a trunk
-    const soft = (A, n) => { for (let p = 0; p < n; p++) { const q = A.slice(); for (let i = 1; i < N; i++) A[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; } }; soft(r, tidy === null ? 2 : 1 + Math.round(tidy * 16)); soft(c, 14); // the edge stays the child's, the trunk stays calm
+    const soft = (A, n) => { for (let p = 0; p < n; p++) { const q = A.slice(); for (let i = 1; i < N; i++) A[i] = (q[i - 1] + 2 * q[i] + q[i + 1]) / 4; } }; soft(r, tidy === null ? 2 : 1 + Math.round(tidy * 16)); soft(c, 14); { const m = c.slice(0, 7).reduce((p, v) => p + v, 0) / 7; for (let i = 0; i < 7; i++) c[i] = lerp(m, c[i], i / 7); } // the edge stays the child's, the trunk stays calm
     for (let i = 0; i <= N; i++) r[i] = Math.max(r[i], .17 * Math.min(1, (1 - i / N) * 5)); // never a bare pole
     if (tidy) { // slide from the child's outline towards a well-grown fir of the same size
       const wide = clamp(r.slice().sort((a, b) => b - a)[2], .24 * h, .44 * h), k = smooth(tidy), foot = c.slice(0, 6).reduce((a, b) => a + b) / 6; for (let i = 0; i <= N; i++) { const u = i / N; r[i] = lerp(r[i], wide * (1 - u) ** .9 * (.9 + .16 * (1 - (u * 5) % 1)) + .03, k * k); c[i] = lerp(c[i], foot, k); } }
@@ -138,7 +138,7 @@ export function bodyFromStrokes(S) { // S: arrays of [x,y], y up. Returns { poin
   for (let n = 0; n < 9000; n++) { out.push([x, y]); let f = false; for (let i = 0; i < 8; i++) { const e = (dir + 6 + i) % 8, nx = x + R8[e][0], ny = y + R8[e][1]; if (on(nx, ny)) { x = nx; y = ny; dir = e; f = true; break; } } if (!f || (x === sx && y === sy && n > 8)) break; }
   let P = out.filter((_, i) => i % 2 === 0).map(([x, y]) => [x, -y]); for (let t = 0; t < 4; t++) P = P.map((p, i) => [0, 1].map((q) => (P[(i + P.length - 1) % P.length][q] + 2 * p[q] + P[(i + 1) % P.length][q]) / 4));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const f = 2 / Math.max(x1 - x0, y1 - y0), fit = ([x, y]) => [(x - (x0 + x1) / 2) * f, (y - (y0 + y1) / 2) * f];
-  const points = P.map(fit); points.push(points[0].slice()); return { points, inside: inside.map((s) => s.map(([x, y]) => fit([X(x), -Y(y)]))) };
+  const points = P.map(fit); points.push(points[0].slice()); return { points, fit: { k: k * f, x: (N / 2 - (a + b) / 2 * k - (x0 + x1) / 2) * f, y: (-N / 2 - (c + d) / 2 * k - (y0 + y1) / 2) * f }, inside: inside.map((s) => s.map(([x, y]) => fit([X(x), -Y(y)]))) };
 }
 const topOf = (o) => { let t = -9; for (let i = 1; i < o.length; i++) { const [a, b] = o[i - 1], [c, d] = o[i]; if ((a > 0) !== (c > 0)) t = Math.max(t, b + (d - b) * (0 - a) / (c - a)); } return t < -1 ? .8 : t - .06; };
 const soften = (p) => { for (let k = 0; k < 2; k++) { const q = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; q.push([lerp(a[0], b[0], .16), lerp(a[1], b[1], .16)], [lerp(a[0], b[0], .84), lerp(a[1], b[1], .84)]); } q.push(q[0].slice()); p = q; } return p; };
@@ -310,7 +310,8 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   // ================= light strings the child hangs
   const PALS = [[0xffc46b, 0xff5a4d, 0x5fe08f, 0x5aa8ff, 0xffe08a, 0xd884ff], [0xffc46b], [0xff4a4a], [0x4f9bff], [0x4fe08a]], bulbGeo = new THREE.SphereGeometry(.05, 12, 10), wireMat = new THREE.MeshStandardMaterial({ color: night ? 0x143021 : 0xe8e2d4, roughness: 1 }), CAP = 260;
   const spots = [.18, .48, .78].map((u) => { const p = new THREE.PointLight(0xffffff, 0, 3.6, 1.7); p.userData.u = u; scene.add(p); return p; });
-  const onSkin = (u, a, d = .05) => { const r = T.r(u) + d; return new THREE.Vector3(T.c(u) + Math.cos(a) * r, T.base + u * T.h - .1 * T.r(u), Math.sin(a) * r); };
+  const onSkin = (u, a, d = .05) => { u = Math.max(u, .11); const r = T.r(u) - .2 * Math.max(0, T.r(u) - .75) + d; // long branches hang, so the lights lie a little further in
+     return new THREE.Vector3(T.c(u) + Math.cos(a) * r, T.base + u * T.h - .1 * T.r(u), Math.sin(a) * r); };
   const KINDS = ['round', 'candle', 'heart', 'icicle', 'star'];
   function addString(pal) {
     const g = new THREE.Group(), im = new THREE.InstancedMesh(bulbs[KINDS[pal] || 'round'], bulbMaterial(), CAP), hp = new Float32Array(CAP * 3).fill(-90), hc = new Float32Array(CAP * 3), hg = new THREE.BufferGeometry(); im.count = 0; im.frustumCulled = false; for (let i = 0; i < CAP; i++) im.setColorAt(i, C(0));
@@ -337,7 +338,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
     const c = onSkin(u, a); let n = 0; for (const S of tree.userData.strings.slice()) {
       const runs = [[]]; let cut = false; const see = (q) => { if (onSkin(q[0], q[1]).distanceTo(c) < d) { cut = true; if (runs[runs.length - 1].length) runs.push([]); } else runs[runs.length - 1].push(q); };
       S.pts.forEach((q, i) => { if (i) { const o = S.pts[i - 1], k = Math.max(1, Math.ceil(Math.max(Math.abs(q[1] - o[1]) / .12, Math.abs(q[0] - o[0]) / .03))); for (let j = 1; j < k; j++) see([lerp(o[0], q[0], j / k), lerp(o[1], q[1], j / k)]); } see(q); });
-      if (!cut) continue; n++; const by = first(S); dropString(S); for (const run of runs) if (run.length > 2) { const s = addString(S.pal); s.by = by; run.forEach((q) => s.add(q[0], q[1], false)); s.weave(); } } return n; }
+      if (!cut) continue; n++; const by = first(S); dropString(S); const long = (q) => { let s = 0; for (let i = 1; i < q.length; i++) s += onSkin(...q[i]).distanceTo(onSkin(...q[i - 1])); return s; }; for (const run of runs) if (run.length > 2 && long(run) > .9) { const s = addString(S.pal); s.by = by; run.forEach((q) => s.add(q[0], q[1], false)); s.weave(); } } return n; }
   function stringAt(u, a, d) { const c = onSkin(u, a); return tree.userData.strings.find((S) => S.path.some((p) => p.distanceTo(c) < d)); }
   const flyAt = (i) => new THREE.Vector3(gp[i * 3], gp[i * 3 + 1], gp[i * 3 + 2]); function dropFly(i) { const [f] = ff.splice(i, 1); ffi = ff.length; gp.fill(-50); return f; } function addFly(f) { ff[ffi % FF] = f; ffi++; }
   function firefly(x, y, z) { ff[ffi % FF] = { x, y, z, a: Math.atan2(z, x - tree.position.x), r: .3 + Math.hypot(x - tree.position.x, z), k: Math.random() * 9 }; ffi++; }
@@ -373,8 +374,18 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
     if (!spec.topper) { const cap = new THREE.Mesh(new THREE.CylinderGeometry(.14, .16, .2, 18), gold), ring = new THREE.Mesh(new THREE.TorusGeometry(.13, .03, 8, 22), gold); cap.position.y = top + .04; ring.position.y = top + .24; g.add(cap, ring); }
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.scale.setScalar(size); g.userData.size = size; g.userData.top = top + .3; return finishToy(g, spec.finish || 'glass', { points: spec.ball ? null : spec.points || SHAPES[spec.shape], topper: spec.topper });
   }
-  function place(t, spec, u, a, size) { const r = T.r(u) + .07; if (spec.topper) t.position.set(T.c(1), T.base + T.h + size * .8, 0); else t.position.set(T.c(u) + Math.cos(a) * r, T.base + u * T.h - .12 * T.r(u) - .06, Math.sin(a) * r); t.userData.y = t.position.y; }
-  function hang(spec, u, a, size = .24, born = -99) { const t = makeToy(spec, size), r = T.r(u) + .07; if (spec.topper) t.position.set(T.c(1), T.base + T.h + size * .8, 0); else { t.position.set(T.c(u) + Math.cos(a) * r, T.base + u * T.h - .12 * T.r(u) - .06, Math.sin(a) * r); { const y = Math.PI / 2 - a, k = opt.still ? .3 : 0, w = Math.atan2(Math.sin(y + k), Math.cos(y + k)); t.rotation.y = (Math.abs(w) < 2 ? clamp(w, -.7, .7) : w) - k; } } t.userData.born = born; t.userData.y = t.position.y; tree.add(t); toys.push(t); return t; }
+  // every toy hangs from a real branch: the points where a hook can sit, and the one nearest to a wished place
+  function twigs() { const D = tree.userData, out = []; for (const b of D.list) { if (b.u > .97 || b.len < .1) continue; for (const f of D.leaf ? [.96] : [.62, .8, .93]) { const x = b.len * f, y = T.base + (D.leaf ? b.u * T.h - .02 : root(b) + Math.sin(b.tilt) * x - .2 * b.len * f * f + .03); out.push({ u: b.u, a: b.a, f, x: T.c(b.u) + Math.cos(b.a) * x, y, z: Math.sin(b.a) * x }); } } return out; }
+  function twig(u, a) { const q = T.r(u), X = T.c(u) + Math.cos(a) * q, Y = T.base + u * T.h + .16, Z = Math.sin(a) * q; let best = null, bd = 1e9; for (const t of twigs()) { const d = Math.hypot(t.x - X, (t.y - Y) * 1.2, t.z - Z) - t.f * .05; if (d < bd) { bd = d; best = t; } } return best || { x: X, y: Y, z: Z, a }; }
+  function place(t, spec, u, a, size) {
+    if (spec.topper) t.position.set(T.c(1), T.base + T.h + size * .62, 0);
+    else { const w = twig(u, a), top = (t.userData.top || 1.2) + .1, hook = Math.hypot(w.x - T.c(u), w.z);
+      // the branches below reach further out: the toy leans out far enough to hang in front of them, never inside
+      let skin = 0; for (const k of [.4, .9, 1.4, top + .7]) { const v = (w.y - k * size - T.base) / T.h; if (v > .02) skin = Math.max(skin, T.r(v) * .97 + (T.c(v) - T.c(u)) * Math.cos(a)); }
+      const out = clamp(skin - hook + size * .3, .05 + size * .22, .3 + size * .9); t.position.set(w.x + Math.cos(a) * out, w.y - top * size, w.z + Math.sin(a) * out); }
+    t.userData.y = t.position.y;
+  }
+  function hang(spec, u, a, size = .24, born = -99) { const t = makeToy(spec, size); place(t, spec, u, a, size); if (!spec.topper) { const y = Math.PI / 2 - a, k = opt.still ? .3 : 0, w = Math.atan2(Math.sin(y + k), Math.cos(y + k)); t.rotation.y = (Math.abs(w) < 2 ? clamp(w, -.7, .7) : w) - k; } t.userData.born = born; tree.add(t); toys.push(t); return t; }
   const ray = new THREE.Raycaster();
   function pick(nx, ny) { const s = tree.userData.skin; ray.setFromCamera(new THREE.Vector2(nx, ny), cam); s.visible = true; s.updateWorldMatrix(true, false); const h = ray.intersectObject(s)[0]; s.visible = false; if (!h) return null; const p = tree.worldToLocal(h.point.clone()), u = clamp((p.y - T.base) / T.h, .02, .97); return { u, a: Math.atan2(p.z, p.x - T.c(u)), top: u > .93 }; }
   function toPlane(nx, ny, z = 0) { ray.setFromCamera(new THREE.Vector2(nx, ny), cam); const t = (z - ray.ray.origin.z) / ray.ray.direction.z; ray.ray.at(t, V); return [V.x, V.y]; }
@@ -415,7 +426,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   fit(); build(treeFromStroke(demoStroke));
   if (opt.calm) setCalm(true); prewarm(renderer, scene, cam);
   tod(opt.time ?? (night && !room ? 0 : room ? .42 : felt ? 1 : .5), opt.lamp ?? 1);
-  return { mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h) => { W0 = w; H0 = h; renderer.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
+  return { mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h) => { W0 = w; H0 = h; renderer.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
 }
 
 export const TOYSET = [

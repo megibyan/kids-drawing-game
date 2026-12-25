@@ -27,5 +27,5 @@ export function shot(f, tall, calm) {
   const slow = (q, d) => [q[0] * (1 - .12 * d), q[1] + .1 * d, q[2] - .35 * d, ...q.slice(3)]; // never quite still
   return i ? mix(slow(S[i - 1].slice(1), 1), slow(a, drift), k) : slow(a, drift);
 }
-export const light = (f) => f < .1 ? 1 - smooth(f / .1) : f > .9 ? .25 * smooth((f - .9) / .1) : 0; // 1 = as it was, 0 = dark
+export const light = (f) => f < .03 ? 1 - smooth(f / .03) : f > .9 ? .25 * smooth((f - .9) / .1) : 0; // 1 = as it was, 0 = dark
 export const PART = { lights: .1, solos: .22, dance: .5, sky: .7, end: .9 };

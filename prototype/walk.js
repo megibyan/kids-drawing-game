@@ -468,6 +468,9 @@ export function createWalkers({ scene, bounds, avoid = [], calm = false, sound =
       if (!freeAt(w, x, z)) continue; const g = { x, z }; if (treeHit(w, w, g) && i < 9) continue; if (toyHit(w, w, g)) continue;
       w.goal = { x, z, soft: true, yaw: w.rig.roll || w.rig.kind === 'wiggly' ? null : rand(-.25, .25) }; return;
     }
+    if (!w.rig.roll) for (let i = 0; i < 40; i++) { // squeezed in: any open direction will do
+      const a = rand(0, TAU), l = rand(.35, 1.6), g = { x: w.x + Math.cos(a) * l, z: w.z + Math.sin(a) * l }; if (freeAt(w, g.x, g.z) && !toyHit(w, w, g)) { w.goal = { ...g, soft: true, yaw: rand(-.25, .25) }; return; }
+    }
     if (w.rig.feet.length || quiet()) return;
     if (w.rig.roll && w.stuck++ % 3 === 0) { // no room to roll here: hop to the open floor in front, then roll along it
       const p = nearestFree(w, w.x < (bounds.x0 + bounds.x1) / 2 ? bounds.x0 : bounds.x1, lerp(bounds.z0, bounds.z1, rand(.72, .95))); w.goal = { x: p.x, z: p.z, soft: true, lane: true }; return;

@@ -648,8 +648,11 @@ export function createSound(opt = {}) {
     const open = on && !hidden, t = ac.currentTime;
     G.gate.gain.cancelScheduledValues(t);
     G.gate.gain.setTargetAtTime(open ? 1 : 0, t, open ? 0.06 : 0.025);
-    if (open) { clearTimeout(sleep); nudge(); } else rest();
+    clearTimeout(cutting);
+    if (open) { if (G.cut) { G.gate.connect(ac.destination); G.cut = false; } clearTimeout(sleep); nudge(); }
+    else { const g = G; cutting = setTimeout(() => { if (g === G && G && (!on || hidden)) { G.gate.disconnect(); G.cut = true; } }, 110); rest(); } // off means off: after the short fade the wire is pulled
   }
+  let cutting = 0;
 
   // ---- background music: phrases in paragraphs, with breaths and long rests
   let mode = 'off', next = 0, bars = [], recent = [], paragraph = 0;
