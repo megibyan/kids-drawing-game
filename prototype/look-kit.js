@@ -74,12 +74,13 @@ export function heroKit() {
 }
 
 // ---------------------------------------------------------------- baking: many small still meshes -> a few
-export function bake(root, keep = () => false) {
+export function* bakeBit(root, keep = () => false) {
   root.updateMatrixWorld(true);
   const inv = root.matrixWorld.clone().invert(), bins = new Map(), gone = [];
-  root.traverse((o) => {
-    const m = o.material;
-    if (!o.isMesh || o.isInstancedMesh || !m || m.type !== 'MeshStandardMaterial' || m.map || m.transparent || m.bumpMap || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || keep(o)) return;
+  const all = []; root.traverse((o) => all.push(o)); let n9 = 0;
+  for (const o of all) {
+    const m = o.material; if (++n9 % 6 === 0) yield;
+    if (!o.isMesh || o.isInstancedMesh || !m || m.type !== 'MeshStandardMaterial' || m.map || m.transparent || m.bumpMap || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || keep(o)) continue;
     const key = [m.roughness.toFixed(1), m.metalness.toFixed(1), m.side, m.flatShading, o.castShadow].join();
     let g = o.geometry.clone();
     if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i));
@@ -90,9 +91,10 @@ export function bake(root, keep = () => false) {
     g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
     if (!bins.has(key)) bins.set(key, { m, cast: o.castShadow, list: [] });
     bins.get(key).list.push(g); gone.push(o);
-  });
+  }
   for (const o of gone) { o.parent.remove(o); o.geometry.dispose(); }
   for (const { m, cast, list } of bins.values()) {
+    yield;
     const mesh = new THREE.Mesh(mergeGeometries(list), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, side: m.side, flatShading: m.flatShading }));
     mesh.castShadow = cast; mesh.receiveShadow = true; root.add(mesh); list.forEach((g) => g.dispose());
   }
@@ -209,9 +211,13 @@ export function plantFirs(geo, spots, mat) { // spots: [x, y, z, size, tall]
 }
 
 // a line of fir sprigs along a curve: garlands and wreaths
-export function sprigs(curve, n, r, seed = 1, len = .2) {
+// Functions with a star do their work in small pieces: the game can draw a picture between two of them
+export const whole = (steps) => { for (;;) { const q = steps.next(); if (q.done) return q.value; } };
+export const sprigs = (...a) => whole(sprigsBit(...a)), bake = (...a) => whole(bakeBit(...a));
+export function* sprigsBit(curve, n, r, seed = 1, len = .2) {
   const R = rng(seed), list = [], up = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), M = new THREE.Matrix4(), g0 = new THREE.ConeGeometry(.034, 1, 4, 1); g0.translate(0, .5, 0); g0.deleteAttribute('uv');
   for (let i = 0; i < n; i++) {
+    if (i % 40 === 39) yield;
     const t = i / n, p = curve.getPointAt(t), T = curve.getTangentAt(t), d = new THREE.Vector3(R() - .5, R() - .5, R() - .5).normalize().multiplyScalar(1.1).addScaledVector(T, .7 * (R() > .5 ? 1 : -1)).normalize();
     const g = g0.clone(), l = len * (.7 + R() * .6), c = C(0x2f8a5c).lerp(C(0x8fd08a), R() * .5).multiplyScalar(.6 + R() * .6);
     g.applyMatrix4(M.compose(p.addScaledVector(d, r * R()), q.setFromUnitVectors(up, d), new THREE.Vector3(1, l, 1))); list.push(tint(g, (x, y, z, j) => (j % 5 ? c : c)));
@@ -229,7 +235,7 @@ export function decal(tex, color, w, d, x, y, z, op, add = false) {
 }
 
 // ---------------------------------------------------------------- reflections: a small painted studio per place and hour
-export function reflections(renderer, scene, look) {
+export function reflections(renderer, scene, look, ask) {
   const pm = new THREE.PMREMGenerator(renderer); let at = -1, rt = null;
   const PLACES = {
     room: { hi: [0x1b2148, 0x5a4668, 0xe9dccb], lo: [0x2a1610, 0x5a3322, 0xa07a5c], win: [0x6f93ff, 0xffb27a, 0xf2f8ff], wk: [2.2, 7, 9], warm: [9, 9, 5] },
@@ -237,7 +243,7 @@ export function reflections(renderer, scene, look) {
     ice: { hi: [0x101a58, 0x5c5fc0, 0x5fb2f0], lo: [0x2b5aa0, 0x8fb4e0, 0xcdeafa], win: [0x8fe0ff, 0xffb0c0, 0xffffff], wk: [4, 7, 8], warm: [4, 5, 3] },
     felt: { hi: [0x2a2a55, 0x9a7f86, 0xe6e6da], lo: [0x4a2f20, 0xa8744c, 0xc99a6c], win: [0x7f9cff, 0xffd0a0, 0xffffff], wk: [2, 6, 8], warm: [9, 7, 4] },
   }, S = PLACES[look] || PLACES.night;
-  function paint(t) {
+  function sky(t) {
     const e = new THREE.Scene(), bin = [];
     const card = (col, k, x, y, z, w, h, round) => { const g = round ? new THREE.CircleGeometry(w, 20) : new THREE.PlaneGeometry(w, h), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: C(col).multiplyScalar(k), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); bin.push(m); return m; };
     const dome = new THREE.Mesh(new THREE.SphereGeometry(30, 24, 16), new THREE.ShaderMaterial({ side: 1, uniforms: { a: { value: c3(S.hi, t) }, b: { value: c3(S.lo, t) } }, vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec3 v;uniform vec3 a,b;void main(){gl_FragColor=vec4(mix(b,a,smoothstep(-.15,.45,v.y))+vec3(.25)*exp(-abs(v.y)*14.)*a,1.);}' })); e.add(dome); bin.push(dome);
@@ -246,11 +252,16 @@ export function reflections(renderer, scene, look) {
     card(win, k * .55, 9, 7, -7, 5, 4); card(win, k * .4, -10, 3, -8, 3, 7);
     card(0xffc27a, warm, 9.5, 1.5, 6, 1.5, 3.2);
     const R = rng(3); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283, y = -1 + R() * 7; card([0xffd08a, 0xff8a6a, 0x9ad0ff, 0xffe9b8][i % 4], 6 + 6 * (1 - t), Math.cos(a) * 11, y, Math.sin(a) * 11, .28, 0, true); }
-    const next = pm.fromScene(e, .008); scene.environment = next.texture;
+    return { e, bin };
+  }
+  function paint(t) {
+    const { e, bin } = sky(t), next = pm.fromScene(e, .008); scene.environment = next.texture;
     // three.js applies a material's own envMapIntensity only when it holds the map itself
     scene.traverse((o) => { if (o.material && o.material.userData && o.material.userData.shiny) o.material.envMap = next.texture; }); if (rt) rt.dispose(); rt = next; bin.forEach((m) => { m.geometry.dispose(); m.material.dispose(); });
   }
-  return (t) => { const q = Math.round(t * 4) / 4; if (q !== at) { at = q; paint(q); } };
+  const env = (t) => { const q = Math.round(t * 4) / 4; if (q !== at) { at = q; paint(q); } };
+  env.ask = (t) => { let e; const m = ask(() => { e = pm.fromScene(sky(t).e, .008); }); e.dispose(); return m; };
+  return env;
 }
 
 // ---------------------------------------------------------------- the last touch on the picture

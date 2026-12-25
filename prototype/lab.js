@@ -2,12 +2,11 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Glow, Finish } from './glow.js';
 import { finishToy, setHero, finishDay, prewarm, setCalm, bulbs, bulbMaterial, bulbMatrix, BULBS } from './finish.js';
 import { dining } from './room.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { heroKit, reflections, gradePass, blobTexture, decal } from './look-kit.js';
+import { whole, heroKit, reflections, gradePass, blobTexture, decal } from './look-kit.js';
 import { forest, cabin, groundH } from './look-outdoor.js';
 import { iceLand } from './look-ice.js';
 import { craftTable } from './look-felt.js';
@@ -186,17 +185,29 @@ const GRADE = {
   felt: { shade: [0x4040a8, 0x8a4a80, 0xa58a60], sk: [.05, .04, .02], vig: [0x7078c8, 0xc09098, 0xdcc4a4], vk: [.75, .6, .45], sat: [1.06, 1.08, 1.06] },
 };
 // ================================================================= the lab
-export function createLab(canvas, opt = {}) {
+export const createLab = (canvas, opt) => whole(labBit(canvas, opt));
+export function* labBit(canvas, opt = {}) {
   const look = opt.look || 'night', dense = opt.dense || 1; let W0 = opt.width, H0 = opt.height;
   const room = look === 'room', night = look === 'night' || room, felt = look === 'felt', ice = look === 'ice';
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: !!opt.still, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !!opt.still, preserveDrawingBuffer: !!opt.still, powerPreference: 'high-performance' });
   renderer.setPixelRatio(opt.dpr || 1); renderer.setSize(W0, H0, false);
+  if (!opt.still) renderer.debug.checkShaderErrors = false; // asking for errors makes the game stand still until the shader is built: 16 s on a phone
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // this three.js turns the soft type into this one, but only after the first shaders are built
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = night ? 1.12 : felt ? .72 : .74;
+  // Runs a piece of drawing without drawing. Returns the shaders it needs as a list of small steps: each asks for one and says which material it was.
+  function ask(draw) {
+    const seen = new Set(), list = [], was = [renderer.render, renderer.renderBufferDirect], one = (o, c, sc, m) => { const k = m || o.material; if (Array.isArray(k) || !k || seen.has(k.uuid + (o.isInstancedMesh ? 1 : o.isSkinnedMesh ? 2 : 0))) return; seen.add(k.uuid + (o.isInstancedMesh ? 1 : o.isSkinnedMesh ? 2 : 0)); const rt = renderer.getRenderTarget(); list.push(() => {
+      const had = o.material, kids = o.children, fog = scene.fog, e = scene.environment, at = renderer.getRenderTarget(); o.material = k; o.children = []; if (m) scene.fog = scene.environment = null; renderer.setRenderTarget(rt);
+      try { renderer.compile(o, c, sc); } finally { renderer.setRenderTarget(at); o.material = had; o.children = kids; scene.fog = fog; scene.environment = e; } return k; }); };
+    renderer.render = (o, c) => o.traverse((q) => { if (q.material) one(q, c, o); }); renderer.renderBufferDirect = (c, sc, geo, m, o) => one(o, c || cam, scene, m);
+    try { draw(); } finally { [renderer.render, renderer.renderBufferDirect] = was; } return list;
+  }
+  const built = (m) => { const P = renderer.properties.get(m).programs; if (P) for (const p of P.values()) if (!p.isReady()) return false; return true; };
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, W0 / H0, .1, 120);
 
   // --- reflections and the light that keeps the child's colours true
-  const env = reflections(renderer, scene, look), HK = heroKit(), hero = HK.hero, ticks = []; setHero(hero);
+  const env = reflections(renderer, scene, look, ask), askEnv = () => env.ask(TODAY); let envOK = !!opt.still;
+  const HK = heroKit(), hero = HK.hero, ticks = []; setHero(hero);
 
   // --- lights
   // --- light is data: [night, dusk, day] for every place
@@ -209,7 +220,7 @@ export function createLab(canvas, opt = {}) {
   const key = new THREE.DirectionalLight(); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); const sw = room ? 8 : 6; Object.assign(key.shadow.camera, { left: -sw, right: sw, top: sw + 1, bottom: -sw, near: 1, far: 34 }); key.shadow.bias = -.0006; key.shadow.normalBias = .03; key.shadow.radius = 6; scene.add(key);
   const hemi = new THREE.HemisphereLight(); scene.add(hemi); const fill = new THREE.DirectionalLight(); fill.position.set(-1.5, 4.5, 9); scene.add(fill);
   tods.push((t) => {
-    env(t); key.color.copy(c3(D3.key, t)); key.intensity = n3(D3.ki, t); key.position.set(...[0, 1, 2].map((i) => n3(D3.kp.map((p) => p[i]), t)));
+    if (envOK) env(t); key.color.copy(c3(D3.key, t)); key.intensity = n3(D3.ki, t); key.position.set(...[0, 1, 2].map((i) => n3(D3.kp.map((p) => p[i]), t)));
     hemi.color.copy(c3(D3.hs, t)); hemi.groundColor.copy(c3(D3.hg, t)); hemi.intensity = n3(D3.hi, t); fill.color.copy(c3(D3.fill, t)); fill.intensity = n3(D3.fi, t);
     scene.environmentIntensity = n3(D3.env, t); renderer.toneMappingExposure = n3(D3.ex, t); if (scene.fog) scene.fog.color.copy(c3(D3.fog, t));
     const u = HK.U; u.hLo.value = n3(D3.lo, t) / n3(D3.ex, t); u.hHi.value = n3(D3.hh, t) / n3(D3.ex, t); u.hTint.value = n3(D3.tint, t); u.hRim.value.copy(c3(D3.rim, t)).multiplyScalar(n3(D3.rk, t)); HK.setDir(...D3.rd);
@@ -221,9 +232,10 @@ export function createLab(canvas, opt = {}) {
   const sprite = (col, s, x, y, z, op = 1, parent = world) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); parent.add(m); return m; };
   const blob = blobTexture(), G0 = { tall: H0 > W0, world, scene, room, tods, ticks, lamps, sprite, blob, noiseTex };
   const feltTex = noiseTex(256, (x, s) => { const d = x.createImageData(s, s), R = rng(5); for (let i = 0; i < s * s; i++) { const v = 105 + R() * 120; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); x.globalAlpha = .4; for (let i = 0; i < 500; i++) { x.strokeStyle = R() > .5 ? '#fff' : '#444'; x.beginPath(); const a = R() * s, b = R() * s; x.moveTo(a, b); x.lineTo(a + (R() - .5) * 26, b + (R() - .5) * 26); x.stroke(); } }, 2);
-  if (night) { scene.fog = new THREE.FogExp2(0x2b3f7d, room ? .02 : .026); forest(G0); if (room) dining({ ...G0, rng, C }); else cabin(G0); }
+  if (night) { scene.fog = new THREE.FogExp2(0x2b3f7d, room ? .02 : .026); forest(G0); yield; if (room) yield* dining({ ...G0, rng, C }); else cabin(G0); yield; }
   if (ice) { scene.fog = new THREE.Fog(0xf6bfd2, 13, 62); iceLand(G0); }
   if (felt) craftTable({ ...G0, feltTex });
+  yield;
   // a breath of light behind the tree, so its outline reads at every hour
   const aura = room || felt ? null : sprite(0xffffff, 9.5, 0, 2.5, -2.4, 0); if (aura) { aura.renderOrder = -3; tods.push((t) => { aura.material.color.copy(c3(ice ? [0x5fa8ff, 0xffc2d0, 0xffffff] : [0x5f86ff, 0xffc69a, 0xffffff], t)); aura.material.opacity = n3([.2, .3, .12], t); }); }
 
@@ -235,7 +247,7 @@ export function createLab(canvas, opt = {}) {
   let T = null, tree = null, stale = true; const toys = [];
   const mats = { fir: new THREE.MeshStandardMaterial({ vertexColors: true, color: C(0xffffff).multiplyScalar(2.3), roughness: .72, side: 2 }), bark: new THREE.MeshStandardMaterial({ color: night ? 0x7a4e36 : felt ? 0xa06a40 : 0xb7d9f2, roughness: ice ? .15 : .95, flatShading: ice }), snow: new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: .8 }) };
   const boughGeo = night ? [firBough(1, dense), firBough(2, dense)] : felt ? [(() => { const g = new THREE.SphereGeometry(1, 26, 18); g.scale(.5, .15, .25); g.translate(.5, 0, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, p.getY(i) - .3 * x * x); p.setZ(i, p.getZ(i) * (.55 + 1.0 * Math.sin(clamp(x) * Math.PI * .8))); } g.computeVertexNormals(); return g; })()] : [(() => { const mk = (l, w, a, z) => { const g = new THREE.OctahedronGeometry(1); g.scale(l / 2, w, w * .72); g.translate(l / 2, 0, 0); g.rotateY(a); g.translate(z, 0, 0); return g; }; return mergeGeometries([mk(1, .1, 0, 0), mk(.5, .06, .75, .25), mk(.5, .06, -.75, .25), mk(.32, .045, .8, .55), mk(.32, .045, -.8, .55)]).toNonIndexed(); })()];
-  mats.fir.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.0); vColor.rgb *= color;
+  mats.fir.userData.fir = 1; mats.fir.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.0); vColor.rgb *= color;
 #ifdef USE_INSTANCING_COLOR
 if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = instanceColor.rgb * (.2 + 2.3 * dot(vColor.rgb, vec3(.3, .6, .1)));
 #endif`); };
@@ -285,7 +297,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
     const place = (f) => { const u = .03 + f * .93, a = f * turns * TAU, r = T.r(u) * 1.0 + .03; return new THREE.Vector3(T.c(u) + Math.cos(a) * r, T.base + u * T.h - .05 - .1 * T.r(u) + Math.sin(f * 190) * .03, Math.sin(a) * r); };
     for (let i = 0; i <= 420; i++) wire.push(place(i / 420)); lg.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wire), 900, .006, 4), new THREE.MeshStandardMaterial({ color: night ? 0x143021 : 0xe8e2d4, roughness: 1 })));
     const bg = new THREE.SphereGeometry(.042, 12, 10); for (let i = 0; i < N; i++) { const f = 1 - Math.sqrt(1 - (i + .5) / N), col = C(cols[i % cols.length]), m = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ color: col.clone() })); m.position.copy(place(f)); lg.add(m); const h = sprite(col, night ? .52 : .34, m.position.x, m.position.y, m.position.z, 0, lg); lights.push({ m, h, col, f }); }
-    const pls = night ? [[.12, 1], [.3, -1], [.5, 1], [.72, -1]].map(([u, sd]) => { const p = new THREE.PointLight(0xffdca8, 0, 3.4, 1.7); p.position.set(T.c(u) + sd * T.r(u) * .55, T.base + u * T.h, T.r(u) * .95); lg.add(p); return p; }) : [];
+    const pls = []; if (night && opt.still) for (const [u, sd] of [[.12, 1], [.3, -1], [.5, 1], [.72, -1]]) { const p = new THREE.PointLight(0xffdca8, 0, 3.4, 1.7); p.position.set(T.c(u) + sd * T.r(u) * .55, T.base + u * T.h, T.r(u) * .95); lg.add(p); pls.push(p); }
     tree.add(lg); tree.userData.lights = { lg, lights, pls }; lg.visible = false; } else tree.userData.lights = { lg: new THREE.Group(), lights: [], pls: [] };
     tree.userData.strings = [];
     grow(99);
@@ -350,7 +362,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   function relight() { for (const p of spots) { const c = C(0); let n = 0; for (const S of tree.userData.strings) for (const b of S.bulbs) if (Math.abs(b.u - p.userData.u) < .17) { c.add(b.c); n++; } if (n) p.color.copy(c.multiplyScalar(1 / n)).lerp(C(0xffe2b8), .35); p.userData.k = Math.min(1, n / 16); } }
   function undoString() { const S = tree.userData.strings.pop(); if (S) { tree.remove(S.g); relight(); } return !!S; }
   function glow(on, time, day = 0) { for (const S of tree.userData.strings) { const col = S.halo.geometry.attributes.color; S.bulbs.forEach((b, i) => { const k = smooth((on - b.u * 1.5) / .25) * (.8 + .2 * Math.sin(time * 2.3 + b.k * 40)), g = k * lerp(night ? 2.6 : 1.8, 1.5, day), h = k * lerp(night ? .42 : .22, .16, day); S.im.setColorAt(i, new THREE.Color(b.c.r * (.3 + g), b.c.g * (.3 + g), b.c.b * (.3 + g))); col.setXYZ(i, b.c.r * h, b.c.g * h, b.c.b * h); }); if (S.im.instanceColor) S.im.instanceColor.needsUpdate = true; col.needsUpdate = true; } for (const p of spots) { const u = p.userData.u; p.position.set(tree.position.x + T.c(u) + .25, T.base + u * T.h, T.r(u) * .95 + .35); p.intensity = tree.visible ? (p.userData.k || 0) * 2.4 * lerp(1, .45, day) * smooth((on - u) / .5) : 0; } }
-  let TODAY = 0; function tod(t, lamp) { TODAY = t; finishDay(t); for (const f of tods) f(t); for (const f of lamps) f(lamp); }
+  let TODAY = opt.time ?? .42; function tod(t, lamp) { TODAY = t; finishDay(t); for (const f of tods) f(t); for (const f of lamps) f(lamp); }
   // ================= the helper: a small robin who shows, never tells
   const birds = [], birdShade = () => { for (const [g, m] of birds) { const h = g.position.y - .36 * g.scale.x / .92; m.visible = g.visible && h < 1.1; m.position.x = g.position.x; m.position.z = g.position.z; m.material.opacity = .55 * clamp(1 - h / 1.1); m.scale.setScalar(g.scale.x * (1 + h * .5)); } };
   function makeBird() {
@@ -395,9 +407,10 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   function burst(x, y, z, n = 14, sp0 = 1.3) { for (let i = 0; i < n; i++) { si = (si + 1) % SN; sp.set([x, y, z], si * 3); const a = Math.random() * TAU, e = Math.random() * 2 - .6; sv[si] = [Math.cos(a) * sp0 * Math.random(), e * sp0 * .8, Math.sin(a) * sp0 * Math.random(), .5 + Math.random() * .7]; } }
   function stepSparks(dt) { for (let i = 0; i < SN; i++) { const v = sv[i]; if (v[3] <= 0) { sp[i * 3 + 1] = -50; continue; } v[3] -= dt; v[1] -= 1.6 * dt; for (let k = 0; k < 3; k++) sp[i * 3 + k] += v[k] * dt; } sg.attributes.position.needsUpdate = true; }
 
+  yield;
   // ================= output
-  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W0, H0, { type: THREE.HalfFloatType, samples: 4 })); comp.setPixelRatio(opt.dpr || 1); comp.setSize(W0, H0);
-  comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new THREE.Vector2(W0, H0), night ? .22 : felt ? .06 : .12, .5, night ? 1.12 : 1.2); comp.addPass(bloom); const out = new OutputPass(); comp.addPass(out);
+  const comp = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W0, H0, { type: THREE.HalfFloatType, samples: 4, resolveDepthBuffer: false })); comp.renderTarget1.samples = 0; comp.setPixelRatio(opt.dpr || 1); comp.setSize(W0, H0);
+  comp.addPass(new RenderPass(scene, cam)); const bloom = new Glow(new THREE.Vector2(W0, H0), night ? .22 : felt ? .06 : .12, .5, night ? 1.12 : 1.2); comp.addPass(bloom); const out = new Finish(bloom); comp.addPass(out);
   tods.push((t) => { bloom.strength = n3(night ? [.24, .18, .06] : felt ? [.1, .06, .04] : [.2, .13, .05], t); bloom.threshold = n3([1.1, 1.2, 1.6], t); });
   tods.push(gradePass(out, GRADE[look] || GRADE.night));
   function view(x, y, z, tx, ty, tz, fov = 32) { cam.fov = fov; cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
@@ -405,7 +418,6 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   // One of everything that can appear later (tree, toys, bulbs, own leaves, snow). The shaders are built in the
   // background from the first frame on; when they are ready each is drawn once, far too small to see, one per frame.
   // So nothing has to be built at the moment the child grows the tree or hangs the first toy.
-  let warm = null, warmed = null, wait = 0, frames = 0; // warmed keeps the shaders from being thrown away
   function warmUp() {
     const g = new THREE.Group(), geo = new THREE.SphereGeometry(1, 6, 4), cv = document.createElement('canvas'); cv.width = cv.height = 4; geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3).fill(1), 3));
     const many = (m, tinted = true) => { const im = new THREE.InstancedMesh(geo, m, 1); im.setMatrixAt(0, new THREE.Matrix4()); if (tinted) im.setColorAt(0, C(0xffffff)); return im; }, one = (m) => new THREE.Mesh(geo, m);
@@ -413,20 +425,109 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
     g.add(many(boughMat), many(mats.snow, false), one(mats.bark), one(toyMat({ map: canvasTex(cv), side: 2 })), one(gold), one(wireMat), many(new THREE.MeshBasicMaterial()), pts, many(leafMat), one(coreMat)); if (felt || room) g.add(one(potMat));
     g.traverse((o) => { o.frustumCulled = false; o.castShadow = o.receiveShadow = !!o.isMesh; }); g.scale.setScalar(1e-6); g.position.set(0, 2, 0); return g;
   }
-  function stepWarm() {
-    if (!frames++) { warm = warmUp(); const was = renderer.getRenderTarget(); renderer.setRenderTarget(comp.readBuffer); renderer.compile(warm, cam, scene); renderer.setRenderTarget(was); return; }
-    if (!warm || frames < 4) return;
-    if (!warm.parent) { if (++wait % 6) return; if (!warm.children.every((o) => { const p = renderer.properties.get(o.material).currentProgram; return !p || p.isReady(); })) return; warm.children.forEach((o) => { o.visible = false; }); scene.add(warm); wait = 0; }
-    warm.children.forEach((o, i) => { o.visible = i === wait; }); if (wait++ > warm.children.length) { warm.visible = false; warmed = warm; warm = null; }
+  // Building one full shader takes a phone up to half a second, and its first drawing another tenth or two: after an update that made
+  // the child wait 20 s. So nobody waits: until its own shader is ready, a thing is drawn with a tiny stand-in (its colour, its picture and
+  // the light of the room, nothing more). The full ones are asked for in the background, a few at a time so that something new is never
+  // far back in the queue, and they come in one after another in quiet moments, never under a finger.
+  const mats1 = (o) => o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+  const kind = (o) => o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : o.isSkinnedMesh ? 2 : 0, sets = () => [0, 1, 2, 3].map(() => new WeakSet());
+  const fine = sets(), asked = sets(), used = new WeakSet(), lows = new WeakMap(), jobs = [];
+  let first = !!opt.still, whole = first, phase = 0, wait9 = [], shade = first, going = [], wants = [], share = 1, room9 = 0, at9 = 0, cool = 0, primed = false, lane = 1, askedAt = 0, intro = null, todo = [], polls = 0, quiet = true;
+  const LU = { sunD: { value: new THREE.Vector3(0, 1, 0) }, sun: { value: C(0) }, sky: { value: C(0) }, low: { value: C(0) }, lp: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, lc: { value: Array.from({ length: 6 }, () => C(0)) }, fogC: { value: C(0) }, fogK: { value: new THREE.Vector3() } }, white1 = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white1.needsUpdate = true;
+  const fits = (m) => m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial;
+  function low(m) {
+    let q = lows.get(m); if (q) return q; if (m.map && m.map.matrixAutoUpdate) m.map.updateMatrix();
+    q = new THREE.ShaderMaterial({ side: m.side === THREE.BackSide ? THREE.BackSide : THREE.DoubleSide, transparent: m.transparent, depthWrite: m.depthWrite, depthTest: m.depthTest, blending: m.blending, polygonOffset: m.polygonOffset, polygonOffsetFactor: m.polygonOffsetFactor, polygonOffsetUnits: m.polygonOffsetUnits,
+      uniforms: { ...LU, tint: { value: m.color }, pic: { value: white1 }, uvT: { value: new THREE.Matrix3() }, glowC: { value: C(0) }, own: { value: new THREE.Vector2(m.userData.fir || 0, m.userData.face || 0) }, k: { value: new THREE.Vector4(1, 0, 1, 1) } },
+      vertexShader: `#include <common>
+#include <skinning_pars_vertex>
+attribute vec3 color, aInfo; uniform vec2 own; uniform vec4 k; uniform mat3 uvT; uniform vec3 sunD, sun, sky, low, lc[6]; uniform vec4 lp[6]; varying vec3 vC, vL, vB; varying vec2 vU; varying float vF, vK;
+void main() { vec3 transformed = position, objectNormal = normal; 
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+vec4 p = vec4(transformed, 1.); vec3 n = objectNormal; vC = mix(vec3(1.), color, k.z);
+#ifdef USE_INSTANCING
+p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
+#endif
+#ifdef USE_INSTANCING_COLOR
+if (instanceColor.r < 0.) vC *= -instanceColor; else if (own.x > .5) vC = instanceColor * (.2 + 2.3 * dot(vC, vec3(.3, .6, .1))); else vC *= instanceColor;
+#endif
+vK = aInfo.z;
+p = modelMatrix * p; n = normalize(mat3(modelMatrix) * n + vec3(0., 1e-5, 0.)); vec3 a = mix(low, sky, .5 + .5 * n.y), b = mix(low, sky, .5 - .5 * n.y); float d = dot(n, sunD); a += sun * max(d, 0.); b += sun * max(-d, 0.);
+for (int i = 0; i < 6; i++) { vec3 v = lp[i].xyz - p.xyz; float r = length(v) + .001, w = clamp(1. - pow(r / lp[i].w, 4.), 0., 1.); float c = dot(n, v) / r; w *= w / pow(max(r, .3), 1.7); a += lc[i] * w * max(c, 0.); b += lc[i] * w * max(-c, 0.); }
+vL = mix(vec3(1.), a, k.w); vB = mix(vec3(1.), b, k.w); vU = own.y > .5 ? uv : (uvT * vec3(uv, 1.)).xy; vec4 e = viewMatrix * p; vF = -e.z; gl_Position = projectionMatrix * e; }`,
+      fragmentShader: `uniform vec3 tint, glowC, fogC, fogK; uniform sampler2D pic; uniform vec2 own; uniform vec4 k; varying vec3 vC, vL, vB; varying vec2 vU; varying float vF, vK;
+void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (vK < .5) { if (length(vU / vec2(.85, .92)) > 1.) discard; gl_FragColor = vec4(length(vU - vec2(-.27, .36)) < .27 ? vec3(1.5) : vec3(.012, .008, .014), 1.); return; } if (vK < 1.5) discard; } if (t.a * k.x < k.y) discard; vec3 c = t.rgb * tint * vC * (gl_FrontFacing ? vL : vB) + vec3(abs(glowC.r), glowC.gb); float f = fogK.z > 0. ? clamp((vF - fogK.x) / fogK.z, 0., 1.) : 1. - exp(-fogK.y * fogK.y * vF * vF); gl_FragColor = vec4(mix(c, fogC, f * step(0., glowC.r)), t.a * k.x); }` });
+    q.shadowSide = m.shadowSide ?? { 0: THREE.BackSide, 1: THREE.FrontSide, 2: THREE.DoubleSide }[m.side]; q.toneMapped = m.toneMapped; lows.set(m, q); m.addEventListener('dispose', () => q.dispose()); return q;
   }
+  function follow(m, q) { const u = q.uniforms; u.pic.value = m.map || white1; if (m.map) u.uvT.value = m.map.matrix; u.k.value.set(m.opacity, m.alphaTest, m.vertexColors ? 1 : 0, m.isMeshBasicMaterial ? 0 : 1); q.opacity = m.opacity; if (m.emissive) u.glowC.value.copy(m.emissive).multiplyScalar(m.emissiveIntensity * (m.emissiveMap ? .35 : 1)); if (!m.fog) u.glowC.value.r = Math.min(-1e-6, -u.glowC.value.r); }
+  let lampsAt = null; const v9 = new THREE.Vector3();
+  function lowLight() { // the light of the room, small enough for the stand-ins
+    if (!lampsAt || polls % 60 === 0) { lampsAt = []; scene.traverse((o) => { if (o.isPointLight) lampsAt.push(o); }); }
+    const E = scene.environmentIntensity * .9 / Math.PI * 1.6, P = Math.PI; LU.sunD.value.copy(key.position).normalize(); LU.sun.value.copy(key.color).multiplyScalar(key.intensity / P * .55);
+    LU.sky.value.copy(hemi.color).multiplyScalar(hemi.intensity / P + E).add(c9.copy(fill.color).multiplyScalar(fill.intensity / P * .4)); LU.low.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / P + E * .7).add(c9.copy(fill.color).multiplyScalar(fill.intensity / P * .4));
+    lampsAt.sort((a, b) => b.intensity - a.intensity); for (let i = 0; i < 6; i++) { const l = lampsAt[i]; if (l) { l.getWorldPosition(v9); LU.lp.value[i].set(v9.x, v9.y, v9.z, l.distance || 99); LU.lc.value[i].copy(l.color).multiplyScalar(l.intensity / P); } else LU.lc.value[i].setRGB(0, 0, 0); }
+    const f = scene.fog; if (f) { LU.fogC.value.copy(f.color); LU.fogK.value.set(f.near || 0, f.density || 0, f.isFog ? f.far - f.near : 0); }
+  }
+  const c9 = C(0), linked = built;
+  function ask1(o, mat) { // ask for the shader of this one thing, not of its children
+    const kids = o.children, had = o.material, was = renderer.getRenderTarget(); o.children = []; if (mat) o.material = mat; renderer.setRenderTarget(comp.readBuffer);
+    try { renderer.compile(o, cam, scene); } finally { renderer.setRenderTarget(was); o.children = kids; o.material = had; }
+  }
+  const prep = (g) => g.traverse((o) => { if (o.material) { ask1(o); const k = kind(o); for (const m of mats1(o)) asked[k].add(m); } });
+  function good(o) { // its own shader is there and has been drawn, or may be drawn now for the first time
+    const k = kind(o), M = mats1(o); let need = false; for (const m of M) if (!fine[k].has(m)) need = true; if (!need) return true;
+    for (const m of M) { if (fine[k].has(m)) continue; if (!asked[k].has(m)) { wants.push(o); return false; } if (!linked(m)) return false; }
+    let fresh = false; for (const m of M) for (const p of renderer.properties.get(m).programs.values()) if (!used.has(p)) fresh = true;
+    if (fresh) { if (!M[0].isShaderMaterial) { if (room9 <= 0) return false; room9--; primed = true; } for (const m of M) for (const p of renderer.properties.get(m).programs.values()) used.add(p); }
+    for (const m of M) fine[k].add(m); return true;
+  }
+  const sigs = new Map(), sig = (o) => { const m = o.material, q = low(m); return [kind(o), q.side, q.transparent, q.blending, q.toneMapped].join(); };
+  function lowGood(o) { const M = mats1(o); if (!M.every(fits)) return false; if (Array.isArray(o.material)) return M.every((m) => sigs.has([kind(o), low(m).side, low(m).transparent, low(m).blending, low(m).toneMapped].join())); const k = sig(o); let e = sigs.get(k); if (!e) { ask1(o, low(o.material)); sigs.set(k, e = { m: low(o.material), o, ok: false }); } return e.ok || (e.ok = linked(e.m)); }
+  const can = () => first, later = (o, show) => { jobs.push({ o, show }); };
+  function stepWarm() {
+    if (opt.still) return true; polls++;
+    const t = performance.now(), gap = t - at9; at9 = t; if (primed) { if (gap < 34) share = Math.min(16, share * 2); else { share = 1; cool = t + Math.min(400, gap * 1.5); } } primed = false;
+    room9 = phase < 3 || t < cool || quiet === null || (going.length && lane < 2) ? 0 : // a first drawing waits for every shader still in the making, so there must be none
+       quiet ? share : t > cool + 2500 ? 1 : 0;
+    if (!phase) { phase = 1; lowLight(); wait9 = []; const got = new Set(); todo = ask(() => { const P = comp.passes; P[0].enabled = false; comp.render(); P[0].enabled = true; });
+      scene.traverseVisible((o) => { if (!o.material) return; if (mats1(o).every(fits)) { const k = mats1(o).length > 1 ? '' : sig(o); if (k && !got.has(k)) { got.add(k); todo.push(() => { lowGood(o); return low(o.material); }); } } else if (o.material.isShaderMaterial) todo.push(() => { ask1(o); asked[kind(o)].add(o.material); return o.material; }); }); }
+    if (phase < 3) {
+      if (todo.length) { // asking also has its price, and it shows only at the next question: so each is followed by one, and that sets the pace
+        if (share < 2 && polls % (quiet === null ? 4 : 2)) return first; let m; for (const f of todo.splice(0, share)) wait9.push(m = f()); const q = performance.now(); linked(m); share = performance.now() - q < 6 ? Math.min(8, share * 2) : 1; return first; }
+      if (polls % 2 && wait9.length) return first; while (wait9.length && linked(wait9[0])) wait9.shift(); if (wait9.length) return first;
+      if (!first) { // every kind of thing is drawn once by itself before the whole picture: many first drawings in one picture would be a freeze
+        if (!intro) { intro = [null, ...[...sigs.values()].map((e) => e.o)]; scene.traverseVisible((o) => { if (o.material && mats1(o).some((m) => m.isShaderMaterial)) intro.push(o); }); }
+        else if (gap < 34) share = Math.min(16, share * 2); else share = 1;
+        if (intro.length) { const now = intro.splice(0, share), was = []; scene.traverse((o) => { if (o.material) { was.push([o, o.layers.mask]); if (!now.includes(o)) o.layers.mask = 0; } }); dressUp(); comp.render(); undress(); was.forEach(([o, m]) => { o.layers.mask = m; }); return false; }
+        first = true; share = 1; todo = askEnv(); return true; } // from here on there is a picture
+      if (quiet !== true) return true;
+      if (phase === 1) { phase = 2; envOK = true; env(TODAY); gold.envMap = scene.environment; todo = ask(() => { renderer.shadowMap.needsUpdate = true; renderer.shadowMap.render([key], scene, cam); }); renderer.shadowMap.needsUpdate = false; return true; }
+      phase = 3; share = 1; shade = stale = true; jobs.unshift({ o: warmUp(), show: true }); later(prewarm(renderer), true); later(scene); return true; }
+    if (polls % 2 || lane > 1) while (going.length && going[0].every(linked)) { going.shift(); lane = t - askedAt < 70 ? Math.min(12, lane * 2) : 1; }
+    const till = t + (quiet ? 6 : 2); let seen9 = null; const take = (o) => { const k = kind(o), M = mats1(o); if (M.every((m) => asked[k].has(m))) return; ask1(o); M.forEach((m) => asked[k].add(m)); if (!M.every(linked)) { going.push(M); askedAt = t; } };
+    while (going.length < lane && wants.length && performance.now() < till) take(wants.shift());
+    if (!wants.length && whole && jobs.length && going.length < lane) { const j = jobs[0]; if (!j.list) { j.list = []; j.o.traverse((o) => { if (o.material) j.list.push(o); }); if (j.show) scene.add(j.o); }
+      if (!j.show) { while (going.length < lane && j.list.length && performance.now() < till) take(j.list.shift()); if (!j.list.length) jobs.shift(); }
+      else if (j.list.every((o) => mats1(o).every((m) => fine[kind(o)].has(m)))) { scene.remove(j.o); (stepWarm.kept = stepWarm.kept || []).push(j.o); jobs.shift(); } }
+    wants = []; return true;
+  }
+  const wait1 = [], swap1 = [];
+  function dressUp() { let all = true, lit9 = false; const job = jobs[0] && jobs[0].show ? jobs[0].o : null;
+    scene.traverseVisible((o) => { if (!o.material || good(o)) return; let own = false; for (let p = o; p; p = p.parent) if (p === job) own = true; if (!own) all = false; swap1.push(o); });
+    for (const o of swap1) { if (!lit9) { lit9 = true; lowLight(); } if (lowGood(o)) { const had = o.material; o.userData.had9 = had; if (Array.isArray(had)) { o.material = had.map(low); had.forEach((m, i) => follow(m, o.material[i])); } else { o.material = low(had); follow(had, o.material); } } else { wait1.push(o); o.visible = false; } }
+    whole = all && phase > 2; }
+  function undress() { for (const o of swap1) if (o.userData.had9) { o.material = o.userData.had9; delete o.userData.had9; } swap1.length = 0; while (wait1.length) wait1.pop().visible = true; }
   // The needles make shadows the dearest part of a frame, so the shadow is drawn every second frame, and at once after a change of the tree.
   renderer.shadowMap.autoUpdate = false; let sinceShade = 0;
-  function render() { stepWarm(); if (stale || opt.still || warm || ++sinceShade > 1) { renderer.shadowMap.needsUpdate = true; stale = false; sinceShade = 0; } HK.aim(cam); birdShade(); if (aura && tree) aura.position.x = tree.position.x; comp.render(); }
+  function render() { if (!stepWarm()) return false; if (!opt.still) dressUp(); if (shade && (stale || opt.still || ++sinceShade > 1)) { renderer.shadowMap.needsUpdate = true; stale = false; sinceShade = 0; } HK.aim(cam); birdShade(); if (aura && tree) aura.position.x = tree.position.x; comp.render(); if (!opt.still) undress(); return true; }
   const fit = () => { const asp = W0 / H0; asp > 1 ? view(0, 2.5, 10.4, 0, 2.38, 0, 32) : view(0, 2.6, 12.5, 0, 2.45, 0, 38); };
-  fit(); build(treeFromStroke(demoStroke));
-  if (opt.calm) setCalm(true); prewarm(renderer, scene, cam);
+  yield; fit(); build(treeFromStroke(demoStroke)); yield;
+  if (opt.calm) setCalm(true); if (opt.still) { const g = prewarm(renderer); scene.add(g); prep(g); scene.remove(g); }
+  const desk = new THREE.PointLight(0xffe6c4, 0, 9); desk.position.set(-2, 4, 6.4); scene.add(desk); // the number of lamps never changes while a place is open: every shader would have to be built again
   tod(opt.time ?? (night && !room ? 0 : room ? .42 : felt ? 1 : .5), opt.lamp ?? 1);
-  return { mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h) => { W0 = w; H0 = h; renderer.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
+  return { desk, can, prep, later, get ready() { return first; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, info: renderer.info, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h) => { W0 = w; H0 = h; renderer.setSize(w, h, false); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
 }
 
 export const TOYSET = [

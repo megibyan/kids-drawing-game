@@ -161,8 +161,10 @@ void main(){ if(kk.x>.5){ vec2 p=q; float e=max(max(p.x*.9+p.y*.45,-p.x*.8+p.y*.
 // ---------- small WebGL helpers ----------
 function glKit(gl) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
-  const programs = (list) => { // compile all of them side by side and only then ask for results: several times faster at a cold start
-    const made = Object.entries(list).map(([name, [v, f]]) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return [name, p, a, b]; }), out = {};
+  const start = (list) => Object.entries(list).map(([name, [v, f]]) => { const p = gl.createProgram(), a = sh(gl.VERTEX_SHADER, v), b = sh(gl.FRAGMENT_SHADER, f); gl.attachShader(p, a); gl.attachShader(p, b); gl.linkProgram(p); return [name, p, a, b]; });
+  const PX = gl.getExtension('KHR_parallel_shader_compile'), ready = (made) => !PX || made.every((q) => gl.getProgramParameter(q[1], PX.COMPLETION_STATUS_KHR));
+  const programs = (made) => { // compile all of them side by side and only then ask for results: several times faster at a cold start
+    const out = {};
     for (const [name, p, a, b] of made) {
       if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`frost shader ${name}: ${gl.getShaderInfoLog(a) || ''}${gl.getShaderInfoLog(b) || ''}${gl.getProgramInfoLog(p) || ''}`);
       gl.deleteShader(a); gl.deleteShader(b); const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; for (let i = 0; i < n; i++) { const { name: k } = gl.getActiveUniform(p, i); u[k] = gl.getUniformLocation(p, k); } out[name] = { p, u };
@@ -174,7 +176,7 @@ function glKit(gl) {
     return { fill(data, used = data.length) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW, 0, used); this.n = used / n; }, draw() { if (!this.n) return; gl.bindVertexArray(vao); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n); gl.bindVertexArray(null); }, n: 0, free: () => { gl.deleteVertexArray(vao); gl.deleteBuffer(buf); } }; };
   const onto = (t, w, h) => { gl.bindFramebuffer(gl.FRAMEBUFFER, t ? t.f : null); gl.viewport(0, 0, t ? t.w : w, t ? t.h : h); };
   const bind = (P, texs) => { gl.useProgram(P.p); let i = 0; for (const k in texs) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texs[k]); gl.uniform1i(P.u[k], i++); } };
-  return { programs, texture, target, instances, onto, bind, full: () => gl.drawArrays(gl.TRIANGLES, 0, 3) };
+  return { start, ready, programs, texture, target, instances, onto, bind, full: () => gl.drawArrays(gl.TRIANGLES, 0, 3) };
 }
 
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -185,12 +187,12 @@ function glint(warm) { // a four-pointed twinkle
   return c;
 }
 
-export function createFrost({ width, height, dpr = 1, tint = 'room', calm = false }) {
+export function createFrost({ width, height, dpr = 1, tint = 'room', calm = false, own = false }) {
   const look = TINTS[tint] || TINTS.room, R = rng(41), cool = glint(false), warmGlint = glint(true);
   let W = width, H = height, D = dpr, now = 0, age = 0, dirty = true, done = false, melting = -1, hotLeft = 0, hotRate = .3;
   let strokes = [], cur = null, lastMove = -9, holes = [], drops = [], chips = [], glints = [], finger = null, flash = 0, moved = 0, guest = null, runs = 0;
   const cv = canvas(2, 2); let gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, depth: false, powerPreference: 'high-performance' });
-  let kit, P, G = null, queue = []; const small = canvas(160, 112), sx = small.getContext('2d');
+  let kit, P, G = null, queue = [], made = null, pending = false, asks = 0; const small = canvas(160, 112), sx = small.getContext('2d');
   const lost = (e) => { e.preventDefault(); gl = null; }; cv.addEventListener('webglcontextlost', lost);
 
   // ---------- set up ----------
@@ -207,7 +209,7 @@ export function createFrost({ width, height, dpr = 1, tint = 'room', calm = fals
   function build() {
     cv.width = Math.round(W * D); cv.height = Math.round(H * D); small.width = W > H ? 160 : 100; small.height = Math.round(small.width * H / W); dirty = true;
     makeGlints(); paintedGlass(); if (!gl) return;
-    kit = kit || glKit(gl); P = P || kit.programs({ seg: [SEG_V, SEG_F], bake: [FULL, BAKE_F], blur: [FULL, BLUR_F], stamp: [STAMP_V, STAMP_F], copy: [FULL, COPY_F], flat: [FULL, FLAT_F], final: [FULL, FINAL_F], bit: [BIT_V, BIT_F] });
+    kit = kit || glKit(gl); if (!P) { made = made || kit.start({ seg: [SEG_V, SEG_F], bake: [FULL, BAKE_F], blur: [FULL, BLUR_F], stamp: [STAMP_V, STAMP_F], copy: [FULL, COPY_F], flat: [FULL, FLAT_F], final: [FULL, FINAL_F], bit: [BIT_V, BIT_F] }); if (!kit.ready(made)) { pending = true; return; } P = kit.programs(made); } pending = false; age = 0;
     freeMaps(); const w = cv.width, h = cv.height, ts = Math.min(1024, Math.round(TILE * D));
     G = { fern: kit.target(w, h), tile: kit.target(ts, ts, 1, true), bake: kit.target(w, h, 2), f1: kit.target(Math.round(W), Math.round(H)), f2: kit.target(Math.round(W), Math.round(H)), b1: kit.target(small.width, small.height), b2: kit.target(small.width, small.height), raw: kit.texture(0, 0), dist: kit.texture(0, 0), segs: kit.instances([4, 4]), fineSegs: kit.instances([4, 4]), stamps: kit.instances([4, 4, 2]), bits: kit.instances([4, 4]) };
     G.segs.fill(windowFerns(W, H)); G.fineSegs.fill(fineFerns());
@@ -236,7 +238,7 @@ export function createFrost({ width, height, dpr = 1, tint = 'room', calm = fals
   }
   const starStamp = (S, hot) => stamp(S.x, S.y, S.x, S.y, 7, hot, 2.6, 2.6, S.rot, S.r);
   function redo() { // paint the whole map again; what was clear and is no longer wanted freezes over
-    if (!gl) return; flush(); gl.disable(gl.BLEND); kit.onto(G.f2); kit.bind(P.copy, { src: G.f1.t[0] }); kit.full(); [G.f1, G.f2] = [G.f2, G.f1];
+    if (!gl || pending) return; flush(); gl.disable(gl.BLEND); kit.onto(G.f2); kit.bind(P.copy, { src: G.f1.t[0] }); kit.full(); [G.f1, G.f2] = [G.f2, G.f1];
     for (const S of strokes) if (S.star) starStamp(S, FAR); else S.pts.forEach((_, i) => inkFrom(S, i)); for (const h of holes) stamp(...h); flush();
     for (const g of glints) g.gone = false; for (const S of strokes) if (S.star) cover(S.x, S.y, S.r + 12); else for (const p of S.pts) cover(p[0], p[1], CORE + 8); for (const h of holes) cover(h[2], h[3], h[4] + 5);
   }
@@ -320,9 +322,11 @@ export function createFrost({ width, height, dpr = 1, tint = 'room', calm = fals
     if (done) return; dt = Math.min(dt, .05); now = t; age += dt; if (cur && now - lastMove > .35) endStroke();
     if (age < GROW + .1 && !calm) dirty = true; if (stepBits(dt)) dirty = true; if (flash > 0) { flash = Math.max(0, flash - dt * 2); dirty = true; }
     if (melting >= 0) { melting += dt; dirty = true; if (melting >= MELT) { done = true; drops = []; chips = []; return; } }
-    if (gl) { flush(); if (hotLeft > 0) cool1(dt); if (dirty) paint(); ctx.drawImage(cv, 0, 0, W, H); } else plain(ctx);
+    if (gl && pending && melting < 0 && ++asks % 4 === 0) { build(); if (!pending) redo(); }
+    if (gl && !pending) { flush(); if (hotLeft > 0) cool1(dt); if (dirty) paint(); if (!own) ctx.drawImage(cv, 0, 0, W, H); else if (cv.style.background) cv.style.background = ''; } else if (own) { queue = []; lines(ctx); return; } else plain(ctx);
     shine(ctx);
   }
+  function lines(ctx) { ctx.save(); ctx.globalAlpha = melting >= 0 ? 1 - smooth(melting / MELT) : 1; if (melting >= 0) cv.style.opacity = ctx.globalAlpha; ctx.lineCap = ctx.lineJoin = 'round'; for (const [w, c] of [[CORE * 2, 'rgba(255,236,206,.55)'], [GOLD * 2, '#ffd46a']]) { ctx.lineWidth = w; ctx.strokeStyle = c; for (const S of strokes) { ctx.beginPath(); for (const p of S.pts) ctx.lineTo(p[0], p[1]); if (S.pts.length < 2) ctx.lineTo(S.pts[0][0] + .1, S.pts[0][1]); ctx.stroke(); } } ctx.restore(); }
   function plain(ctx) { // no WebGL left: a simple frosted pane keeps the opening playable
     const g = plain.c && plain.c.width === Math.round(W) ? plain.c : (plain.c = canvas(Math.round(W), Math.round(H))), q = g.getContext('2d'); q.globalCompositeOperation = 'source-over'; q.globalAlpha = 1; q.clearRect(0, 0, W, H); q.drawImage(small, 0, 0, W, H); q.fillStyle = 'rgba(190,214,245,.4)'; q.fillRect(0, 0, W, H); q.lineCap = q.lineJoin = 'round';
     for (const [mode, w, c] of [['destination-out', CORE * 2, '#000'], ['source-over', GOLD * 2, '#ffd46a']]) { q.globalCompositeOperation = mode; q.lineWidth = w; q.strokeStyle = c; for (const S of strokes) { q.beginPath(); for (const p of S.pts) q.lineTo(p[0], p[1]); q.lineTo(S.pts[0][0] + (S.pts.length < 2 ? .1 : 0), S.pts[0][1]); if (S.pts.length > 2) { q.beginPath(); for (const p of S.pts) q.lineTo(p[0], p[1]); } q.stroke(); } }
@@ -336,14 +340,15 @@ export function createFrost({ width, height, dpr = 1, tint = 'room', calm = fals
     holes = []; runs = 0; const near = (d) => strokes.some((S) => S.pts.some((p) => Math.hypot(p[0] - d.x, p[1] - d.y) < CORE + 6)); drops = drops.filter((d) => near(d)); for (const d of drops) d.run = false; redo(); heat(1, .62); dirty = true;
   }
   function backdrop(src) { // the live 3D canvas, right after it was rendered: its blurred picture becomes what shines through the ice
-    if (done || !src) return; sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high'; sx.drawImage(src, 0, 0, small.width, small.height); if (gl) sendGlass(); }
+    if (done || !src) return; sx.imageSmoothingEnabled = true; sx.imageSmoothingQuality = 'high'; sx.drawImage(src, 0, 0, small.width, small.height); if (gl && !pending) sendGlass(); }
   function setGuest(x, y, r = 60, col = [.86, .24, .16]) { guest = x === undefined || x === null ? null : { at: [x, y, r], col }; dirty = true; } // a soft shape moving behind the ice, e.g. the bird arriving
   function resize(w, h, d = D) { // keeps the drawing, scaled about the middle; returns how a point moved
     const ow = W, oh = H, k = Math.min(w / ow, h / oh), map = (x, y) => [w / 2 + (x - ow / 2) * k, h / 2 + (y - oh / 2) * k]; if (w === W && h === H && d === D) return map; endStroke(); W = w; H = h; D = d;
     for (const S of strokes) { S.pts = S.pts.map((p) => [...map(p[0], p[1]), p[2]]); S.len = S.len.map((l) => l * k); if (S.star) [S.x, S.y] = S.pts[0]; } holes = holes.map((q) => [...map(q[0], q[1]), ...map(q[2], q[3]), ...q.slice(4)]); drops = []; chips = []; if (!done) { build(); redo(); } return map; }
-  function dispose() { done = true; cv.removeEventListener('webglcontextlost', lost); if (gl) { freeMaps(); for (const k in P) gl.deleteProgram(P[k].p); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); gl = null; } cv.width = cv.height = 1; }
+  function dispose() { done = true; cv.removeEventListener('webglcontextlost', lost); if (gl) { if (G) freeMaps(); for (const k in P || {}) gl.deleteProgram(P[k].p); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); gl = null; } cv.width = cv.height = 1; cv.remove(); }
+  if (own) { const c = canvas(small.width || 100, small.height || 217); c.width = W > H ? 160 : 100; c.height = Math.round(c.width * H / W); small.width = c.width; small.height = c.height; paintedGlass(); const q = c.getContext('2d'); q.drawImage(small, 0, 0); q.fillStyle = 'rgba(190,214,245,.4)'; q.fillRect(0, 0, c.width, c.height); cv.style.background = `url(${c.toDataURL()}) 0 0/100% 100%`; } // the pane until the ice can grow
   build();
-  return { draw, strokeTo, lift: endStroke, tapStar, peck, drip, eraseLast, melt, backdrop, guest: setGuest, resize, dispose, get done() { return done; }, get progress() { return melting < 0 ? 0 : clamp(melting / MELT); }, get empty() { return strokes.length === 0; }, _finish: () => { if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }, _canvas: cv };
+  return { draw, strokeTo, lift: endStroke, tapStar, peck, drip, eraseLast, melt, backdrop, guest: setGuest, resize, dispose, get done() { return done; }, get bare() { return pending; }, get progress() { return melting < 0 ? 0 : clamp(melting / MELT); }, get empty() { return strokes.length === 0; }, _finish: () => { if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }, _canvas: cv };
 }
 
 // ---------- the helper bird's silent demonstration: it pecks a small triangle in a corner ----------

@@ -74,6 +74,11 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private let store = Store()
     private lazy var cloud = CloudSync(store: store)
     private var touched = false
+    /// the first picture is up; until then another device's game never starts the page anew
+    private var shown = false
+    /// the other device's game the page got at its start, and whether one came while it was starting
+    private var given: String?, late = false
+    private var opened = false
     private var web: WKWebView!
     override var prefersStatusBarHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -82,18 +87,25 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 12 / 255, green: 20 / 255, blue: 56 / 255, alpha: 1)
-        try? AVAudioSession.sharedInstance().setCategory(.ambient)
         cloud.changed = { [weak self] in guard let self else { return }; web.evaluateJavaScript("window.game && game.cloud({ on: \(cloud.on), state: '\(cloud.state)' }); 0") }
         // never swap the game under a finger: if the child is already playing, both are joined at the next opening
-        cloud.arrived = { [weak self] in guard let self, !touched else { return }; load() }
+        cloud.arrived = { [weak self] in guard let self, !touched, store.get("cloud-new-stamp") != given else { return }; if shown { load() } else { late = true } }
         load()
+        // this takes tens of milliseconds and nothing sounds before the first touch: not on the main thread, not before the page
+        DispatchQueue.global(qos: .userInitiated).async { try? AVAudioSession.sharedInstance().setCategory(.ambient) }
         cloud.sync()
     }
-    /// the app comes to the front again
-    func back() { if cloud.waiting { load() }; touched = false; cloud.sync() }
+    /// The app comes to the front again. The system also says so right after the start, when the page is already loading.
+    func back() {
+        guard opened else { opened = true; return }
+        if cloud.waiting { load() }
+        touched = false
+        cloud.sync()
+    }
 
     private func load() {
-        touched = false
+        touched = false; shown = false; late = false
+        given = cloud.waiting ? store.get("cloud-new-stamp") : nil
         web?.removeFromSuperview()
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(BundleFiles(), forURLScheme: "app")
@@ -104,7 +116,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         let lang = Bundle.main.preferredLocalizations.first ?? "en"
         let bridge = """
         window.LANG_OVERRIDE = "\(lang)"; window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
-        addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { once: true, capture: true }); (() => { const S = Storage.prototype, set = S.setItem, del = S.removeItem, tell = (k, v) => webkit.messageHandlers.store.postMessage({ k, v });
+        addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { capture: true }); (() => { const S = Storage.prototype, set = S.setItem, del = S.removeItem, tell = (k, v) => webkit.messageHandlers.store.postMessage({ k, v });
           const saved = \(saved); try { localStorage.clear(); } catch (_) {}
           for (const k in saved) try { set.call(localStorage, k, saved[k]); } catch (_) {}
           S.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage) tell(String(k), String(v)); };
@@ -160,9 +172,10 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         if m.name == "cloud" {
             switch m.body as? String {
             case "touched": touched = true
-            case "on": touched = false; cloud.turn(true) // here the other device's trees may appear at once
+            case "shown": shown = true; if late, !touched, cloud.waiting { load() }
+            case "on": touched = false; given = nil; cloud.turn(true) // here the other device's trees may appear at once
             case "off": cloud.turn(false)
-            case "joined": cloud.joined()
+            case "joined": given = nil; cloud.joined()
             default: break
             }
             return

@@ -362,17 +362,12 @@ export function finishToy(toy, finish = 'glass', o = {}) {
 /** Frees what belongs to this toy alone (materials and paint texture). Shared geometry stays. */
 export function disposeToy(toy) { const U = toy.userData; if (U.extra) { if (U.extra.isInstancedMesh) U.extra.dispose(); else U.extra.material.dispose(); } if (U.body) { if (U.body.material.map) U.body.material.map.dispose(); U.body.material.dispose(); } }
 
-const warm = new WeakMap(); // three.js drops a program with its last material, so one of each is kept per renderer
-/** Compile every program before the child needs it; call once after createLab() has all its lights in the scene. Returns milliseconds. */
-export function prewarm(renderer, scene, camera) {
-  const t0 = performance.now(); if (warm.has(renderer)) return 0;
-  const g = new THREE.Group(), cv = document.createElement('canvas'); cv.width = cv.height = 8;
-  const geo = new THREE.PlaneGeometry(.02, .02, 2, 2), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), had = renderer.getRenderTarget(), kept = [];
-  for (const f of FINISHES) { const t = new THREE.Group(), b = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cv) })); t.add(b); t.userData.body = b; t.userData.top = 1; finishToy(t, f); g.add(t); kept.push(t); }
+// one of every toy surface, so that their shaders can be built before the first toy hangs
+export function prewarm(renderer) {
+  const g = new THREE.Group(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const geo = new THREE.PlaneGeometry(.02, .02, 2, 2);
+  for (const f of FINISHES) { const t = new THREE.Group(), b = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(cv) })); t.add(b); t.userData.body = b; t.userData.top = 1; finishToy(t, f); g.add(t); }
   g.add(new THREE.Mesh(eyesGeometry(), eyesMaterial())); const im = new THREE.InstancedMesh(bulbs.round, bulbMaterial(), 1); im.setColorAt(0, new THREE.Color(1, 1, 1)); g.add(im);
-  if (renderer.shadowMap.type === THREE.PCFSoftShadowMap) renderer.shadowMap.type = THREE.PCFShadowMap; // three.js does this itself at the first shadow, which would change every program
-  renderer.setRenderTarget(rt); renderer.compile(g, camera, scene); renderer.setRenderTarget(had); rt.dispose();
-  warm.set(renderer, kept); return performance.now() - t0;
+  g.traverse((o) => { o.frustumCulled = false; o.castShadow = o.receiveShadow = !!o.isMesh; }); g.scale.setScalar(1e-6); g.position.set(0, 2, 0); return g;
 }
 
 // ---------------------------------------------------------------- the dance

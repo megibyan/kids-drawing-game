@@ -214,7 +214,7 @@ function faceMaterial(o) {
     '#include <roughnessmap_fragment>': '#include <roughnessmap_fragment>\nif(vInfo.z>.5&&vInfo.z<1.5||vInfo.z<.5&&vF.y>1.15)roughnessFactor=1.; else if(vInfo.z<.5)roughnessFactor=mix(.32,1.,max(uEye.z,vInfo.x<0.?uEye.x:uEye.y));',
     '#include <emissivemap_fragment>': 'totalEmissiveRadiance+=faceGlow;',
   }, U);
-  m.userData.U = U; return m;
+  m.userData.U = U; m.userData.face = 1; return m;
 }
 
 // ------------------------------------------------------------------ the three animals
@@ -247,7 +247,7 @@ const BONES = ['hips', 'torso', 'head', 'earL', 'earL2', 'earR', 'earR2', 'armL'
 const B = Object.fromEntries(BONES.map((n, i) => [n, i]));
 const LAYERS = 4;
 
-function buildFriend(K, mats) {
+function* buildFriend(K, mats) {
   const body = rgb(K.body), light = rgb(K.light), pink = rgb(K.pink), skin = new Cloth(), coat = new Cloth(), wool = new Cloth(), face = new Cloth(), occ = [];
   const fox = K.name === 'fox', bear = K.name === 'bear', bunny = K.name === 'bunny', [ex, ey, erx, ery] = K.eye;
   const one = (b) => () => [b, 1];
@@ -256,6 +256,7 @@ function buildFriend(K, mats) {
 
   // torso with a light tummy
   const tf = soft(K.torso), tummy = (p) => 1 - Math.hypot(p[0] / (bear ? .125 : .1), (p[1] - (bear ? .235 : .25)) / (bear ? .135 : fox ? .19 : .13));
+  yield;
   skin.furry(coat, 28, 20, starSkin(tf, [0, .27, 0], [1, 1.25, 1]), (p, n) => ({ a: body, b: light, mask: n[2] > 0 ? tummy(p) * .8 : -1, len: .024 }), one(B.torso), 1); occ.push([1, tf]);
 
   // head: seams stay visible because fur is short on the face
@@ -266,6 +267,7 @@ function buildFriend(K, mats) {
     return p[2] < .08 ? -1 : Math.max(1 - Math.hypot((ax - .035) / .066, (p[1] - .532) / .052), 1 - Math.hypot(p[0] / .034, (p[1] - .64) / .13)) * .6;
   };
   const blush = rgb(fox ? 0xff9a7a : bear ? 0xf0785a : 0xff86a8), faceLen = (p) => { const e = Math.hypot((Math.abs(p[0]) - ex) / (erx * 1.55), (p[1] - ey) / (ery * 1.5)), m = Math.hypot(p[0] / .07, (p[1] - K.mouth[1]) / .06); return p[2] < .06 ? 1 : lerp(.3, 1, smooth(Math.min(e, m) - .55)); };
+  yield;
   skin.furry(coat, 40, 28, starSkin(hf, K.headC, [1.1, 1, 1]), (p) => {
     const ax = Math.abs(p[0]), bl = p[2] > 0 ? Math.exp(-(((ax - ex * 1.52) / .042) ** 2) - ((p[1] - (ey - ery * 1.12)) / .032) ** 2) * .72 : 0, mix = (c) => c.map((v, i) => lerp(v, blush[i], bl));
     const tuft = fox ? smooth((ax - .15) / .09) * .022 : 0;
@@ -280,6 +282,7 @@ function buildFriend(K, mats) {
     if (bear) { axis = bezier([s * .17, .765, -.02], [s * .19, .80, -.02], [s * .212, .85, -.02], [s * .228, .895, -.02]); w = (v) => .078 * Math.sqrt(Math.max(0, 1 - (v * 1.5 - .5) ** 2)); d = (v) => .038 * Math.sqrt(Math.max(0, 1 - (v * 1.5 - .5) ** 2)); cup = .7; len = .024; }
     const side = vec.unit([1, s * (bear ? -.45 : -.12), s * (fox ? -.35 : -.18)]);
     const P = tube(axis, w, d, side, cup), m = axis(.5), tip = axis(1); bone(E, 'head', axis(0)); bone(E + '2', E, m);
+    yield;
     skin.furry(coat, 14, bunny ? 14 : 10, formula(P, 1), (p, n, u, v) => {
       const front = Math.sin(u * TAU) < 0, c = Math.cos(u * TAU), in1 = front ? (1 - Math.hypot(c / .74, (v - (bear ? .52 : .47)) / (bear ? .4 : .46))) * .9 : -1;
       const dark = fox && !front && v > .62 ? [.1, .035, .025] : body; const tipDark = fox && v > .74;
@@ -294,10 +297,13 @@ function buildFriend(K, mats) {
     bone(s > 0 ? 'armL' : 'armR', 'hips', S);
     const axis = (v) => vec.add(vec.add(S, D, (v * 1.16 - .12) * L), [s * .012, 0, .006], bell(v)), w = (v) => r * roundEnds(v, .22, .24) * lerp(.94, 1.12, smooth(v)), P = tube(axis, w, (v) => w(v) * .96, [1, 0, 0]);
     const sock = rgb(0x4a2620);
+    yield;
     skin.furry(coat, 14, 10, formula(P, s > 0 ? 1 : 1), (p, n, u, v) => ({ a: body, b: sock, mask: fox ? (v - .6) * 3 : -1, len: bunny && v > .62 ? 0 : .02 }), (p, u, v) => { const k = smooth(v / .3); return [b, .35 + .65 * k, B.torso, .65 * (1 - k)]; }, s > 0 ? 5 : 6);
     if (bunny) { // mittens: ribbed cuff, round mitt, thumb, stitched heart-red pattern band
       const mc = rgb(0xe8405f), mw = rgb(0xfff2e6), mitt = (v) => vec.add(S, D, L * lerp(.66, 1.3, v));
+      yield;
       wool.grid(20, 12, formula(tube(mitt, (v) => .069 * roundEnds(v, .02, .5) * lerp(.93, 1.06, bell(v)), (v) => .06 * roundEnds(v, .02, .5), [1, 0, 0]), 1, (u, v) => [u * 16, (1 - v) * 11]), (p, n, u, v) => ({ a: mc, b: mw, kind: 3 }), one(b));
+      yield;
       wool.grid(20, 6, formula(tube((v) => vec.add(S, D, L * lerp(.5, .76, v)), (v) => .068 + .012 * roundEnds(v, .5, .5), (v) => .062 + .012 * roundEnds(v, .5, .5), [1, 0, 0]), 1, (u, v) => [u * 20, v]), () => ({ a: mw, len: 1 }), one(b));
       const t0 = vec.add(vec.add(S, D, L * .9), [-s * .045, .01, .035]); wool.grid(10, 7, formula(tube((v) => vec.add(t0, [-s * .035, -.012, .03], v), (v) => .029 * roundEnds(v, .3, .6), (v) => .029 * roundEnds(v, .3, .6), [0, 1, 0]), s > 0 ? 1 : 1, (u, v) => [u * 7, v * 4]), () => ({ a: mc }), one(b));
     }
@@ -308,6 +314,7 @@ function buildFriend(K, mats) {
     const F = s > 0 ? 'footL' : 'footR', x = s * K.stance, [fw, fh, fl] = K.foot, zc = bunny ? .045 : .03; bone(F, null, [x, 0, .05]);
     const f = soft([[x, fh * .98, zc, fw, fh, fl, .03], [x * .95, .12, -.005, fw * .92, .1, fw * .95, .05]]), part = s > 0 ? 7 : 8; occ.push([part, f]);
     const sock = rgb(0x4a2620);
+    yield;
     skin.furry(coat, 18, 14, starSkin(f, [x, .075, .01], [1, 1.2, 1.35]), (p) => ({ a: body, b: fox ? sock : light, mask: fox ? (.1 - p[1]) * 9 : -1, len: p[1] < .012 ? .004 : .018 }), (p) => { const k = smooth((p[1] - .06) / .12); return [B[F], 1 - k, B.hips, k]; }, part);
     // stitched pads under the foot, seen when sitting
     const pad = (px, pz, rx, rz) => skin.grid(10, 4, (u, v) => { const a = -u * TAU, q = [x + px + Math.sin(a) * rx * v, 0, pz + Math.cos(a) * rz * v]; q[1] = footUnder(f, q[0], q[2]) - .006 * (1 - v * v) - .002; return [q, [0, -1, 0]]; }, () => ({ a: pink, len: 0 }), one(B[F]), part, true);
@@ -318,9 +325,11 @@ function buildFriend(K, mats) {
   if (fox) {
     const ax = bezier([.02, .17, -.1], [.2, .06, -.3], [.44, .2, -.26], [.36, .56, -.2]), w = (v) => .115 * Math.pow(Math.sin(PI * clamp(.07 + v * .93)), .75) * lerp(.7, 1.12, v) + .004;
     bone('tail', 'hips', ax(0)); bone('tail2', 'tail', ax(.38)); bone('tail3', 'tail2', ax(.7));
+    yield;
     skin.furry(coat, 18, 18, formula(tube(ax, w, w, [0, 0, 1]), 1), (p, n, u, v) => ({ a: body, b: light, mask: (v - .7 + .05 * Math.sin(u * TAU * 4)) * 4, len: .042 }), (p, u, v) => { const k = clamp((v - .2) / .3), m = clamp((v - .58) / .24); return m > 0 ? [B.tail2, 1 - m, B.tail3, m] : [B.tail, 1 - k, B.tail2, k]; }, 9);
   } else {
     const c = [0, bunny ? .19 : .2, bunny ? -.155 : -.17], r = bunny ? .068 : .045, f = soft([[...c, r, r, r]]); bone('tail', 'hips', c); bone('tail2', 'tail', c); bone('tail3', 'tail2', c);
+    yield;
     skin.furry(coat, 14, 10, starSkin(f, c, [1, 1, 1]), () => ({ a: bunny ? light : body, len: bunny ? .036 : .022 }), one(B.tail), 9);
   }
 
@@ -339,6 +348,7 @@ function buildFriend(K, mats) {
   if (fox) {
     const c1 = rgb(0x1f9fa8), c2 = rgb(0xffe08a);
     const ring = (u, v) => { const a = -v * TAU, rr = .128 + .012 * Math.sin(a * 3 + 1), b = u * TAU; const R = rr + Math.cos(b) * .042; return [Math.sin(a) * R, .432 + Math.sin(b) * .046 + .018 * Math.cos(a + PI) + .008 * Math.sin(a * 2), Math.cos(a) * R * .96 + .005]; };
+    yield;
     wool.grid(12, 40, formula(ring, 1, (u, v) => [u * 9, v * 48]), () => ({ a: c1, b: c2, kind: 1 }), one(B.torso));
     const end = (x0, x1, l, z, bn) => { const ax = bezier([x0, .44, .145], [x0, .4, .185], [x1, .36, .19], [x1, .43 - l, z]);
       wool.grid(12, 14, formula(tube(ax, (v) => .043 * roundEnds(v, .05, .03) * lerp(.85, 1.1, v), (v) => .017 * roundEnds(v, .05, .03), [1, 0, 0]), 1, (u, v) => [u * 9, v * 14]), () => ({ a: c1, b: c2, kind: 1 }), (p, u, v) => { const k = smooth((v - .3) / .5); return [B.torso, Math.max(0, 1 - v * 4), bn, 1 - Math.max(0, 1 - v * 4)]; });
@@ -350,8 +360,10 @@ function buildFriend(K, mats) {
     const c1 = rgb(0xd62f45), c2 = rgb(0xfff1de), tilt = -.14, C = [0, .79, -.02];
     const turn = (p) => { const x = p[0] - C[0], y = p[1] - C[1], c = Math.cos(tilt), s = Math.sin(tilt); return [C[0] + x * c + y * s * -1, C[1] - x * s * -1 + y * c, p[2]]; };
     const dome = (u, v) => { const a = u * TAU, t = v * PI * .5, r = Math.cos(t) ** .82; return turn([Math.cos(a) * .218 * r - .03 * v * v * v, .815 + Math.sin(t) * .175, -.02 + Math.sin(a) * -.195 * r]); };
+    yield;
     wool.grid(36, 14, formula(dome, 1, (u, v) => [u * 40, v * 17]), () => ({ a: c1, b: c2, kind: 2 }), one(B.head));
     const brim = (u, v) => { const a = u * TAU, b = v * TAU, R = 1 + Math.cos(b) * .085; return turn([Math.cos(a) * .222 * R, .822 + Math.sin(b) * .037, -.02 - Math.sin(a) * .2 * R]); };
+    yield;
     wool.grid(40, 10, formula(brim, 1, (u, v) => [u * 44, v]), () => ({ a: c2, len: 1 }), one(B.head));
     const pc = turn([-.03, 1.02, -.02]), pf = soft([[...pc, .058, .056, .058]]); rest.extra.p = turn([-.025, .97, -.02]); rest.extra2.p = pc; skin.furry(coat, 16, 12, starSkin(pf, pc, [1, 1, 1]), () => ({ a: c2, len: .04 }), one(B.extra2), 11);
   }
@@ -365,6 +377,7 @@ function buildFriend(K, mats) {
       return [vec.add(p, n, lift + bulge * Math.sqrt(dome)), vec.unit(vec.add(vec.add(nn, r, a * .55), up, b * .55)), [a, b]];
     }, () => info, one(B.head), 2);
   };
+  yield;
   for (const s of [1, -1]) patchOn(s * ex, ey, erx, ery, -1.12, 1.12, -1.14, 1.95, 14, 18, .013, .012, { a: [1, 1, 1], mask: s, kind: 0 });
   patchOn(0, K.mouth[1], K.mouth[2], K.mouth[2], -1, 1, -1.05, .75, 16, 14, .012, 0, { a: [1, 1, 1], kind: 1 });
   { const [nx, ny, rx, ry, rz] = K.nose, z = onto(hf, nx, ny) + rz * .12, c = rgb(K.noseColor); face.grid(16, 10, (u, v) => { const a = -u * TAU, t = v * PI, st = Math.sin(t), y = Math.cos(t), x = Math.sin(a) * st, w = lerp(.62, 1.08, smooth((y + 1) / 1.7)); return [[nx + x * rx * w, ny + y * ry, z + Math.cos(a) * st * rz], vec.unit([x, y, Math.cos(a) * st]), [x, y]]; }, () => ({ a: c, kind: 2 }), one(B.head), 2); }
@@ -372,6 +385,7 @@ function buildFriend(K, mats) {
   // soft shade where parts meet (chin, armpits, between the legs)
   for (const cl of [skin, coat]) { const A = cl.a, P = A.position, N = A.normal; for (let i = 0; i < cl.n; i++) { const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], n = [N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], q = vec.add(p, n, .06); let ao = 1; for (const [part, f] of occ) if (part !== cl.part[i]) ao *= lerp(.55, 1, clamp(f(...q) / .06 + .1)); ao *= lerp(.8, 1, clamp(p[1] / .12 + .3)); for (let k = 0; k < 3; k++) { A.color[i * 3 + k] *= ao; A.color2[i * 3 + k] *= ao; } } }
 
+  yield;
   // bigger, lower head: everything that hangs on the head is scaled about the neck in one go
   const HS = 1.13, HD = -.035, nk = K.neck, up = (p) => [nk[0] + (p[0] - nk[0]) * HS, nk[1] + HD + (p[1] - nk[1]) * HS, nk[2] + (p[2] - nk[2]) * HS], onHead = new Set([B.head, B.earL, B.earL2, B.earR, B.earR2, ...(bear ? [B.extra, B.extra2] : [])]);
   for (const cl of [skin, coat, wool, face]) { const P = cl.a.position, J = cl.a.skinIndex; for (let i = 0; i < cl.n; i++) if (onHead.has(J[i * 4])) { const q = up([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); P[i * 3] = q[0]; P[i * 3 + 1] = q[1]; P[i * 3 + 2] = q[2]; } }
@@ -385,6 +399,7 @@ function buildFriend(K, mats) {
   const mesh = (g, m, shadow) => { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, new THREE.Matrix4()); o.boundingSphere = sphere; o.castShadow = shadow; o.receiveShadow = shadow; rig.add(o); return o; };
   const fg = coat.geometry(THREE.InstancedBufferGeometry); fg.instanceCount = LAYERS; fg.setAttribute('aLayer', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: LAYERS }, (_, i) => (i + 1) / LAYERS)), 1));
   // order matters: same distance, so three.js draws the see-through ones in the order they were made
+  yield;
   const meshes = [mesh(skin.geometry(), mats.base, true), mesh(wool.geometry(), mats.knit, true), mesh(fg, mats.fur, false), mesh(face.geometry(), eyeMat, false)];
   return { rig, bones, meshes, face: eyeMat.userData.U, neck: neckNow, headTop: topNow, headW: K.head[0][3] * 2 * HS, nose: noseTip, dispose() { meshes.forEach((m) => m.geometry.dispose()); eyeMat.dispose(); skeleton.dispose(); } };
 }
@@ -404,9 +419,9 @@ const ACT = { cheer: 1.25, wow: 1.05, giggle: 1.1, clap: 1.3, proud: 1.5 };
 class Loose { constructor(f, d) { this.x = 0; this.v = 0; this.k = (TAU * f) ** 2; this.c = 2 * d * TAU * f; } step(goal, h) { this.v += ((goal - this.x) * this.k - this.v * this.c) * h; this.x = clamp(this.x + this.v * h, -1.4, 1.4); } }
 
 class Friend {
-  constructor(K, i, mats, calm, ground, shadowGeo, shadowMat) {
+  constructor(K, i, made, calm, ground, shadowGeo, shadowMat) {
     Object.assign(this, { K, calm, ground, name: K.name, where: 'away', worn: null, holding: null });
-    this.R = rand(101 + i * 977); this.root = new THREE.Group(); this.root.name = K.name; this.root.visible = false; this.made = buildFriend(K, mats); this.root.add(this.made.rig);
+    this.R = rand(101 + i * 977); this.root = new THREE.Group(); this.root.name = K.name; this.root.visible = false; this.made = made; this.root.add(this.made.rig);
     this.blob = new THREE.Mesh(shadowGeo, shadowMat.clone()); this.blob.position.y = .012; this.root.add(this.blob);
     this.P = new Float32Array(N); this.shown = new Float32Array(N); this.off = new Float32Array(N); this.mixT = 1; this.mixD = .3; this.fresh = true;
     this.clock = this.R() * 20; this.act = null; this.actT = 0; this.actLen = 1; this.dancing = false; this.bpm = 100; this.phase = 0; this.sitting = false; this.asleep = false;
@@ -653,9 +668,11 @@ function armScale(b, dir, st) { b.scale.set(lerp(1, st, Math.abs(dir.x)), lerp(1
 function boxIn(obj, space) { const b = new THREE.Box3(), m = new THREE.Matrix4(), t = new THREE.Box3(); obj.updateWorldMatrix(true, true); const inv = new THREE.Matrix4(); if (space) inv.copy(space.matrixWorld).invert(); obj.traverse((o) => { if (!o.isMesh || o.visible === false) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); t.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld)); b.union(t); }); if (b.isEmpty()) b.set(new THREE.Vector3(-.1, -.1, -.1), new THREE.Vector3(.1, .1, .1)); return b; }
 
 /** ground(x, z) -> height is optional: pass it where the floor is not flat. */
-export function createFriends({ calm = false, ground = null } = {}) {
+export function* friendsBit({ calm = false, ground = null } = {}) {
   const group = new THREE.Group(), mats = makeMaterials(); group.name = 'friends';
   const sg = new THREE.PlaneGeometry(.95, .72).rotateX(-PI / 2), sm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: 'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'varying vec2 v;uniform float opacity;void main(){float r=length(v);gl_FragColor=vec4(.05,.03,.09,opacity*pow(max(0.,1.-r),1.5));}', uniforms: { opacity: { value: .5 } } });
-  const list = KINDS.map((K, i) => new Friend(K, i, mats, calm, ground, sg, sm)); for (const f of list) { const u = f.blob.material.uniforms; f.blob.onBeforeRender = () => { u.opacity.value = f.blob.material.opacity; }; group.add(f.root); }
+  const list = []; for (const [i, K] of KINDS.entries()) { const made = yield* buildFriend(K, mats); yield; list.push(new Friend(K, i, made, calm, ground, sg, sm)); yield; } for (const f of list) { const u = f.blob.material.uniforms; f.blob.onBeforeRender = () => { u.opacity.value = f.blob.material.opacity; }; group.add(f.root); }
   return { group, list, step(dt, t) { for (const f of list) f.step(dt, t); }, dispose() { for (const f of list) f.dispose(); Object.values(mats).forEach((m) => m.dispose()); sg.dispose(); sm.dispose(); group.removeFromParent(); } };
 }
+
+export const createFriends = (o) => { const s = friendsBit(o); for (;;) { const q = s.next(); if (q.done) return q.value; } };
