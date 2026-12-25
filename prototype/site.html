@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grow your own Christmas tree</title>
+<meta name="claude:search" content="A playable drawing game for young children. The child draws an outline and it grows into a 3D Christmas tree, then draws and colours toys, hangs light strings by finger, paints the branches, and draws snowflakes that fall. Full screen, touch first, with a robin that shows what to do. A christmas tree maker, drawing game and colouring game prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#0c1438;touch-action:none}
+#play{position:fixed;inset:0;height:100dvh}
+#sorry{display:none;position:fixed;inset:0;align-items:center;justify-content:center;padding:32px;color:#fff;font:500 22px/1.4 Fredoka,system-ui,sans-serif;text-align:center}
+</style>
+</head>
+<body>
+<div id="play"></div>
+<p id="sorry">The 3D picture could not start here. Try Safari on an iPad, or Chrome on a computer.</p>
+<script src="game.js"></script>
+<script>
+{
+  const sorry = () => { if (!document.querySelector('#play canvas') || !window.started) document.getElementById('sorry').style.display = 'flex'; };
+  try { const c = document.createElement('canvas'); if (!c.getContext('webgl2')) throw new Error('no webgl2'); window.game = TreeLab.game({ host: document.getElementById('play'), look: 'room' }); window.started = true; } catch (e) { console.error(e); sorry(); }
+}
+</script>
+</body>
+</html>
