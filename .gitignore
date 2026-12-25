@@ -1,0 +1,15 @@
+.DS_Store
+.build/
+DerivedData/
+build/
+*.xcodeproj/
+xcuserdata/
+*.xcresult
+*.log
+*.env
+.env*
+*.p8
+*.p12
+*.mobileprovision
+.claude/settings.local.json
+.playwright-mcp/

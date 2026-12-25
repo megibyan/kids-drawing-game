@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# dev-process-kit pre-commit hook — fail-open wrapper.
+#
+# The wrapper exists so that a bug in the checker, a missing interpreter, or a weird PATH can never
+# stop you committing. Only an explicit finding (exit 3) blocks. CI re-runs the same checks
+# fail-closed, so nothing that slips through here survives the pull request.
+#
+# Enable once per clone:  git config core.hooksPath .githooks
+#
+# Escape hatches, in increasing order of "you should have a reason":
+#   DEV_KIT_SKIP_CHECKS=1 git commit ...   run the hook, skip the checks
+#   git commit --no-verify ...             skip the hook entirely
+
+set -uo pipefail
+
+HOOK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CHECKS="$HOOK_DIR/precommit_checks.py"
+
+[ -f "$CHECKS" ] || exit 0
+
+PY=""
+for candidate in python3 python; do
+  if command -v "$candidate" >/dev/null 2>&1; then PY="$candidate"; break; fi
+done
+
+if [ -z "$PY" ]; then
+  echo "dev-kit: no python found — pre-commit checks skipped (CI will still run them)" >&2
+  exit 0
+fi
+
+"$PY" "$CHECKS"
+status=$?
+
+case "$status" in
+  0) exit 0 ;;   # clean
+  3) exit 1 ;;   # findings — block the commit
+  *)
+    echo "dev-kit: pre-commit checker exited $status (not a finding) — allowing the commit." >&2
+    echo "dev-kit: this is a bug in .githooks/precommit_checks.py; CI will still block." >&2
+    exit 0
+    ;;
+esac

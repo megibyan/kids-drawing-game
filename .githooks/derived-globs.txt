@@ -1,0 +1,4 @@
+# Generated paths that must never be committed. One glob per line.
+*.xcodeproj/**
+.build/**
+DerivedData/**
