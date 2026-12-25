@@ -1,0 +1,3 @@
+/* Goes to de.lproj/InfoPlist.strings in the app */
+"NSCameraUsageDescription" = "Um ein Foto auf einen Anhänger für den Baum zu setzen. Das Foto bleibt auf diesem Gerät.";
+"NSPhotoLibraryAddUsageDescription" = "Um eine fertige Bildkarte in der Fotos-App zu sichern.";

@@ -1,6 +1,7 @@
 // The picture card: a photo of the tree that the child frames, draws on, decorates and keeps.
 // Also holds the drawing kit (pens, overlay shell, little pictures) that gift.js shares.
 import { COLORS } from './ui.js';
+import { t as tr } from './words.js';
 
 const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -123,7 +124,7 @@ const CSS = `
    Coordinates are css px inside the overlay, whatever scale the host is drawn at. */
 export function shell(host, { label, on, tint, counts }) {
   if (!document.getElementById('sx-css')) { const s = document.createElement('style'); s.id = 'sx-css'; s.textContent = CSS; document.head.append(s); }
-  const root = document.createElement('div'); root.className = 'sx in'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', label);
+  const root = document.createElement('div'); root.className = 'sx in'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', tr(label));
   root.innerHTML = '<canvas class="tbl"></canvas><div class="pg"><div class="l"></div><div class="m"></div><div class="r"></div><div class="c"></div></div><span style="position:absolute;visibility:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)"></span>';
   host.append(root);
   const q = (s) => root.querySelector(s), area = { l: q('.l'), m: q('.m'), r: q('.r'), c: q('.c') }, info = { W: 0, H: 0, b: 84, port: false }, was = {}, live = new Map(), press = new Map();
@@ -131,7 +132,7 @@ export function shell(host, { label, on, tint, counts }) {
   function lay() {
     const r = host.getBoundingClientRect(), k = host.offsetWidth ? r.width / host.offsetWidth : 1, W = Math.round(r.width), H = Math.round(r.height); if (!W || !H) return;
     root.style.width = W + 'px'; root.style.height = H + 'px'; root.style.transform = Math.abs(k - 1) < .002 ? '' : `scale(${1 / k})`;
-    const s = getComputedStyle(root.lastElementChild), inset = [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat), port = H > W, small = Math.min(W, H) < 500;
+    const s = getComputedStyle(root.lastElementChild), inset = (window.NOTCH ? window.NOTCH() : [s.paddingTop, s.paddingRight, s.paddingBottom, s.paddingLeft].map(parseFloat)), port = H > W, small = Math.min(W, H) < 500;
     const pad = small ? 4 : 12, g = small ? (port ? 3 : 5) : port ? 10 : 6, iw = W - inset[1] - inset[3] - pad * 2, ih = H - inset[0] - inset[2] - pad * 2, per = (n) => (iw + g) / n - g, [nl, nr, nc] = counts(), low = small ? 52 : 84;
     const b = port ? clamp(per(7), low, small ? 84 : 96) : clamp(per(13), low, small ? 60 : 96), colsC = Math.floor((iw + g + .5) / (b + g)), rowsC = Math.ceil(nc / colsC), room = ih - rowsC * (b + g) - g;
     let big = 1; if (!port) for (const [el, n] of [[area.l, nl], [area.r, nr]]) { const fit = Math.max(1, Math.floor((room + g) / (b + g))), cols = Math.ceil(n / fit), rows = Math.ceil(n / cols); el.style.gridTemplateRows = `repeat(${rows},auto)`; if (el === area.r && cols === 1) big = clamp((room - n * (b + g)) / b + 1, 1, 1.28); } else { area.l.style.gridTemplateRows = area.r.style.gridTemplateRows = ''; big = clamp((iw - (nr - 1) * (b + g)) / b, 1, small ? 1.12 : 1.28); }
@@ -171,7 +172,7 @@ export function shell(host, { label, on, tint, counts }) {
   return { root, area, info, put, mid, lay, live, get closed() { return closed; }, show: () => { lay(); requestAnimationFrame(() => root.classList.remove('in')); }, settle: () => { for (const [id, p] of live) { live.delete(id); if (!p.wait) on.finish(p); } },
     close: () => { if (closed) return; closed = true; eye.disconnect(); root.classList.add('out'); setTimeout(() => { ears.forEach(([k, f]) => root.removeEventListener(k, f)); root.remove(); }, 170); } }; // stays long enough to swallow the click that follows the last touch
 }
-export const button = (k, name, html, cls = '', extra = '') => `<button class="q ${cls}" data-k="${k}" aria-label="${name}"${/\bon\b/.test(cls) ? ' aria-pressed="true"' : ''} ${extra}>${html}</button>`;
+export const button = (k, name, html, cls = '', extra = '') => `<button class="q ${cls}" data-k="${k}" aria-label="${tr(name)}"${/\bon\b/.test(cls) ? ' aria-pressed="true"' : ''} ${extra}>${html}</button>`;
 export const penRow = (pen) => PENS.map((p, i) => button(`pen:${i}`, p.name, '', i === pen ? 'pen on' : 'pen', `style="background:${p.css}"`)).join('');
 export const sounds = (s) => ({ ding: (i, ...a) => { try { if (s && s.ding) s.ding(i, ...a); } catch (_) { /* sound is never needed */ } }, play: (n) => { try { if (s && s.play) s.play(n); } catch (_) { /* same */ } } });
 
@@ -324,7 +325,7 @@ export function openCard(host, { photo, start, onClose, save, sound, toys = [] }
   function base() { const g = baseF.getContext('2d'); g.setTransform(baseF.width / W, 0, 0, baseF.width / W, 0, 0); paintFront(g, photo, S.frame, W, H); }
   function inkAll(skip) { for (const s of ['front', 'back']) { const g = ctx[s], f = g.canvas.width / W; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.setTransform(f, 0, 0, f, 0, 0); paintInk(g, S[s], S.art, skip); } flipPic(); }
   // --- buttons
-  const saveBtn = () => button('save', 'For grown-ups: press and hold to save the card', `${'<svg class="p" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="#1b2a63" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5v23M14 19l10 10 10-10"/><path d="M7 31v11h34V31"/></svg>'}<small>For<br>grown-ups</small><svg class="ring" aria-hidden="true" viewBox="0 0 100 100" fill="none"><rect x="4" y="4" width="92" height="92" rx="27" stroke="#1f9d57" stroke-width="8" pathLength="100" stroke-dasharray="0 100"/></svg>`, 'save', 'data-up data-hold');
+  const saveBtn = () => button('save', 'For grown-ups: press and hold to save the card', `${'<svg class="p" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="#1b2a63" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5v23M14 19l10 10 10-10"/><path d="M7 31v11h34V31"/></svg>'}<small>${tr('For<br>grown-ups')}</small><svg class="ring" aria-hidden="true" viewBox="0 0 100 100" fill="none"><rect x="4" y="4" width="92" height="92" rx="27" stroke="#1f9d57" stroke-width="8" pathLength="100" stroke-dasharray="0 100"/></svg>`, 'save', 'data-up data-hold');
   function buttons() {
     const P = PENS[pen], port = sh.info.port;
     sh.put('l', FRAMES.map((f) => button(`frame:${f.id}`, f.name, `<canvas data-f="${f.id}"></canvas>`, 'fr')).join('') + (port ? saveBtn() : ''));
@@ -389,10 +390,10 @@ export function openCard(host, { photo, start, onClose, save, sound, toys = [] }
   }
   function prepare() { const c = composeCard({ ...S }, photo, W, H, side); const b = c.ready.then(() => new Promise((r) => c.toBlob(r, 'image/jpeg', .93))); b.then((x) => { b.now = x; }); b.look = () => c.toDataURL('image/jpeg', .93); blob = b; }
   async function send(b) {
-    let r = 'unavailable'; const mine = blob; try { if (save && b) r = await save(b, side === 'back' ? 'tree-card-back.jpg' : 'tree-card.jpg'); } catch (_) { r = 'unavailable'; } if (sh.closed) return;
-    if (r === 'saved') { const e = document.createElement('div'); e.className = 'res'; e.setAttribute('role', 'status'); e.setAttribute('aria-label', 'Saved'); e.innerHTML = '<svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="46" fill="#1f9d57" stroke="#fff" stroke-width="6"/><path d="M28 52l16 17 29-36" stroke="#fff" stroke-width="11"/></svg>'; sh.area.m.append(e); snd.play('saved'); [4, 6, 8].forEach((n, i) => snd.ding(n, i * .09)); later(() => e.remove(), 1700); return; }
+    let r = 'unavailable'; const mine = blob; try { if (save && b) r = await save(b, tr(side === 'back' ? 'tree-card-back.jpg' : 'tree-card.jpg')); } catch (_) { r = 'unavailable'; } if (sh.closed) return;
+    if (r === 'saved') { const e = document.createElement('div'); e.className = 'res'; e.setAttribute('role', 'status'); e.setAttribute('aria-label', tr('Saved')); e.innerHTML = '<svg viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="46" fill="#1f9d57" stroke="#fff" stroke-width="6"/><path d="M28 52l16 17 29-36" stroke="#fff" stroke-width="11"/></svg>'; sh.area.m.append(e); snd.play('saved'); [4, 6, 8].forEach((n, i) => snd.ding(n, i * .09)); later(() => e.remove(), 1700); return; }
     if (r === 'declined') { snd.ding(2); return; }
-    over = document.createElement('div'); over.className = `big${sh.info.small && !sh.info.port ? ' low' : ''}`; over.dataset.free = ''; over.innerHTML = `<img alt="The finished card" data-free src="${mine.look()}"><div><p>Press and hold the picture to save it</p>${button('shut', 'Close', ICON.check, 'go', 'data-up style="width:max(64px,var(--b));height:max(64px,var(--b))"')}</div>`; sh.root.append(over);
+    over = document.createElement('div'); over.className = `big${sh.info.small && !sh.info.port ? ' low' : ''}`; over.dataset.free = ''; over.innerHTML = `<img alt="${tr('The finished card')}" data-free src="${mine.look()}"><div><p>${tr('Press and hold the picture to save it')}</p>${button('shut', 'Close', ICON.check, 'go', 'data-up style="width:max(64px,var(--b));height:max(64px,var(--b))"')}</div>`; sh.root.append(over);
   }
   function finishUp() { timers.forEach(clearTimeout); if (ring) cancelAnimationFrame(ring.raf); sh.settle(); const used = new Set([...S.front, ...S.back].filter((i) => i.k === 's').map((i) => i.id)); for (const id of Object.keys(S.art)) if (!used.has(id)) delete S.art[id]; const out = JSON.parse(JSON.stringify(S)); snd.play('done'); snd.ding(9); sh.close(); if (onClose) onClose(out); }
   sh.show(); return { close: finishUp, get state() { return JSON.parse(JSON.stringify(S)); } };

@@ -13,3 +13,7 @@ xcuserdata/
 *.mobileprovision
 .claude/settings.local.json
 .playwright-mcp/
+
+# built from prototype/ by ios/make-project.sh
+ios/App/web/game.js
+prototype/lab.bundle.js

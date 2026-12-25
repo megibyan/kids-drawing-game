@@ -1,0 +1,3 @@
+/* Goes to en.lproj/InfoPlist.strings in the app */
+"NSCameraUsageDescription" = "To put a photo on a tree toy. The photo stays on this device.";
+"NSPhotoLibraryAddUsageDescription" = "To save a finished picture card to your photos.";
