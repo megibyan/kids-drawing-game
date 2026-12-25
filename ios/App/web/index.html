@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The Tree I Drew</title>
+<title>Draw Your Christmas Tree</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <style>
 :root{color-scheme:light}
@@ -31,7 +31,9 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;backgrou
     const K = x.getBoundingClientRect().width / x.offsetWidth || 1, wide = innerWidth > innerHeight, set = (k, n) => x.style.setProperty(k, n / K + 'px');
     set('--l', Math.max(0, v('Left') - 8)); set('--r', -Math.max(0, v('Right') - 8)); set('--t', wide ? 0 : Math.max(0, v('Top') - 8)); set('--b', wide ? 0 : Math.max(0, v('Bottom') - 12));
   };
-  window.game = TreeLab.game({ host: play, look: 'room', save });
+  const tell = (m) => webkit.messageHandlers.cloud.postMessage(m);
+  try { if (window.INCOMING && TreeLab.takeIn(INCOMING[1], INCOMING[0])) tell('joined'); } catch (e) { /* the game on this device goes on; the other one is tried again next time */ }
+  window.game = TreeLab.game({ host: play, look: 'room', save, cloud: { ...window.CLOUD, set: (v) => tell(v ? 'on' : 'off') } });
   inset(); const ro = new ResizeObserver(() => requestAnimationFrame(inset)); ro.observe(play); ro.observe(document.getElementById('probe'), { box: 'border-box' });
 }
 </script>

@@ -18,6 +18,6 @@ try{ await s('Page.enable'); await s('Emulation.setDeviceMetricsOverride',{width
  // a tree that is wide above and thin below
  await hold([at(0,.1),at(.3,.42),at(.06,.5),at(.05,.72),at(-.05,.72),at(-.06,.5),at(-.3,.42),at(0,.1)],25); await act('ready'); await until('G.debug().stage==="deco"',15000); await z(400);
  await act('make'); await z(300); await tap(...await btn('data-guide="heart"')); await act('ready'); await until('G.debug().stage==="paint"'); await z(300); await act('done'); await z(1600); await pic('hung');
- let k=1; for(const [x,y] of [[-.1,.6],[.12,.62],[-.3,.5],[.02,.66]]){ const a=await T(), b=at(x,y); await hold([a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],70); await z(1000); const d=await dbg(); ok('dropped beside the tree: still there '+(k++),d.hung===1&&d.walkers.length===0); await pic('dropped '+k); if(d.hung!==1){break;} }
+ let k=1; for(const [x,y] of [[-.1,.6],[.12,.62],[-.3,.5],[.02,H>W?.58:.66]]){ const a=await T(), b=at(x,y); await hold([a,[(a[0]+b[0])/2,(a[1]+b[1])/2],b],70); await z(1000); const d=await dbg(); ok('dropped beside the tree: still there '+(k++),d.hung===1&&d.walkers.length===0); await pic('dropped '+k); if(d.hung!==1){break;} }
  await tap(...await T()); await z(500); for(let i=0;i<7;i++) await act('smaller'); await z(300); ok('really small: '+(await dbg()).sizes[0],(await dbg()).sizes[0]<.25); await pic('small'); await act('chosen');
 console.log('errors',JSON.stringify(await ev('S')));}catch(e){console.log('DRIVER',e.message,JSON.stringify(await ev('S')),JSON.stringify(await dbg()))}finally{ws.close();c.kill()}

@@ -1,0 +1,17 @@
+import { joinSaves as j } from './sync.js';
+const T = (n, hung = []) => ({ world: [[n, 1]], painted: [], snowed: [], hung, strings: [], rot: Math.random(), pic: 'p' + Math.random() }), toy = (id, tex = id) => ({ id, tex, name: id, points: [[0, 0], [1, 1], [2, 0]] });
+const D = (o) => ({ keptS: [], own: [], cards: [], gifts: [], flakes: [], lines: [], trash: [], notes: { trees: 1 }, used: 5, cur: null, ...o }), names = (d) => [...d.keptS, ...(d.cur ? [d.cur] : [])].map((t) => t.world[0][0]).sort().join();
+let bad = 0; const ok = (n, v) => { if (!v) bad++; console.log(v ? '  ok  ' : ' FAIL ', n); }; let r;
+const base = D({ cur: T(1), keptS: [T(2)], own: [toy('a')] });
+r = j(null, base, D({})); ok('empty new device takes everything', names(r) === '1,2' && r.own.length === 1);
+r = j(null, D({ cur: T(1) }), D({ cur: T(9) })); ok('first time, both have trees: both stay, mine in front', names(r) === '1,9' && r.cur.world[0][0] === 9);
+r = j(base, base, base); ok('nothing changed: nothing doubled', names(r) === '1,2');
+r = j(base, D({ ...base, cur: T(1, [{ id: 'a', u: .5, a: 0, s: 1 }]) }), base); ok('only the other one changed: taken over, not doubled', names(r) === '1,2' && r.cur.hung.length === 1);
+r = j(base, base, D({ ...base, cur: T(1, [{ id: 'a', u: .5, a: 0, s: 1 }]) })); ok('only this one changed: kept', names(r) === '1,2' && r.cur.hung.length === 1);
+r = j(base, D({ ...base, cur: T(1, [{ id: 'a', u: .1, a: 0, s: 1 }]) }), D({ ...base, cur: T(1, [{ id: 'a', u: .9, a: 0, s: 1 }]) })); ok('both changed the same tree: both versions stay', names(r) === '1,1,2');
+r = j(base, D({ ...base, keptS: [] }), base); ok('thrown away on the other one: gone here', names(r) === '1');
+r = j(base, D({}), D({ ...base, cur: T(5), keptS: [T(1), T(2)] })); ok('cleared there, new tree here: the new tree stays', names(r) === '5');
+r = j(base, D({ ...base, own: [toy('a', 'NEW'), toy('b')] }), D({ ...base, own: [toy('a'), toy('c')] })); ok('toys from both, the changed one wins', r.own.map((t) => t.id).sort().join() === 'a,b,c' && r.own.find((t) => t.id === 'a').tex === 'NEW');
+r = j(base, D({ cur: T(1), keptS: [T(2)], own: [] }), D({ ...base, cur: T(3, [{ id: 'a', u: .5, a: 0, s: 1 }]), keptS: [T(1), T(2)] })); ok('toy thrown away there but hanging here: still drawn on the tree', r.own.length === 1 && r.own[0].out === true);
+r = j(null, D({ flakes: ['x'], lines: [null] }), D({ cur: T(1), flakes: ['x', 'y'], lines: [null, [[0, 0]]] })); ok('snowflakes joined with their lines', r.flakes.join() === 'x,y' && r.lines[1]);
+process.exit(bad ? 1 : 0);

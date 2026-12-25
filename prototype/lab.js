@@ -140,7 +140,7 @@ export function bodyFromStrokes(S) { // S: arrays of [x,y], y up. Returns { poin
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const f = 2 / Math.max(x1 - x0, y1 - y0), fit = ([x, y]) => [(x - (x0 + x1) / 2) * f, (y - (y0 + y1) / 2) * f];
   const points = P.map(fit); points.push(points[0].slice()); return { points, fit: { k: k * f, x: (N / 2 - (a + b) / 2 * k - (x0 + x1) / 2) * f, y: (-N / 2 - (c + d) / 2 * k - (y0 + y1) / 2) * f }, inside: inside.map((s) => s.map(([x, y]) => fit([X(x), -Y(y)]))) };
 }
-const topOf = (o) => { let t = -9; for (let i = 1; i < o.length; i++) { const [a, b] = o[i - 1], [c, d] = o[i]; if ((a > 0) !== (c > 0)) t = Math.max(t, b + (d - b) * (0 - a) / (c - a)); } return t < -1 ? .8 : t - .06; };
+const topOf = (o) => { let t = -9; for (let i = 0; i < o.length; i++) { const [a, b] = o[(i || o.length) - 1], [c, d] = o[i]; if ((a > 1e-4) !== (c > 1e-4)) t = Math.max(t, b + (d - b) * (0 - a) / (c - a)); } return t < -1 ? .8 : t - .06; };
 const soften = (p) => { for (let k = 0; k < 2; k++) { const q = []; for (let i = 1; i < p.length; i++) { const [a, b] = [p[i - 1], p[i]]; q.push([lerp(a[0], b[0], .16), lerp(a[1], b[1], .16)], [lerp(a[0], b[0], .84), lerp(a[1], b[1], .84)]); } q.push(q[0].slice()); p = q; } return p; };
 const puffs = new WeakMap();
 export function puffGeometry(raw, thick = .42, n = 76) { // the same drawing is only ever puffed up once

@@ -25,6 +25,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     }
     // leaving the game, even by swiping it away, saves the very last step first
     func sceneWillResignActive(_ scene: UIScene) { (window?.rootViewController as? GameController)?.saveNow() }
+    func sceneWillEnterForeground(_ scene: UIScene) { (window?.rootViewController as? GameController)?.back() }
 }
 
 /// Serves the bundled page as app://game/…, so that it has a stable origin of its own.
@@ -59,10 +60,11 @@ final class Store {
             if let value { try? Data(value.utf8).write(to: f, options: .atomic) } else { try? FileManager.default.removeItem(at: f) }
         }
     }
+    func get(_ key: String) -> String? { let f = file(key); return queue.sync { try? String(contentsOf: f, encoding: .utf8) } }
     func whenWritten(_ done: @escaping @Sendable () -> Void) { queue.async(execute: done) }
     func all() -> [String: String] {
         queue.sync {
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            let names = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []).filter { !$0.hasPrefix("cloud-") } // those are ours, not the page's
             return names.reduce(into: [:]) { $0[$1] = try? String(contentsOf: dir.appending(path: $1), encoding: .utf8) }
         }
     }
@@ -70,6 +72,8 @@ final class Store {
 
 final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     private let store = Store()
+    private lazy var cloud = CloudSync(store: store)
+    private var touched = false
     private var web: WKWebView!
     override var prefersStatusBarHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -79,10 +83,17 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         super.viewDidLoad()
         view.backgroundColor = UIColor(red: 12 / 255, green: 20 / 255, blue: 56 / 255, alpha: 1)
         try? AVAudioSession.sharedInstance().setCategory(.ambient)
+        cloud.changed = { [weak self] in guard let self else { return }; web.evaluateJavaScript("window.game && game.cloud({ on: \(cloud.on), state: '\(cloud.state)' }); 0") }
+        // never swap the game under a finger: if the child is already playing, both are joined at the next opening
+        cloud.arrived = { [weak self] in guard let self, !touched else { return }; load() }
         load()
+        cloud.sync()
     }
+    /// the app comes to the front again
+    func back() { if cloud.waiting { load() }; touched = false; cloud.sync() }
 
     private func load() {
+        touched = false
         web?.removeFromSuperview()
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(BundleFiles(), forURLScheme: "app")
@@ -92,7 +103,8 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         // what the files hold goes into the page before the game starts; every later change goes back to the files
         let lang = Bundle.main.preferredLocalizations.first ?? "en"
         let bridge = """
-        window.LANG_OVERRIDE = "\(lang)"; (() => { const S = Storage.prototype, set = S.setItem, del = S.removeItem, tell = (k, v) => webkit.messageHandlers.store.postMessage({ k, v });
+        window.LANG_OVERRIDE = "\(lang)"; window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
+        addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { once: true, capture: true }); (() => { const S = Storage.prototype, set = S.setItem, del = S.removeItem, tell = (k, v) => webkit.messageHandlers.store.postMessage({ k, v });
           const saved = \(saved); try { localStorage.clear(); } catch (_) {}
           for (const k in saved) try { set.call(localStorage, k, saved[k]); } catch (_) {}
           S.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage) tell(String(k), String(v)); };
@@ -106,6 +118,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         }
         #endif
         c.userContentController.add(self, name: "store")
+        c.userContentController.add(self, name: "cloud")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "picture")
         let w = WKWebView(frame: view.bounds, configuration: c)
         w.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -124,14 +137,18 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         w.load(URLRequest(url: URL(string: "app://game/index.html")!))
     }
 
+    private func incoming() -> String {
+        guard cloud.waiting, let new = store.get("cloud-new"), let d = try? JSONEncoder().encode([new, store.get("cloud-base") ?? ""]), let t = String(data: d, encoding: .utf8) else { return "" }
+        return "window.INCOMING = \(t);"
+    }
     func saveNow() {
         let app = UIApplication.shared
         var id = UIBackgroundTaskIdentifier.invalid
-        let end = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
-        id = app.beginBackgroundTask(expirationHandler: end)
-        web.evaluateJavaScript("window.dispatchEvent(new Event('pagehide')); 0") { [store] _, _ in
+        let end: @MainActor () -> Void = { if id != .invalid { app.endBackgroundTask(id); id = .invalid } }
+        id = app.beginBackgroundTask { end() }
+        web.evaluateJavaScript("window.dispatchEvent(new Event('pagehide')); 0") { [store] (_: Any?, _: Error?) in
             // the page's message with the save can arrive just after this answer
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { store.whenWritten { DispatchQueue.main.async(execute: end) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { Task { @MainActor in await self.cloud.run(); store.whenWritten { Task { @MainActor in end() } } } }
         }
     }
 
@@ -140,8 +157,19 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     func webViewWebContentProcessDidTerminate(_ v: WKWebView) { load() }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
+        if m.name == "cloud" {
+            switch m.body as? String {
+            case "touched": touched = true
+            case "on": touched = false; cloud.turn(true) // here the other device's trees may appear at once
+            case "off": cloud.turn(false)
+            case "joined": cloud.joined()
+            default: break
+            }
+            return
+        }
         guard let d = m.body as? [String: Any], let k = d["k"] as? String else { return }
         store.set(k, d["v"] as? String)
+        if k == CloudSync.game { cloud.saved() }
     }
 
     // a finished card goes to the photo library; the system asks the grown-up once

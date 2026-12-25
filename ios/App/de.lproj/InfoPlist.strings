@@ -1,4 +1,4 @@
 /* Goes to de.lproj/InfoPlist.strings in the app */
-"NSCameraUsageDescription" = "Um ein Foto auf einen Anhänger für den Baum zu setzen. Das Foto bleibt auf diesem Gerät.";
+"NSCameraUsageDescription" = "Um ein Foto auf einen Anhänger für den Baum zu setzen. Es bleibt auf diesem Gerät oder in deiner eigenen iCloud, wenn du sie einschaltest.";
 "NSPhotoLibraryAddUsageDescription" = "Um eine fertige Bildkarte in der Fotos-App zu sichern.";
-"CFBundleDisplayName" = "Mein Baum";
+"CFBundleDisplayName" = "Christbaum";
