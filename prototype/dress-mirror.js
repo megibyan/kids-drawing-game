@@ -217,6 +217,7 @@ export function createMirror(kit, help) {
     styles = [], // [worn now, the two others]
     kept = false,
     parts = new Set(),
+    shown9 = new Set(), // what only the hand wiped to show it: that work still belongs to the child
     rung = 0,
     melt = 0,
     fingers = new Map(), // every finger rubs for itself: a palm on the glass stops nobody
@@ -250,6 +251,7 @@ export function createMirror(kit, help) {
     mask.needsUpdate = true;
     cmp = null;
     parts.clear();
+    shown9.clear();
     spots.length = 0;
     rung = melt = 0;
   };
@@ -357,7 +359,8 @@ export function createMirror(kit, help) {
       const t = Math.min(1, pass),
         x = Math.sin(t * PI * 3 + (passes & 1 ? PI : 0)) * 0.6 * A.x,
         y = (0.34 - 0.6 * t - 0.12 * (passes % 3)) * A.y;
-      wipe(x, y, 0.062);
+      if (passes >= 2) for (const c of shown9) parts.add(c); // twice shown and nobody helps: now its work counts
+      wipe(x, y, 0.062, passes < 2 ? shown9 : parts);
       put9(finger, true, x, y);
       if (pass > 1.05) {
         pass = -1;
@@ -432,8 +435,7 @@ export function createMirror(kit, help) {
     if (!m) return;
     for (const k in m) if (m[k] !== null && m[k] !== undefined && k !== 'why') got[k] = m[k];
     if (read(got.skin) === null) return;
-    const { skin: _, extra = 0, ...before } = help.begin || {},
-      base = { ...NEUTRAL, ...before, extra },
+    const base = { ...NEUTRAL }, // what was not seen is neutral, never taken from the child on the stage
       l = likeness(got, base);
     if (!Number.isFinite(got.len) && !(got.bald > 0.6)) {
       // nothing of the hair was seen
@@ -473,7 +475,7 @@ export function createMirror(kit, help) {
     return n;
   })();
   /** A round hole at p (in the plane of the glass, from its middle), r wide. */
-  function wipe(x, y, r) {
+  function wipe(x, y, r, to = parts) {
     const ax = AB().x,
       ay = AB().y,
       px = ((x / ax) * 0.5) / 1.06 + 0.5,
@@ -498,7 +500,7 @@ export function createMirror(kit, help) {
       for (let j = -3; j <= 3; j++) {
         const a = x + (i / 3) * k,
           b = y + (j / 3) * k;
-        if (Math.hypot(i, j) <= 3.1 && Math.hypot(a / ax, b / ay) < 0.97) parts.add(cell(a, b));
+        if (Math.hypot(i, j) <= 3.1 && Math.hypot(a / ax, b / ay) < 0.97) to.add(cell(a, b));
       }
     const n = Math.floor((parts.size / CELLS) * 16);
     if (n > rung) {
@@ -861,6 +863,7 @@ export function createMirror(kit, help) {
     vid.dispose();
     vid.image = null;
     own9.width = own9.height = 1;
+    tiny.width = 8; // also the 64 dots are wiped
     mask.dispose();
   }
   return {
@@ -872,6 +875,7 @@ export function createMirror(kit, help) {
       faceStop();
       U.uSee.value = 0; // and no picture stays on the glass
       own9.width = own9.height = 1;
+    tiny.width = 8; // also the 64 dots are wiped
     },
     get state() {
       return state;

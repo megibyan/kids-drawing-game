@@ -1,4 +1,4 @@
-// The magic mirror, with a pretended camera: a drawn face that moves. node t_mirror.mjs <part> <size>   part: rub | wand | ask | no | leave | none | null | late | partial | signs | tune | find
+// The magic mirror, with a pretended camera: a drawn face that moves. node t_mirror.mjs <part> <size>   part: rub | wand | ask | no | leave | none | null | late | partial | bare | signs | tune | find
 // The real camera part (ios/App/Face.swift) needs the simulator or a device.
 import { open } from './kit_test.mjs';
 const [part = 'rub', size = '402x874', hash = 'en'] = process.argv.slice(2);
@@ -109,6 +109,16 @@ const EXTRA = {
     T.ok('skin alone is enough', await T.until(async () => (await st()) === 'doll', 5000));
     const l = await look();
     T.ok('put together from both answers: ' + JSON.stringify(l), l.skin < 2.5 && /^#/.test(l.hairC) && l.hair === 'long' && l.len === 2);
+  },
+  /** Only the skin, nothing of the hair: the hair of the child on the stage (puffs, black) must not come along. */
+  async bare(before) {
+    await sees();
+    await T.act('mirror-magic');
+    T.ok('skin alone is enough', await T.until(async () => (await st()) === 'doll', 6000));
+    const l = await look();
+    T.ok(`neutral hair, not that of the stage: ${before.hair} -> ${JSON.stringify(l)}`, l.skin < 2.5 && l.hair !== before.hair && l.hairC !== before.hairC);
+    await z(700);
+    await T.pic('doll');
   },
   async signs(before) {
     await sees();
@@ -281,6 +291,7 @@ if (part === 'find') {
   await T.ev(`G.kit.state.cur=G.kit.things.find(t=>t.kind==='child').id;0`);
   if (part === 'none') await T.ev(`FK.start=false;0`);
   if (['null', 'late', 'signs'].includes(part)) await set({ look: null });
+  if (part === 'bare') await set({ look: { skin: '#f3c9a8', why: 'slow' } });
   if (part === 'partial') await set({ look: { hair: '#8a5a30', hairSure: 0.9, len: 0.8, curl: 0.1, why: 'dark' } });
   if (process.env.HAT) {
     await T.act('close-tray').catch(() => 0);
