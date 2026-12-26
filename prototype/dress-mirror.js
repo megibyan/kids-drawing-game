@@ -126,7 +126,15 @@ function frameShape(a, b) {
   put(new THREE.SphereGeometry(0.021, 14, 10), 0xff5f9e, [0, b + 0.078, 0.028], null, [1, 1, 0.7]);
   return (frameGeo[key] = mergeGeometries(L));
 }
-const goldMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.27, envMapIntensity: 1.5, fog: false, transparent: false });
+/** Gold that stands before everything: on a narrow screen the curtains are nearer to the eye than the mirror and would cut its sides off. */
+const goldMat = () => {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.27, envMapIntensity: 1.5, fog: false, transparent: false });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.z * .02 - gl_Position.w * .98;');
+  };
+  m.customProgramCacheKey = () => 'mirror-frame';
+  return m;
+};
 const uniforms = (vid, mask) => ({
   uAB: { value: new THREE.Vector2(0.31, 0.4) },
   uT: { value: 0 },
