@@ -92,7 +92,7 @@ async function inWorld(world, size = '402x874', only) {
     T.ok(n + ' kept after reopening, with their look', after.join() === same.join());
     // riding: it sits on what moves, and comes down when it stops
     const r = await T.ev(`new Promise(r=>{const q=${of(list[0])},t0=performance.now();let done=0,far=0;const at=()=>{const t=(performance.now()-t0)/1000;return t<2.2?{x:.4*Math.sin(t*3),y:.9,z:.8,tilt:.3*Math.sin(t*3)}:null};
-      q.c.wish('ride',{at,done:()=>done++});const look=()=>{const t=(performance.now()-t0)/1000,p=at();if(t>.8&&p)far=Math.max(far,Math.hypot(q.c.x-p.x,q.c.y-p.y,q.c.z-p.z));t<4?requestAnimationFrame(look):r({done,far:+far.toFixed(2),riding:!!q.c.riding,air:+q.c.air.toFixed(2)})};look()})`);
+      q.c.wish('ride',{at,done:()=>done++});const look=()=>{const t=(performance.now()-t0)/1000,p=at();if(t>.9&&!q.c.pushed9){q.c.pushed9=1;q.c.wish('go',{x:-2,z:-1});q.c.wish('jump')}if(t>.8&&p)far=Math.max(far,Math.hypot(q.c.x-p.x,q.c.y-p.y,q.c.z-p.z));t<4?requestAnimationFrame(look):r({done,far:+far.toFixed(2),riding:!!q.c.riding,air:+q.c.air.toFixed(2)})};look()})`);
     T.ok('ride: stays on the seat, hops down once ' + JSON.stringify(r), r.done === 1 && r.far < 0.12 && !r.riding && r.air < 0.05);
     const cost = await T.ev(`new Promise(r=>{let n=0,s=0;const L=G.kit.things.map(t=>G.kit.body(t)).filter(b=>b&&b.step);L.forEach(b=>{const f=b.step;b.step=(...a)=>{const q=performance.now();const v=f(...a);s+=performance.now()-q;return v}});const go=()=>++n<120?requestAnimationFrame(go):r(+(s/120).toFixed(2));go()})`);
     const d = await T.d(),

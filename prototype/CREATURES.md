@@ -41,6 +41,6 @@ Fourth round, the animals of the picked pictures (all additions):
   c.setLook(look) changes everything at once (a few ms); c.look() what was chosen, c.wears() with what is natural.   c.watch(f): stands still as long as f() is true.
   creature-look.js: lookPic(pic, thing) is the picture of the button, lookTray(kit, thing, { creature: () => c }) opens the row and keeps t.data.look.
   wish('trick'): something of its kind (rears, pounces, rolls up, stomps ...).   wish('tag', otherCreature): the other runs, this one after it.
-  wish('ride', { at: () => ({ x, y, z, tilt, heading? }), done }): hops on, sits at y, tilts to the left with tilt (radians, as the viewer sees it). It ends when at() returns null, at any other wish that moves it,
-    or when the child takes it; then it hops down and done(c) is called once.   c.riding tells.
+  wish('ride', { at: () => ({ x, y, z, tilt, heading? }), done }): hops on, sits at y, tilts to the left with tilt (radians, as the viewer sees it). It ends when at() returns null, at wish('stop'),
+    or when the child takes it (other wishes that would move it are not heard); then it hops down and done(c) is called once.   c.riding tells.
   Cost now: ONE skinned mesh of 7-12k triangles and a soft spot = 2 draw calls per animal, whatever it wears.   Try-out: node t_look.mjs sheet (stand.js).

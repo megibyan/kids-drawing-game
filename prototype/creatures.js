@@ -2657,7 +2657,7 @@ export function makeCreature(plan, o = {}) {
   // ---------- riding: on the swing, down the slide, in the boat
   /**
    * wish('ride', { at: () => ({ x, y, z, tilt }), done }): hops on and stays there. at() is asked in every picture: y is the seat, tilt turns to the left (radians, seen by the viewer),
-   * heading (optional) where it looks. The ride ends when at() returns nothing, on wish('stop') or any other wish that moves it, or when the child takes it: then it hops down and done(C) is called once.
+   * heading (optional) where it looks. The ride ends when at() returns nothing, on wish('stop'), or when the child takes it; other wishes that would move it are not heard: then it hops down and done(C) is called once.
    */
   function rideOn(g) {
     if (C.riding) rideOff();
@@ -2781,7 +2781,11 @@ export function makeCreature(plan, o = {}) {
       rideOn(g);
       return C;
     }
-    if (C.riding && !['look', 'stroke', 'giggle', 'wake'].includes(what)) rideOff();
+    if (C.riding) {
+      // who swings goes on swinging: only `stop` ends it from here; whatever would lead it away is not heard
+      if (what === 'stop') rideOff();
+      else if (!['look', 'stroke', 'giggle', 'wake'].includes(what)) return C;
+    }
     if (what !== 'sleep' && what !== 'look') wakeUp();
     if (what === 'look') {
       lookAt = g;
