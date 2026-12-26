@@ -2817,6 +2817,9 @@ function run(def, host, env) {
         return Math.hypot(q[0] - a, q[1] - b) < d;
       }),
     where,
+    get hasTray() {
+      return !!tray;
+    },
     tray: (l) => {
       tray = l;
       ding(4);

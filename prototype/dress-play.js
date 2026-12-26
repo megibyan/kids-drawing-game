@@ -847,7 +847,7 @@ export function createPlays(kit, help) {
     },
     step(dt) {
       if (!play) return;
-      if (back && kit.stage === 'play' && !kit.job) {
+      if (back && kit.stage === 'play' && !kit.job && !kit.hasTray) {
         back = false;
         homes();
         kit.mode('scene');
