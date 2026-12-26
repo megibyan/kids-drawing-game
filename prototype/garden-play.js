@@ -1141,7 +1141,7 @@ export function playStep(dt, now, kit, g) {
       if (!b.c.ball) v.long = 0;
       if (v.w > v.long || g.night > 0.6 || kit.chosen === q) end(kit, S, v, kit.chosen !== q);
     } else if (v.over) {
-      const more = me.after && !b.later && me.after(v, b);
+      const more = me.after && !b.later && me.after(v, b) && seatsLeft(kit, t, S) > 0; // its place may be taken by now
       if (more && kit.chosen !== q && !g.night) {
         b.rideOff();
         Object.assign(v, { phase: 'go', a: 0, w: 0, over: 0, done: 0, began: 0, up: 0, s: 0, fly: 0, rung: -1 });

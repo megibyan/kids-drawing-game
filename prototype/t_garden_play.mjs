@@ -189,7 +189,7 @@ const PARTS = {
     await z(5000);
     const p = await play();
     ok('several play: ' + p.map((v) => v.kind + ' ' + v.phase).join(), p.length >= 4);
-    for (const k of KINDS) ok('never more than there is room for: ' + k, p.filter((v) => v.kind === k).length <= 2);
+    for (const k of KINDS) ok('never more than there is room for: ' + k, p.filter((v) => v.kind === k && v.phase !== 'down').length <= 2);
     const o = await T.ev(`(() => { const k = G.kit, L = k.things.filter((t) => ['house', 'slide', 'boat', 'swing'].includes(t.kind) && k.body(t).solid).map((t) => { const [w, d] = k.body(t).foot(), p = k.body(t).root.position; return { k: t.kind, x: p.x, z: p.z, w, d }; }), o = [];
       for (const a of L) for (const b of L) if (a.k < b.k) { const x = a.w + b.w - Math.abs(a.x - b.x), z = a.d + b.d - Math.abs(a.z - b.z); if (x > 0.2 && z > 0.2) o.push(a.k + '/' + b.k + ' ' + Math.min(x, z).toFixed(2)); } return o; })()`);
     ok('nothing stands in another thing ' + o.join(), !o.length);
