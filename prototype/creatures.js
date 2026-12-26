@@ -3006,6 +3006,7 @@ export function makeCreature(plan, o = {}) {
       if (!best) best = { x: C.x + (q.x < C.x ? -1 : 1) * (half(q) + half(C)), z: Math.max(b.z0, C.z - 0.6) };
       q.wish('stop');
       q.wish('run', { x: best.x, z: best.z });
+      if (q.go) q.go.aside = 1;
       q.aside9 = clock + 2.5;
     }
   }
@@ -3173,7 +3174,7 @@ export function makeCreature(plan, o = {}) {
       az = dz / d;
     const w = C.world; // round trees and round each other
     for (const a of w.avoid || []) push9(a.x, a.z, a.r + C.radius, 1.1);
-    if (!g.eat && !squeezes(C)) for (const q of w.others || []) if (q !== C) push9(q.x, q.z, q.radius + C.radius, 0.8);
+    if (!g.eat && !squeezes(C)) for (const q of w.others || []) if (q !== C && (!g.aside || q.star9)) push9(q.x, q.z, q.radius + C.radius, 0.8);
     function push9(x, z, r, k) {
       const px = C.x - x,
         pz = C.z - z,
@@ -3213,6 +3214,7 @@ export function makeCreature(plan, o = {}) {
   function apart(dt) {
     for (const q of C.world.others || []) {
       if (q === C || C.held || q.held || squeezes(C) || squeezes(q)) continue;
+      if (((C.go && C.go.aside) || (q.go && q.go.aside)) && !C.star9 && !q.star9) continue; // it makes room for the chosen one
       const dx = C.x - q.x,
         dz = C.z - q.z,
         d = Math.hypot(dx, dz) || 0.01,
