@@ -45,6 +45,21 @@ try {
     await tap('help');
   }
   ok('Christmas: a tap changes the help, three steps, round again: ' + l, new Set(l).size === 3 && l[0] === l[3]);
+  // set in one world, true in all: also in those that were waiting out of sight
+  await B.until('G.resters.length>=2&&G.resters.every(e=>e.whole)', 40000);
+  await tap('help');
+  const label = `document.querySelector('[data-act="help"]').getAttribute('aria-label')`,
+    want = await B.ev(label);
+  await B.ev(`G.go('garden');0`);
+  await B.until(`G.debug().world==='garden'&&G.debug().ready&&!!document.querySelector('[data-act="help"]')`, 20000);
+  await z(500);
+  ok('help set in Christmas is true in the garden: ' + want, !!want && (await B.ev(label)) === want);
+  await tap('help');
+  const next = await B.ev(label);
+  await B.ev(`G.go('xmas');0`);
+  await B.until(`G.debug().world==='xmas'&&G.debug().ready`, 20000);
+  await z(500);
+  ok('and back again: ' + (await B.ev(label)), next !== want && (await B.ev(label)) === next);
   const e = await B.ev('S');
   ok('no error ' + JSON.stringify(e).slice(0, 400), !e.length);
 } catch (e) {

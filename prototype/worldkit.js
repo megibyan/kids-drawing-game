@@ -3338,6 +3338,9 @@ function run(def, host, env) {
       asleep = false;
       met = true;
       paused = false;
+      help = getHelp(); // changed in another world meanwhile: it counts for the next drawing, what is there stays
+      helpWas = help.tidy;
+      if (!help.guide) ghost = paperHint = null;
       sound = S.on !== false;
       snd.wake();
       snd.setOn(sound);
