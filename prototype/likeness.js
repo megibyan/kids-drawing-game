@@ -78,7 +78,6 @@ export function likeness(m, was) {
     skin = read(m.skin),
     hair = num(m.bald) > 0.6 ? null : read(m.hair),
     iris = read(m.iris),
-    open = num(m.eyeRatio, 0.36),
     look = { ...was, ...hairs[0] };
   if (skin !== null) look.skin = skinAt(skin);
   if (hair !== null && num(m.hairSure, 1) > 0.25) look.hairC = clean(hair, NATURAL, 0.4);

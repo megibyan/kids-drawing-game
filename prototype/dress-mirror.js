@@ -157,7 +157,8 @@ export function mirrorSamples() {
 // ---------------------------------------------------------------- the mirror
 /** help = { fig(), kid(), castKid, put(look), begin, say(), away() }: the figure, the child as it looks now, saving a look, and what follows when it is over. */
 export function createMirror(kit, help) {
-  const vid = new THREE.Texture(),
+  const own9 = document.createElement('canvas'),
+    vid = new THREE.Texture(),
     c = document.createElement('canvas'),
     g = c.getContext('2d', { willReadFrequently: true }),
     mask = new THREE.CanvasTexture(c),
@@ -257,8 +258,13 @@ export function createMirror(kit, help) {
   // ---- the camera
   function frameIn({ img, f }) {
     if (dead) return;
-    if (vid.image && (vid.image.width !== img.width || vid.image.height !== img.height)) vid.dispose();
-    vid.image = img;
+    if (own9.width !== img.width || own9.height !== img.height) {
+      vid.dispose();
+      own9.width = img.width;
+      own9.height = img.height;
+    }
+    own9.getContext('2d').drawImage(img, 0, 0); // an own copy: the picture itself is freed at once
+    vid.image = own9;
     vid.needsUpdate = true;
     dark = 0;
     if (state === 'wait') {
@@ -611,6 +617,7 @@ export function createMirror(kit, help) {
     gold.dispose();
     vid.dispose();
     vid.image = null;
+    own9.width = own9.height = 1;
     mask.dispose();
   }
   return {
@@ -621,6 +628,7 @@ export function createMirror(kit, help) {
     rest() {
       faceStop();
       U.uSee.value = 0; // and no picture stays on the glass
+      own9.width = own9.height = 1;
     },
     get state() {
       return state;
