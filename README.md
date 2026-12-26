@@ -1,21 +1,22 @@
 # Draw Your Christmas Tree
 
+<img src="docs/images/icon.png" width="96" alt="The icon: a white line that turns into a turquoise dinosaur">
+
 A drawing game for children on iPhone and iPad. The child draws something, and it comes alive in 3D.
 
-| Draw it | It grows |
+| A line on paper ... | ... and somebody looks back |
 |---|---|
-| ![A glowing line on a frosted window, drawn as a tree](docs/images/draw.jpg) | ![The drawn tree standing in a snowy forest at night](docs/images/grow.jpg) |
-| **Make your own toys** | **Take it to another place** |
-| ![A pink star-shaped toy being painted](docs/images/toy.jpg) | ![The tree on a craft table with animal friends](docs/images/place.jpg) |
+| Whatever the child draws keeps its own shape: long neck, crooked tail, three legs. | ![Above, a dinosaur drawn as one line; below, the same shape alive in a green valley](docs/images/alive.jpg) |
 
 ### Four worlds
 
-| Garden with animals | Dinosaurs and unicorns | Dress-up |
-|---|---|---|
-| ![A leafy tree with red fruit, a flower, a rabbit and a cat](docs/images/garden.jpg) | ![A spiked dinosaur, a unicorn, a painted egg and a knitted rainbow](docs/images/wild.jpg) | ![A princess in a dotted dress and a hero with cape and mask on a castle stage](docs/images/dress.jpg) |
-| Draw a plant and its fruit; draw an animal that comes to eat it | Paint an egg, draw who is inside, and it hatches | Draw a dress, a cape or a crown, and it becomes cloth |
-
-The fourth world is Christmas, with four places of its own.
+| Garden with animals | Dinosaurs and unicorns |
+|---|---|
+| ![A leafy tree with red fruit, a flower, a rabbit and a striped cat](docs/images/garden.jpg) | ![A spiked dinosaur, a unicorn with a drawn mane and a knitted rainbow](docs/images/wild.jpg) |
+| Draw a plant and its fruit; draw an animal that comes to eat it | Paint an egg, draw who is inside, and it hatches |
+| **Dress-up** | **Christmas** |
+| ![A princess in a dotted dress and a hero with cape and mask on a castle stage](docs/images/dress.jpg) | ![A drawn tree with toys and lights in a warm room](docs/images/christmas.jpg) |
+| Draw a dress, a cape or a crown, and it becomes cloth | Draw a tree, make its toys and lights, in four places |
 
 - **Made by the child.** Trees, animals, clothes, toys and lights all start as the child's own drawing.
 - **No reading needed.** Pictures instead of words, for about 3 to 8 years.
