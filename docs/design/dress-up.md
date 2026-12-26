@@ -21,6 +21,22 @@ The heights of a cut are written twice, in `cutHeight` (form) and in the shader 
 ## Look of the child (in work)
 Hair style, length and colour, eyes, eye colour, skin, extras; kept in `t.data.look`. Nothing chosen: the child looks as before.
 
-## Own play (approved, next)
-Tap where to draw, a drawn friend, a story, drawn things that move, playing with a finger and the own voice, premiere, shelf of plays.
-The voice stays off until a grown-up turns it on, and never leaves the device.
+## Own play (built, `dress-play.js`)
+| Step | What the child does | What happens |
+|---|---|---|
+| Ticket | picks one of four stories, or a play from the shelf | three scenes wait behind the curtain, each with a place and a light |
+| Scene | draws what the story asks for, or any friend | it comes alive: stands, hops, flies, swims or sways, with a face if wanted |
+| Red button | leads children and friends with the fingers, several at once; a tap is a trick | the ways are kept, up to 30 seconds; no countdown is shown |
+| Green button | watches | scene after scene with curtain, applause and a bow |
+| Shelf | plays it again, throws it away, brings it back | up to six plays |
+
+**Data** `state.plays[]`: `{id, story, pic, scenes: [{set, mood, wish, got, who, from, tr, len, pic, voice}]}`. `tr` is `[time, who, x, z, y?]` or
+`[time, who, 'a', trick]`; x is a share of the stage, so a play made upright also fits across. `state.gone` is the play thrown away last.
+While a play is open `t.data.home` remembers where everybody stood; it is taken away on the way out and when the app opens again.
+The children wear what they wear today, not what they wore then. Whoever was thrown away is left out.
+
+**Voice** off until a grown-up turns it on; recordings stay on the device and are not part of the cloud save.
+
+**Left out of the approved drawing** the ring "tap where to draw": clothes already find their place by themselves.
+
+**Checks** `t_play.mjs` (whole way), `t_play2.mjs fingers|close|turn|gone`.

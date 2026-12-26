@@ -8,7 +8,7 @@ import { voiceOn, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep } from
 const PI = Math.PI,
   INK = '#1b2a63',
   LONG = 30, // seconds, the longest scene
-  MOST = 10, // plays on the shelf
+  MOST = 6, // plays on the shelf
   r2 = (v) => Math.round(v * 100) / 100;
 export const MODES = { studio: 1, scene: 1, rec: 1, premiere: 1 };
 
