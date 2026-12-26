@@ -112,7 +112,7 @@ if (part === 'phone') {
           await like({ ...base, skin, f: v ? { [n]: v } : {} });
           await yaw(y);
           await z(110);
-          shots.push((await shot('n', 0.8), shots.pop()) + '=' + n.slice(4) + v);
+          shots.push((await shot('n', 0.56), shots.pop()) + '=' + n.slice(4) + v);
         }
   await yaw(0);
   for (const [i, k] of (only ? only.split(',') : [1, 5, 9]).entries()) sheet('phone-' + k, 15, shots.slice(i * names.length * 10, (i + 1) * names.length * 10), 200);

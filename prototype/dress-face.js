@@ -186,6 +186,11 @@ function noseOf(K) {
     out: lerp(0.016, 0.054, g) * by(big, 0.5, 0.42) * by(l, 0.28, 0.24),
   };
 }
+/** 0 light .. 1 very dark skin, in three steps: there a nose is told by light more than by shade. */
+const deep = (K) => {
+  const c = new THREE.Color(K.skin);
+  return Math.round(2 * clamp(1.15 - 2.6 * (0.3 * c.r + 0.6 * c.g + 0.1 * c.b))) / 2;
+};
 /** Mouth and moustache make room for a big nose. */
 const mouthDown = (K) => {
   if (!own(K)) return 0;
@@ -236,7 +241,8 @@ function noseHill(K) {
   return { ...n, hump, at, hill, mid, wide, wings, under, wx, tx, top, z: (x, b) => front(bare, x, b) + hill(x, b) };
 }
 function nosePart(K) {
-  const { g, t, out, hump, at, size, rx, y, tx, hill, mid, wide, wings, under, wx, top } = noseHill(K),
+  const glow = 1 + 1.6 * deep(K),
+    { g, t, out, hump, at, size, rx, y, tx, hill, mid, wide, wings, under, wx, top } = noseHill(K),
     P = new Parts(),
     nu = 50,
     nv = 58,
@@ -266,15 +272,15 @@ function nosePart(K) {
         // drawn light, so that a nose can be read from the front as well: a bright bridge, one side in shade, two soft nostrils
         w = Math.abs(off) / wide(b),
         flank = smooth((w - 0.5) / 0.45) * (1 - smooth((w - 1.15) / 0.75)) * smooth(U[j][i] / 0.004) * smooth((b - y + 0.008) / 0.02),
-        side = flank * (off > 0 ? 0.27 : 0.13),
+        side = flank * (off > 0 ? 0.42 : 0.24),
         v = at(b),
         // the light on the bridge tells its form: it gathers on a hump and is missing in a hollow
         light = Math.exp(-((off / 0.007) ** 2)) * high * smooth((b - y + 0.004) / 0.01) * (1 + (hump > 0 ? 1.3 : 0.95) * hump * bump(v, 0.45, 0.16)),
         // the edge of the tip and the wings, as thin as with a soft pencil
-        edge = Math.exp(-(((U[j][i] - 0.2 * out) / (0.13 * out)) ** 2)) * (1 - smooth((b - wings - 0.004 * size) / 0.008)) * 0.24,
-        shine = Math.exp(-(((x - tx) / (0.0062 * size)) ** 2) - ((b - y - 0.004) / (0.005 * size)) ** 2) * 0.12,
-        hole = Math.exp(-(((Math.abs(x - tx) - wx * 0.6) / (0.0042 * size)) ** 2) - ((b - (Math.min(y, wings) - under * 0.42)) / (0.0026 * size * by(t, 0.35, 0.3))) ** 2) * 0.46,
-        dark = 1 - (1 - (1 - side) * (1 - edge) * (1 - hole)) * strong * rim + (0.15 * light + shine) * strong * rim,
+        edge = Math.exp(-(((U[j][i] - 0.2 * out) / (0.13 * out)) ** 2)) * (1 - smooth((b - wings - 0.004 * size) / 0.008)) * 0.38,
+        shine = Math.exp(-(((x - tx) / (0.0062 * size)) ** 2) - ((b - y - 0.004) / (0.005 * size)) ** 2) * 0.16,
+        hole = Math.exp(-(((Math.abs(x - tx) - wx * 0.6) / (0.0042 * size)) ** 2) - ((b - (Math.min(y, wings) - under * 0.42)) / (0.0026 * size * by(t, 0.35, 0.3))) ** 2) * 0.6,
+        dark = 1 - (1 - (1 - side) * (1 - edge) * (1 - hole)) * strong * rim + (0.2 * light + shine) * strong * rim * glow,
         warm = 1 - Math.min(1, dark);
       P.put(V.add([x, b, d], n, lerp(-0.0025, 0.0007, rim)), n, [dark + warm * 0.12, dark - warm * 0.1, dark - warm * 0.12], 0, 0, 0, HEADW);
     }
@@ -544,7 +550,7 @@ export function headOf(K) {
   return {
     parts: [
       keep('skull' + pk, () => pushed(skullPart(), push)),
-      keep('nose' + nose + pk, () => pushed(nosePart(K), push)),
+      keep('nose' + nose + pk + deep(K), () => pushed(nosePart(K), push)),
       keep('ears' + ear, () => earsPart(ear)),
       K.beard > 1 ? keep('beard' + K.beard + pk + down, () => pushed(lower(beardPart(K.beard), down), push)) : null,
     ].filter(Boolean),
