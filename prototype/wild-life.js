@@ -779,7 +779,8 @@ function makeFriend(t, kit, X) {
   function approach(dt) {
     if (c.grow < 1) c.grow = Math.min(1, c.grow + dt * 2.6);
     if (show && ((show -= dt) <= 0 || (kit.stage !== 'play' && kit.stage !== 'chosen'))) endShow();
-    const on = isClose(kit, t) || show > 0;
+    // while horns and wings are chosen it stands in front, too
+    const on = isClose(kit, t) || show > 0 || (kit.stage === 'parts' && !!kit.state.dress && kit.state.dress.id === t.id);
     if (on && !from) {
       from = { x: c.x, z: c.z };
       c.pose('draw');

@@ -1072,7 +1072,7 @@ function run(def, host, env) {
   }
   function seat(fresh) {
     // the drawing lies big before the camera, the blurred place behind it
-    if (!work || !V || !place) return;
+    if (!work || !job || !V || !place) return; // a picture put away with "back" has no job any more
     const P = paper(),
       D = 5,
       u = H / (2 * Math.tan((V.cam.fov * Math.PI) / 360) * D);
