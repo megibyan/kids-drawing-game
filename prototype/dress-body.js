@@ -1,8 +1,9 @@
 // Storybook children for the dress-up stage: the solids (body suit, skin, shoes, hair) as one skinned mesh and the drawn face as another.
 // Every child has the same doll body, so any costume fits everybody. Feet stand on y = 0, the crown of the head is at about 1.2.
 import * as THREE from 'three';
+import { readFace, tellFace, own, headScale, headOf, hairOver, glassesPart, paintFace, beardColour } from './dress-face.js';
 
-const TAU = Math.PI * 2,
+export const TAU = Math.PI * 2,
   PI = Math.PI;
 export const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
@@ -21,7 +22,7 @@ const rgb = (hex) => {
   const c = new THREE.Color(hex);
   return [c.r, c.g, c.b];
 };
-const V = {
+export const V = {
   add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
   sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
   dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
@@ -94,8 +95,8 @@ const REST = {
 };
 
 // ------------------------------------------------------------------ soft solids: distance functions and a skin over them
-const ell = (x, y, z, rx, ry, rz, k = 0.04) => [0, x, y, z, rx, ry, rz, k];
-const cone = (a, b, ra, rb, k = 0.04) => [1, ...a, ...b, ra, rb, k];
+export const ell = (x, y, z, rx, ry, rz, k = 0.04) => [0, x, y, z, rx, ry, rz, k];
+export const cone = (a, b, ra, rb, k = 0.04) => [1, ...a, ...b, ra, rb, k];
 const ring = (y, z, R, r, k = 0.01, tilt = 0) => [2, y, z, R, r, k, tilt];
 function dist(e, x, y, z) {
   if (e[0] === 0) {
@@ -131,7 +132,7 @@ export function solid(prims) {
     return d;
   };
 }
-function gradient(f, p, e = 0.003) {
+export function gradient(f, p, e = 0.003) {
   return V.unit([
     f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]),
     f(p[0], p[1] + e, p[2]) - f(p[0], p[1] - e, p[2]),
@@ -139,7 +140,7 @@ function gradient(f, p, e = 0.003) {
   ]);
 }
 /** Surface nets: one smooth skin over any solid. */
-function nets(f, lo, hi, step) {
+export function nets(f, lo, hi, step) {
   const n = [0, 1, 2].map((i) => Math.ceil((hi[i] - lo[i]) / step) + 1),
     [nx, ny, nz] = n,
     F = new Float32Array(nx * ny * nz),
@@ -203,7 +204,7 @@ const EDGES = (() => {
 })();
 
 const both = (fn) => [fn(1), fn(-1)];
-const HEAD = [
+export const HEAD = [
   ell(0, 1.0, -0.012, 0.2, 0.2, 0.196, 0.05),
   ...both((s) => ell(s * 0.066, 0.905, 0.056, 0.112, 0.094, 0.112, 0.1)),
   ell(0, 0.862, 0.066, 0.07, 0.055, 0.08, 0.1),
@@ -272,9 +273,9 @@ export function four(w) {
 
 // ------------------------------------------------------------------ one mesh out of many parts. kind: 0 skin, 1 suit, 2 hair, 3 shoes and trims
 // A corner keeps only its tone and whose colour it takes (slot), so another colour needs no new shape.
-const SLOT = { skin: 0, suit: 1, shoe: 2, trim: 3, sole: 4, hair: 5, tie: 6, frame: 7 },
+const SLOT = { skin: 0, suit: 1, shoe: 2, trim: 3, sole: 4, hair: 5, tie: 6, frame: 7, beard: 8 },
   ONE = [1, 1, 1];
-class Parts {
+export class Parts {
   constructor() {
     this.a = { position: [], normal: [], color: [], aInfo: [], skinIndex: [], skinWeight: [] };
     this.idx = [];
@@ -426,7 +427,7 @@ const track = (P) => (t) => {
   );
 };
 /** A lock of hair: a flat, pointed tube along a path. `away` is where its flat side looks. */
-function lock(path, width, depth, away) {
+export function lock(path, width, depth, away) {
   const c = track(path),
     known = new Map(); // a ring of corners shares one place on the path
   return (u, v) => {
@@ -447,12 +448,19 @@ const HC = [0, 0.995, -0.012],
   HR = [0.216, 0.214, 0.212]; // the hair stands clear of the head
 const onHead = (d, k = 1) => [HC[0] + d[0] * HR[0] * k, HC[1] + d[1] * HR[1] * k, HC[2] + d[2] * HR[2] * k];
 const outOf = (p) => V.unit([(p[0] - HC[0]) / HR[0], (p[1] - HC[1]) / HR[1], (p[2] - HC[2]) / HR[2]]);
-const HEADW = [B.head, 1];
+export const HEADW = [B.head, 1];
 /** How far down hair may reach, as height on the unit head, by the direction round the head (0 = face, PI = nape). */
 const line = (front, side, nape) => (a) => {
+  if (LIE) front = lieLine(front, a);
   a = Math.abs(a);
   return a < 1.1 ? lerp(front, side, smooth((a - 0.5) / 0.6)) : lerp(side, nape, smooth((a - 1.7) / 0.8));
 };
+/* How the hair lies over the forehead (look.top), for every style: 1 fringe, 2 parted on the left side of the doll, 3 on its right, 4 swept back, 5 high forehead.
+   It is set only while a style is being built; 0 = as the style itself. */
+let LIE = 0;
+const lieLine = (front, a) =>
+  LIE === 1 ? Math.min(front, 0.25) : LIE === 4 ? 0.56 : LIE === 5 ? 0.68 + 0.12 * Math.exp(-(((Math.abs(a) - 0.55) / 0.2) ** 2)) : 0.43 + 0.13 * Math.exp(-(((a - lieSide() * 0.36) / 0.2) ** 2));
+const lieSide = () => (LIE === 2 ? 1 : -1);
 
 function cap(P, col, edge, k = 1.03, up = 0.13) {
   P.grid(
@@ -471,17 +479,59 @@ function cap(P, col, edge, k = 1.03, up = 0.13) {
     (u, v) => [u * 9, v],
   );
 }
+/** Loose hair turns to where it is parted; hair that is tied together keeps its place. */
+const lies = (o) => {
+  if (LIE > 1 && !o.tied) {
+    if (LIE === 4) return [0.08, 0.8, 0.6];
+  }
+  return o.pole || [0, 1, -0.35];
+};
+/** The parting: a line of skin from the forehead to the crown. t 0 front to 1 back. */
+const partAt = (t) => V.unit([lieSide() * lerp(0.36, 0.24, t), lerp(0.55, 1, smooth(t * 1.3)), lerp(0.76, -0.32, t)]);
+function partLine(P) {
+  const was = P.slot;
+  P.slot = SLOT.skin;
+  P.grid(
+    4,
+    12,
+    lock(
+      [0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9].map((t) => onHead(partAt(t), 1.03)),
+      (v) => 0.0085 * Math.sqrt(Math.max(0, 1 - v ** 3)) + 0.0005,
+      () => 0.004,
+      outOf,
+    ),
+    () => ONE.map((c) => c * 0.93),
+    2.05, // lies under a hat like hair
+    () => HEADW,
+  );
+  P.slot = was;
+}
+/** One lock beside the parting: where it leaves the line and where it goes. q 0..1 runs once round: over the forehead, along one side to the back, and home. */
+function partLock(q, edge) {
+  const s = lieSide(),
+    far = q < 0.58, // the longer way over the forehead takes more hair
+    t = far ? q / 0.58 : (1 - q) / 0.42,
+    from = partAt(t * 0.97),
+    az = far ? lerp(s * 0.02, -s * 3.1, t ** 0.85) : lerp(s * 0.75, s * 3.1, t),
+    y = edge(az),
+    r = Math.sqrt(Math.max(0, 1 - y * y)),
+    to = [Math.sin(az) * r, y, Math.cos(az) * r];
+  return [from, V.unit(V.add(to, from, -V.dot(to, from)))];
+}
 /** Locks that run from a whorl over the head down to the hair line. */
 function combed(P, col, o) {
   const R = rand(o.seed || 3),
-    pole = V.unit(o.pole || [0, 1, -0.35]),
+    pole = V.unit(lies(o)),
     e1 = V.unit(V.cross([0, 0, 1], pole)),
-    e2 = V.cross(pole, e1);
+    e2 = V.cross(pole, e1),
+    parted = !o.tied && (LIE === 2 || LIE === 3),
+    back = !o.tied && LIE === 4 ? 0.1 : 0; // swept back it stands higher
+  if (parted) partLine(P);
   for (let layer = 0; layer < (o.layers || 2); layer++)
     for (let i = 0; i < o.n; i++) {
       const a = ((i + layer * 0.5 + (R() - 0.5) * 0.5) / o.n) * TAU,
-        dir = V.add(V.add([0, 0, 0], e1, Math.cos(a)), e2, Math.sin(a)),
-        at = (b) => V.unit(V.add(V.add([0, 0, 0], pole, Math.cos(b)), dir, Math.sin(b)));
+        [from, dir] = parted ? partLock((i + 0.5 + layer * 0.5 + (R() - 0.5) * 0.4) / o.n, o.edge) : [pole, V.add(V.add([0, 0, 0], e1, Math.cos(a)), e2, Math.sin(a))],
+        at = (b) => V.unit(V.add(V.add([0, 0, 0], from, Math.cos(b)), dir, Math.sin(b)));
       let end = 0.3;
       while (end < 2.6) {
         const d = at(end);
@@ -495,13 +545,13 @@ function combed(P, col, o) {
         face = Math.atan2(tip[0], tip[2]);
       for (let k = 0; k <= 5; k++) {
         const f = k / 5,
-          b = lerp(0.06, end, f),
+          b = lerp(parted ? 0.035 : 0.06, end, f),
           sw = (o.sweep || 0) * f * f * (R() * 0.3 + 0.85),
           d = at(b),
           c = Math.cos(sw),
           s = Math.sin(sw),
           q = V.unit([d[0] * c + d[2] * s, d[1], -d[0] * s + d[2] * c]);
-        path.push(onHead(q, lift + (o.puff || 0.05) * Math.sin(PI * Math.min(1, f * 0.9)) + (o.flip || 0) * f ** 4 * (1 + R() * 0.8)));
+        path.push(onHead(q, lift + ((o.puff || 0.05) + back * Math.max(0, -dir[2])) * Math.sin(PI * Math.min(1, f * 0.9)) + (o.flip || 0) * f ** 4 * (1 + R() * 0.8)));
       }
       if (o.fall) {
         const down = o.fall(face, R);
@@ -1033,7 +1083,7 @@ const HAIR = {
     const e = line(0.42, 0.02, -0.5);
     P.ends = (p) => smooth(([0.82, 0.77, 0.7][n] - p[1]) / [0.05, 0.1, 0.2][n]);
     cap(P, ONE, e);
-    combed(P, ONE, { seed: 6, n: 24, layers: 2, edge: e, pole: [0.1, 0.9, 0.3], width: 0.052, puff: 0.045, uneven: 0.05, step: 0.1, sweep: 0.0, blunt: 0.5 });
+    combed(P, ONE, { seed: 6, n: 24, layers: 2, edge: e, pole: [0.1, 0.9, 0.3], tied: 1, width: 0.052, puff: 0.045, uneven: 0.05, step: 0.1, sweep: 0.0, blunt: 0.5 });
     for (const s of [1, -1]) braid(P, ONE, s, [3, 7, 11][n], n === 2 ? 0.075 : 0);
   },
   bowl(P, n) {
@@ -1063,7 +1113,7 @@ const HAIR = {
       L = [0.17, 0.33, 0.52][n];
     P.ends = () => 0; // only the tail has other ends
     cap(P, ONE, e);
-    combed(P, ONE, { seed: 3, n: 30, layers: 2, edge: e, pole, width: 0.05, puff: 0.03, uneven: 0.03, step: 0.05, blunt: 0.6 });
+    combed(P, ONE, { seed: 3, n: 30, layers: 2, edge: e, pole, tied: 1, width: 0.05, puff: 0.03, uneven: 0.03, step: 0.05, blunt: 0.6 });
     // it swings to one side, so that it can be seen from the front
     P.ends = (p) => smooth((Math.hypot(...V.sub(p, at)) - L * 0.4) / (L * 0.45));
     tail(P, at, [0.42, 0.95, -0.2], [[0.2, 0.25, 0.27][n], -L * 0.9, [-0.1, -0.07, -0.03][n]], {
@@ -1095,6 +1145,7 @@ const HAIR = {
         layers: 2,
         edge: e,
         pole,
+        tied: 1,
         width: 0.05,
         puff: 0.035,
         uneven: 0.03,
@@ -1124,7 +1175,7 @@ const HAIR = {
       c = V.add(onHead(pole, 1.02), pole, r * 0.74);
     P.ends = (p) => smooth((Math.hypot(...V.sub(p, c)) - r * 0.7) / -0.03 + 1);
     cap(P, ONE, e);
-    combed(P, ONE, { seed: 7, n: 30, layers: 2, edge: e, pole, width: 0.05, puff: 0.04, uneven: 0.03, step: 0.05, blunt: 0.6 });
+    combed(P, ONE, { seed: 7, n: 30, layers: 2, edge: e, pole, tied: 1, width: 0.05, puff: 0.04, uneven: 0.03, step: 0.05, blunt: 0.6 });
     knot(P, c, pole, r, [B.hairB, 1]);
     P.as('tie', () => P.torus(V.add(c, pole, -r * 0.82), pole, r * 0.64, 0.015, ONE, 3, HEADW));
     if (n)
@@ -1145,7 +1196,8 @@ const HAIR = {
 };
 
 // ---- things on the face that are not hair
-const EXTRA = { freckles: 1, rosy: 2, round: 4, square: 8 };
+const EXTRA = { freckles: 1, rosy: 2, round: 4, square: 8, large: 16 },
+  GLASS = 28;
 function glasses(P, square) {
   P.as('frame', () => {
     const X = 0.084,
@@ -1253,7 +1305,9 @@ export const EYES = {
   dots: { size: 0.62, x: 0.96, y: 1.02, almond: 0, tilt: 0, sleep: 0, lash: 0, star: 0 },
 };
 export const X = EXTRA;
-const FRAMES = { 4: 0xe8404f, 8: 0x2f7fe0 };
+const FRAMES = { 4: 0xe8404f, 8: 0x2f7fe0, 16: 0x4a2f28 };
+/** The one pair of glasses in `extra`; two at once cannot be. */
+const glassOf = (x) => (x & 8 ? 8 : x & 4 ? 4 : x & 16);
 const near = (list, c) => {
   // the place in the list whose colour is most like it
   const a = new THREE.Color(c);
@@ -1288,7 +1342,8 @@ export function withLook(K, look) {
     const i = Math.floor(l.skin);
     [o.skin, o.blush] = [0, 1].map((k) => new THREE.Color(SKINS[i][k]).lerp(new THREE.Color(SKINS[i + 1][k]), l.skin - i).getHex());
   }
-  if (whole(l.extra, 16)) o.extra = l.extra;
+  if (whole(l.extra, 32)) o.extra = l.extra;
+  readFace(o, l);
   return o;
 }
 /** The same child as a complete look: what is chosen in every row of the editor. */
@@ -1303,6 +1358,7 @@ export function lookOf(K) {
     iris: near(IRISES, K.iris),
     skin: near(first(SKINS), K.skin),
     extra: K.extra,
+    ...tellFace(K),
   };
 }
 
@@ -1347,30 +1403,51 @@ function dollMaterial() {
     uRosy: { value: 0 },
     uHat: { value: 9 },
     uPress: { value: new THREE.Vector3(9, 0.06, 0) },
+    uMouth: { value: null }, // the same as in the face: beards move with it
+    uCheek: { value: new THREE.Vector4() }, // middle of the red cheek; where the ear begins; height of the tip of the nose
+    uTip: { value: 0.0005 },
+    uStub: { value: new THREE.Color() },
+    uStubble: { value: 0 },
+    uFlat: { value: 9 }, // under a mask the nose lies flat
   };
   const m = patch(
     new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 }),
     'doll',
     {
-      '#include <common>': '#include <common>\nattribute vec3 aInfo;varying vec3 vInfo,vRest;uniform float uHat;uniform vec3 uPress;',
+      '#include <common>': '#include <common>\nattribute vec3 aInfo;varying vec3 vInfo,vRest;uniform float uHat;uniform vec3 uPress;uniform vec4 uMouth;uniform float uFlat;',
       '#include <begin_vertex>': `#include <begin_vertex>
       vInfo=aInfo;vRest=position; if(aInfo.x>1.5&&position.y>uHat){vec3 o=vec3(0.,.995,-.012),d=position-o;float l=length(d);transformed=mix(position,o+d*min(1.,(.2+.004*fract(l*90.))/l),smoothstep(uHat,uHat+.035,position.y));}
       if(aInfo.x>1.5&&position.y>uPress.x){ // hair under a crown lies close; a small hat (z=1) makes a dent for itself
         vec3 o=vec3(0.,.995,-.012),d=position-o;float l=length(d/vec3(.233,.238,.233));
-        transformed=mix(transformed,o+d*min(1.,(1.+.02*fract(l*90.))/l),smoothstep(uPress.x,uPress.x+uPress.y,position.y)*(1.-uPress.z*smoothstep(.12,.24,length(d.xz))));}`,
+        transformed=mix(transformed,o+d*min(1.,(1.+.02*fract(l*90.))/l),smoothstep(uPress.x,uPress.x+uPress.y,position.y)*(1.-uPress.z*smoothstep(.12,.24,length(d.xz))));}
+      if(aInfo.x<.5&&position.z>uFlat)transformed.z=uFlat+(position.z-uFlat)*.15;
+      if(aInfo.x>2.1&&aInfo.x<2.6){ // a beard makes room for an open mouth, a moustache lifts its ends with a smile
+        float ax=abs(position.x);
+        if(aInfo.x<2.3)transformed+=vec3(0.,-.046,-.004)*uMouth.x*(1.-.35*uMouth.z)*exp(-ax*ax/.0052)*smoothstep(.875,.845,position.y);
+        else{transformed.y+=clamp((uMouth.y-1.)*.016,-.008,.008)*smoothstep(.01,.055,ax)+.005*uMouth.x; transformed.x*=1.-.22*uMouth.z*(1.-uMouth.x);}
+      }`,
     },
     {
       '#include <common>': `#include <common>
-      varying vec3 vInfo,vRest;uniform vec3 uBlush;uniform float uFreckle,uRosy;float dollH;
+      varying vec3 vInfo,vRest;uniform vec3 uBlush;uniform vec4 uCheek;uniform vec3 uStub;uniform float uFreckle,uRosy,uTip,uStubble;float dollH;
       float hash2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}`,
       '#include <color_fragment>': `#include <color_fragment>
       dollH=0.;
       if(vInfo.x<.5){
-        vec2 c=vec2(abs(vRest.x)-.118,vRest.y-.876); float b=exp(-dot(c*vec2(1.,1.25),c*vec2(1.,1.25))/(.0011+uRosy*.0007))*smoothstep(.04,.12,vRest.z);
-        float tip=exp(-dot(vRest.xy-vec2(0.,.905),vRest.xy-vec2(0.,.905))/.0005)*smoothstep(.17,.2,vRest.z); float ear=smoothstep(.2,.222,abs(vRest.x))*step(.85,vRest.y)*step(vRest.y,1.);
+        vec2 c=vec2(abs(vRest.x)-uCheek.x,vRest.y-uCheek.y); float b=exp(-dot(c*vec2(1.,1.25),c*vec2(1.,1.25))/(.0011+uRosy*.0007))*smoothstep(.04,.12,vRest.z);
+        float tip=exp(-dot(vRest.xy-vec2(0.,uCheek.w),vRest.xy-vec2(0.,uCheek.w))/uTip)*smoothstep(.17,.2,vRest.z); float ear=smoothstep(uCheek.z,uCheek.z+.022,abs(vRest.x))*step(.85,vRest.y)*step(vRest.y,1.);
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(uBlush,vec3(.95,.13,.2),uRosy*.45*b),b*(.62+uRosy*.24)+tip*.22+ear*.3);
         if(uFreckle>.5&&vRest.z>.08){vec2 q=vRest.xy*95.;vec2 i=floor(q);float h=hash2(i+7.);vec2 o=fract(q)-.5-(vec2(h,hash2(i+3.))-.5)*.5;vec2 e=vec2(abs(vRest.x)-.075,vRest.y-.898);
           diffuseColor.rgb*=1.-.3*smoothstep(.24,.12,length(o))*step(.45,h)*smoothstep(1.,.6,length(e/vec2(.055,.026)));}
+        if(uStubble>0.&&vRest.y>.77){ // a beard of a few days: a soft shadow and fine dots
+          float a=abs(atan(vRest.x,vRest.z+.012)), up=mix(.838,.955,smoothstep(.3,1.55,a));
+          float k=smoothstep(.012,-.02,vRest.y-up)*smoothstep(1.78,1.42,a)*smoothstep(.77,.8,vRest.y);
+          k=max(k,smoothstep(.0,.012,.026-abs(vRest.y-.879)*2.)*smoothstep(.066,.045,abs(vRest.x))*step(0.,vRest.z)); // over the lip
+          k=max(k,smoothstep(.022,.0,abs(length(vec2(vRest.x,(vRest.y-.86)*1.25))-.066))*step(vRest.y,.885)*step(0.,vRest.z)*.9);
+          k*=uStubble*smoothstep(.72,1.,length(vec2(vRest.x/.05,(vRest.y-.856)/.016)));
+          vec2 q=vec2(a*.2,vRest.y)*330.;vec2 i=floor(q);float h=hash2(i);float dt=smoothstep(.34,.12,length(fract(q)-.5-(vec2(h,hash2(i+3.))-.5)*.5))*smoothstep(1.2,.4,length(fwidth(q)));
+          diffuseColor.rgb=mix(diffuseColor.rgb,uStub*.8,k*(.34+.34*dt));
+        }
       } else if(vInfo.x<1.5){ // fine jersey
         vec2 q=vec2(vRest.x*cos(.4)+vRest.z,vRest.y)*170.; float f=smoothstep(.5,.15,length(fwidth(q)));
         dollH=sin(q.x)*sin(q.y+sin(q.x)*.6)*f; diffuseColor.rgb*=1.+dollH*.045;
@@ -1403,6 +1480,9 @@ function faceMaterial() {
     uLip: { value: new THREE.Color() },
     uForm: { value: new THREE.Vector4(1, 1, 1, 0) }, // size, wide, tall, almond: see EYES
     uMore: { value: new THREE.Vector4() }, // tilt, sleep, lash, star
+    uBrows: { value: new THREE.Vector4(0, 0, 1, 0) }, // higher, more arch, thickness, slope
+    uLips: { value: new THREE.Color() },
+    uFull: { value: 0 }, // -1 thin line to 1 full lips
   };
   const m = patch(
     new THREE.MeshStandardMaterial({
@@ -1420,7 +1500,7 @@ function faceMaterial() {
     },
     {
       '#include <common>': `#include <common>
-      varying vec3 vInfo;varying vec2 vF;uniform vec4 uEye,uMouth,uForm,uMore;uniform vec2 uLook;uniform vec3 uIris,uBrow,uLip;vec3 faceGlow;
+      varying vec3 vInfo;varying vec2 vF;uniform vec4 uEye,uMouth,uForm,uMore,uBrows;uniform vec3 uLips;uniform float uFull;uniform vec2 uLook;uniform vec3 uIris,uBrow,uLip;vec3 faceGlow;
       float cut(float d){float w=max(fwidth(d),.004);return smoothstep(w,-w,d);}`,
       '#include <color_fragment>': `faceGlow=vec3(0.);
       if(vInfo.x<.5){
@@ -1445,17 +1525,23 @@ function faceMaterial() {
         lash=min(lash,l2); if(uMore.y>.01)lash=min(max(lash,q.y-up-.06),max(abs(q.y-up)-.075,ink-.05));
          float la=cut(lash)*open; float a=max(cut(d),la); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.015,.015),la); faceGlow*=1.-la;
         float top=half9.y*big; q=vec2(vF.x*side,vF.y); // the brow keeps its size and makes room for big eyes
-        float by=1.43+max(0.,top-1.05)*.8+wide*.12+uMouth.w*.2-.3*(q.x-.05)*(q.x-.05)+q.x*.02, bt=.09*(1.-.35*smoothstep(-.4,.7,q.x)); float bw=cut(max(abs(q.y-by)-bt*sqrt(max(0.,1.-pow(abs(q.x-.04)/.72,4.))),abs(q.x-.04)-.72));
-        if(q.y>max(1.2,top+.03)){diffuseColor.rgb=uBrow;faceGlow=vec3(0.);a=bw*.92;}
+        float by=1.43+max(0.,top-1.05)*.8+wide*.12+uMouth.w*.2+uBrows.x-(.3+uBrows.y)*(q.x-.05)*(q.x-.05)+uBrows.y*.12+q.x*(.02+uBrows.w), bt=.09*uBrows.z*(1.-.35*smoothstep(-.4,.7,q.x)); float bw=cut(max(abs(q.y-by)-bt*sqrt(max(0.,1.-pow(abs(q.x-.04)/.72,4.))),abs(q.x-.04)-.72));
+        if(q.y>max(1.2+min(uBrows.x,0.),top+.03+.1*smoothstep(1.19,1.25,uForm.x))){diffuseColor.rgb=uBrow;faceGlow=vec3(0.);a=bw*.92;}
         diffuseColor.a=a;
       } else {
-        vec2 q=vF; float x=abs(q.x), sm=uMouth.y, op=uMouth.x, ro=uMouth.z;
-        float y0=(.52*x*x/.6-.12)*sm, wd=mix(.7,.0,ro); float line=max(abs(q.y-y0)-.055*(1.-.45*smoothstep(.3,.7,x)),x-wd);
+        vec2 q=vF; float x=abs(q.x), sm=uMouth.y, ro=uMouth.z, op=max(uMouth.x,.34*smoothstep(.55,.95,ro));
+        float y0=(.52*x*x/.6-.12)*sm, wd=mix(.7,.0,ro); float line=max(abs(q.y-y0)-.055*(1.+.4*min(uFull,0.))*(1.-.45*smoothstep(.3,.7,x)),x-wd);
         float dim=length((q-vec2(sign(q.x)*wd,y0+.02))/vec2(.055,.13))-1.; line=min(line,ro<.5?dim*.06:9.);
         float hw=mix(.58,.32,ro), dep=op*mix(.8,.7,ro)*sqrt(max(0.,1.-(x*x)/(hw*hw))); float hole=max(max(y0-dep-q.y,q.y-y0-.02),x-hw);
         hole=mix(hole,(length((q-vec2(0.,-.3))/vec2(.3,.42*max(op,.05)))-1.)*.35,ro); float inside=op>.02?cut(hole):0.;
         vec3 mo=mix(vec3(.2,.03,.04),vec3(.86,.3,.3),cut(length((q-vec2(0.,y0-op*.88))/vec2(.4,.42))-1.)*(1.-ro*.6)); mo=mix(mo,vec3(1.,.98,.95),cut(max(y0-.02-op*.2-q.y,x-hw*.82))*(1.-ro));
         float rim=op>.02?cut(abs(hole)-.045):0.; diffuseColor.rgb=mix(uLip*.62,mo,inside*(1.-rim)); diffuseColor.a=max(cut(line),max(inside,rim)); faceGlow=mo*inside*.05;
+        if(uFull>0.){ // full lips: a little darker and rosier than the skin, under the line
+          float lw=mix(wd*.92,hw*.95,op), k=max(0.,1.-(x*x)/(lw*lw)), b=mix(y0,y0-dep,step(.02,op));
+          float lipU=q.y-y0-uFull*(.03+.17*k*(1.-.28*exp(-x*x/.012))), lipL=b-uFull*(.03+.23*sqrt(k))-q.y;
+          float l=max(max(lipU,lipL),x-lw); if(ro>.02)l=mix(l,(length((q-vec2(0.,-.3))/vec2(.3,.42*max(op,.05)))-1.)*.35-.13*uFull,ro*step(.02,op));
+          float s=cut(l)*(1.-diffuseColor.a); diffuseColor.rgb=mix(diffuseColor.rgb,uLips*(q.y>y0?.94:1.06),s/max(s+diffuseColor.a,1e-3)); diffuseColor.a+=s;
+        }
       }`,
       '#include <roughnessmap_fragment>':
         '#include <roughnessmap_fragment>\nif(vInfo.x>.5||vF.y>1.2)roughnessFactor=1.;else roughnessFactor=mix(.28,1.,max(uEye.z,vInfo.y>0.?uEye.x:uEye.y));',
@@ -1595,14 +1681,16 @@ function shadeParts(hair) {
   return P.done();
 }
 const kept = new Map(); // finished hair shapes, the last ones used
-function hairShape(style, len) {
-  const key = style + len;
+function hairShape(style, len, top = 0) {
+  const key = style + len + (top || '');
   let h = kept.get(key);
   if (h) kept.delete(key);
   else {
     const P = new Parts();
     P.slot = SLOT.hair;
+    LIE = top;
     const more = HAIR[style](P, len) || {};
+    LIE = 0;
     h = { L: [0.17, 1.0, -0.04], back: [0, 0.9, -0.17], big: false, ...more, parts: P.done(), shade: shadeParts(more.shade || []) };
   }
   kept.set(key, h);
@@ -1610,8 +1698,10 @@ function hairShape(style, len) {
   return h;
 }
 const frames = {};
-function frameShape(extra) {
-  const square = extra & EXTRA.square;
+function frameShape(K) {
+  const extra = K.extra,
+    square = extra & EXTRA.square;
+  if (own(K) || glassOf(extra) === EXTRA.large) return glassOf(extra) ? glassesPart(glassOf(extra), K) : null;
   if (!square && !(extra & EXTRA.round)) return null;
   if (!frames[square]) {
     const P = new Parts();
@@ -1620,9 +1710,10 @@ function frameShape(extra) {
   }
   return frames[square];
 }
-let doll = null; // the body without hair is the same for everybody
-function dollShape() {
-  if (doll) return doll;
+let doll = null, // the body without hair is the same for everybody
+  torso = null; // and the same without a head, for those who have a head of their own
+function dollShape(headless) {
+  if (headless ? torso : doll) return headless ? torso : doll;
   const S = solids(),
     P = new Parts(),
     shade = (c, k) => [c[0] * k, c[1] * k * lerp(1, 0.96, 1 - k), c[2] * k * lerp(1, 0.94, 1 - k)];
@@ -1640,7 +1731,7 @@ function dollShape() {
     (p) => bodyWeights(...p),
   );
   P.slot = SLOT.skin;
-  P.net(
+  if (!headless) P.net(
     S.head.m,
     S.head.f,
     (p, n) => shade(ONE, lerp(0.62, 1, smooth((p[1] - 0.765) / 0.07)) * (n[1] < -0.3 && p[1] < 0.86 ? 0.88 : 1)),
@@ -1676,13 +1767,15 @@ function dollShape() {
     P.torus(armPoint(s, WRIST), [s * D.armDir[0], D.armDir[1], 0], 0.031, 0.013, ONE, 1, [s > 0 ? B.foreL : B.foreR, 1]);
     P.torus([s * (D.legX + 0.006), 0.104, -0.004], [0, 1, 0], 0.046, 0.0135, ONE, 1, [s > 0 ? B.shinL : B.shinR, 1]);
   }
-  return (doll = P.done());
+  return headless ? (torso = P.done()) : (doll = P.done());
 }
 export function makeBody(K0, extra = []) {
   let K = withLook(K0),
-    hair = hairShape(K.hair, K.len),
-    list = [dollShape(), hair.parts, frameShape(K.extra)].filter(Boolean),
+    hair = hairShape(K.hair, K.len, K.top),
+    head = own(K) ? headOf(K) : null,
     hatted = '';
+  const pieces = () => [dollShape(!!head), hairOver(hair.parts, K), frameShape(K), ...(head ? head.parts : [])].filter(Boolean);
+  let list = pieces();
   const mirror = ([x, y, z]) => [-x, y, z],
     names = [...BONES, ...extra.map((e) => e.name)],
     par = { ...PARENT },
@@ -1719,8 +1812,11 @@ export function makeBody(K0, extra = []) {
     return o;
   };
   const mesh = skinned(join(list), dollMaterial());
+  mesh.material.userData.U.uMouth = faceMat.userData.U.uMouth;
   faceGeo = faceGeo || facePatches();
-  const face = skinned(faceGeo, faceMat, false);
+  const face = skinned(head ? head.sheets : faceGeo, faceMat, false),
+    stretch = () => bones[at.head].scale.set(...headScale(K));
+  stretch();
   face.renderOrder = 2;
   mesh.castShadow = false;
   mesh.userData.noShadow = face.userData.noShadow = true;
@@ -1736,7 +1832,7 @@ export function makeBody(K0, extra = []) {
     tint(
       mesh.geometry,
       list,
-      [rgb(K.skin), suit, rgb(K.shoe), suit.map((c) => Math.min(1, c * 1.12 + 0.04)), [0.95, 0.9, 0.82], hairC, rgb(K.tie), rgb(FRAMES[K.extra & 12] || 0)],
+      [rgb(K.skin), suit, rgb(K.shoe), suit.map((c) => Math.min(1, c * 1.12 + 0.04)), [0.95, 0.9, 0.82], hairC, rgb(K.tie), rgb(FRAMES[glassOf(K.extra)] || 0), rgb(beardColour(K))],
       K.endC === undefined ? hairC : rgb(K.endC),
     );
     U.uBlush.value.set(K.blush);
@@ -1745,9 +1841,10 @@ export function makeBody(K0, extra = []) {
     F.uIris.value.set(K.iris);
     F.uBrow.value.set(K.brow);
     F.uLip.value.set(K.skin).lerp(LIP, 0.62);
-    F.uForm.value.set(e.size, e.x, e.y, e.almond);
-    F.uMore.value.set(e.tilt, e.sleep, e.lash, e.star);
+    paintFace(K, e, F, U);
   };
+  let masked = false;
+  const flat = () => (mesh.material.userData.U.uFlat.value = masked && head ? 0.206 : 9);
   const press = () => {
     const u = mesh.material.userData.U.uPress.value;
     if (hatted && hair.big) u.set(hatted === 'small' ? 1.02 : 0.88, hatted === 'small' ? 0.06 : 0.2, hatted === 'small' ? 1 : 0);
@@ -1774,14 +1871,23 @@ export function makeBody(K0, extra = []) {
     restyle(k) {
       const was = K;
       K = withLook(k);
-      if (K.hair !== was.hair || K.len !== was.len || (K.extra & 12) !== (was.extra & 12)) {
-        const h = hairShape(K.hair, K.len),
+      const shape = (q) => JSON.stringify([q.hair, q.len, q.extra & GLASS, q.top, q.vol, q.beard > 1 ? q.beard : !!q.beard, q.f]);
+      if (shape(K) !== shape(was)) {
+        const h = hairShape(K.hair, K.len, K.top),
+          before = hair,
           old = mesh.geometry;
-        list = [dollShape(), h.parts, frameShape(K.extra)].filter(Boolean);
+        hair = h;
+        if (JSON.stringify([K.f, K.beard, K.hair, K.len]) !== JSON.stringify([was.f, was.beard, was.hair, was.len])) {
+          if (head) head.sheets.dispose();
+          head = own(K) ? headOf(K) : null;
+          face.geometry = head ? head.sheets : faceGeo;
+          stretch();
+          flat();
+        }
+        list = pieces();
         mesh.geometry = join(list);
         old.dispose();
-        if (h !== hair) {
-          hair = h;
+        if (h !== before) {
           dark.geometry.dispose();
           dark.geometry = join([h.shade]);
           for (const [n, p] of [
@@ -1801,6 +1907,13 @@ export function makeBody(K0, extra = []) {
       }
       paint();
     },
+    /** The child of CAST with this look, at once: for tests and for the mirror. */
+    like: (look) => body.restyle(withLook(CAST.find((c) => c.id === K0.id) || K0, look)),
+    /** A mask lies on the face: `on` makes room for it. */
+    mask(on) {
+      masked = on;
+      flat();
+    },
     /** Hair is pressed down by what sits on it. list = info.hat of everything on the head. */
     hats(list) {
       hatted = !list.length ? '' : list.some((h) => h.flat < 9) ? 'over' : list.some((h) => h.ring) ? 'crown' : 'small';
@@ -1808,6 +1921,7 @@ export function makeBody(K0, extra = []) {
     },
     dispose() {
       mesh.geometry.dispose();
+      if (head) head.sheets.dispose();
       dark.geometry.dispose();
       mesh.material.dispose();
       faceMat.dispose();

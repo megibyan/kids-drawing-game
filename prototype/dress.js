@@ -237,6 +237,7 @@ class Figure {
   changed() {
     this.cloth.dress([...this.worn.values()].filter((w) => w.mesh.visible).map((w) => w.info));
     this.body.hats([...this.worn.values()].filter((w) => w.mesh.visible && w.info.hat).map((w) => w.info.hat));
+    this.body.mask([...this.worn.values()].some((w) => w.mesh.visible && w.info.kind === 'mask'));
     if (this.kit.view) this.kit.view.stale();
   }
   has(...k) {
