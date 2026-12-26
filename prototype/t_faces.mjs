@@ -1,7 +1,7 @@
 // People made by the values of the mirror (look.f and friends), drawn on the real stage in the editor of the child.
 // node t_faces.mjs <part> [size]   part: people | ends | tops | beards | moves | hats | pics | keep | time    Sheets: out/faces-<part>-*.png   PAGE=out/w-dress.html
 import { open } from './kit_test.mjs';
-import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { PEOPLE, NUMBERS } from './t_faces_people.mjs';
 const [part = 'people', size = '834x1194', only = ''] = process.argv.slice(2);
@@ -60,6 +60,32 @@ if (part === 'ends') {
       shots.push((await shot(n), shots.pop()) + '=' + n + ' ' + v);
     }
   sheet('ends', 9, shots, 240);
+}
+if (part === 'zoom') {
+  // single looks, big: node t_faces.mjs zoom 834x1194 '[{"f":{"noseHump":1}}]'
+  for (const l of JSON.parse(only)) {
+    await like({ hair: 'tousle', len: 0, top: 4, skin: 2, hairC: 2, iris: 4, grown: 1, ...l });
+    await z(200);
+    shots.push((await shot('z', 0.7), shots.pop()) + '=' + JSON.stringify(l.f || l).replace(/["{}]/g, ''));
+  }
+  sheet('zoom', 4, shots, 420);
+}
+if (part === 'pics') {
+  // the little pictures of the buttons beside the dolls; the module is bundled for this test alone
+  execFileSync('npx', ['esbuild', 'dress-pics.js', '--bundle', '--loader:.jpg=dataurl', '--loader:.txt=text', '--outfile=out/faces-pics.js', '--format=iife', '--global-name=PICS', '--log-level=warning']);
+  await T.ev(readFileSync('out/faces-pics.js', 'utf8') + ';window.PIC9=PICS.faceOf;0');
+  for (const [k, p] of Object.entries(PEOPLE)) {
+    await like(p.look);
+    await T.ev(`(()=>{let d=document.getElementById('p9');if(!d){d=document.createElement('div');d.id='p9';d.style.cssText='position:fixed;left:0;top:0;z-index:99999;background:#fff';document.body.append(d)}d.innerHTML=window.PIC9(${FIG}.body.K,150);d.firstElementChild.style.cssText='width:150px;height:150px;display:block';return 0})()`);
+    await z(160);
+    shots.push((await shot(k), shots.pop()) + '=' + k);
+    const s = await T.s('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 150, height: 150, scale: 2 } }),
+      f = `${DIR}/${String(shots.length).padStart(3, '0')}-pic.png`;
+    writeFileSync(f, Buffer.from(s.data, 'base64'));
+    shots.push(f + '=' + k);
+  }
+  await T.ev('S.length=0;0'); // a second three.js came with the bundle of this test
+  sheet('pics', 14, shots, 200);
 }
 if (part === 'nose') {
   // every nose from the front, half turned and from the side

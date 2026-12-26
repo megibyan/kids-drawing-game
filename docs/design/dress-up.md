@@ -48,6 +48,18 @@ same place and with the same face. A tap opens a window, the wand does it all. T
   No photo button while the mirror is open. The camera is off behind the panel, the door, a hidden app, lost graphics, and the moment it is over.
 - **Skin colours** may come out a little lighter than measured, never by a visible step, over the whole range: check with a sweep when `SKINS` changes.
 
+## A head of its own (built, `dress-face.js`)
+Without `f`, `beard`, `top`, `vol` a child is built as always. With them, in three layers: the bone of the head is stretched (hats and masks go with it),
+a soft push moves the skin (jaw, chin, cheeks), and nose, ears, eyes, mouth, beard and glasses are built anew. All of it stays in the two materials of the doll.
+
+- `look.f` as in `level-up.md` E, and for the nose `noseBig`, `noseHump`, `noseTip` (1 up), `noseBend` (1 = to the right of the picture). `f: {}` = measured
+  and quite average: this doll has a clear nose already. `look.grown` 0 child to 1 grown-up (left out: 0.6, with a beard 1) says how much of a nose that is.
+- `top` 2 is parted on the doll's own left, the right side of the picture; 3 the other way round. Tied hair changes only its line over the forehead.
+- `extra` 16 = large glasses. Without `beardC` a beard is a little darker than the hair; without `browC` grey hair has grey brows.
+- A nose is read from the front by drawn light: shade under the tip and at the sides, a bright ridge (`nosePart`). Under a mask it lies flat (`body.mask`).
+- Skins and lips: full lips are the skin a little rosier, never a colour of their own. No wrinkles. Large ears do not come through hair that covers them.
+- **Checks** `t_faces.mjs people|ends|nose|tops|beards|moves|pics|hats|keep|time`: sheets of invented people in `out/faces-*.png`, to be looked at.
+
 ## Own play (built, `dress-play.js`)
 | Step | What the child does | What happens |
 |---|---|---|

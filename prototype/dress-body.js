@@ -1767,6 +1767,11 @@ function dollShape(headless) {
     P.torus(armPoint(s, WRIST), [s * D.armDir[0], D.armDir[1], 0], 0.031, 0.013, ONE, 1, [s > 0 ? B.foreL : B.foreR, 1]);
     P.torus([s * (D.legX + 0.006), 0.104, -0.004], [0, 1, 0], 0.046, 0.0135, ONE, 1, [s > 0 ? B.shinL : B.shinR, 1]);
   }
+  if (!headless && !torso) {
+    // the first head from the mirror must not make the child wait: its costly pieces are made in two quiet moments before
+    setTimeout(() => dollShape(true), 400);
+    setTimeout(() => headOf({ f: {}, extra: 0 }), 500);
+  }
   return headless ? (torso = P.done()) : (doll = P.done());
 }
 export function makeBody(K0, extra = []) {

@@ -75,14 +75,14 @@ export function pushOf(f) {
       y -= (jaw > 0 ? 0.013 : -0.012) * jaw * corner;
     }
     if (chin) {
-      const c = Math.exp(-((x / 0.06) ** 2)) * smooth((0.852 - y) / 0.045) * neck * smooth((z + 0.02) / 0.09);
+      const c = Math.exp(-((x / 0.06) ** 2)) * smooth((0.862 - y) / 0.065) * neck * smooth((z + 0.02) / 0.09);
       y -= (chin > 0 ? 0.026 : 0.007) * chin * c;
       z += (chin > 0 ? 0.026 : 0.007) * chin * c;
       x *= 1 + 0.12 * chin * c;
     }
     if (cheek) {
-      const c = Math.exp(-(((ax - 0.15) / 0.08) ** 2 + ((y - 0.9) / 0.075) ** 2 + ((z - 0.075) / 0.09) ** 2)) * neck,
-        k = (cheek > 0 ? 0.027 : 0.03) * cheek * c;
+      const c = Math.exp(-(((ax - 0.15) / 0.08) ** 2 + ((y - 0.902) / 0.09) ** 2 + ((z - 0.075) / 0.09) ** 2)) * neck,
+        k = (cheek > 0 ? 0.024 : 0.03) * cheek * c;
       x += s * k * 0.85;
       z += k * 0.5;
       y -= k * 0.15;
@@ -122,8 +122,9 @@ const pushed = (part, push) => {
 };
 
 // ------------------------------------------------------------------ a small memory for finished pieces
-const kept = new Map();
-function keep(key, make, most = 60) {
+const pieces = new Map(),
+  hairs = new Map(); // hair is big: only the last few
+function keep(key, make, kept = pieces, most = 40) {
   let v = kept.get(key);
   if (v !== undefined) kept.delete(key);
   else v = make();
@@ -175,11 +176,13 @@ function noseOf(K) {
     size = lerp(0.95, 1.3, g) * by(val(f, 'noseBig'), 0.36, 0.3),
     // a big nose grows upwards; only a long one comes nearer to the mouth
     y = 0.891 + 0.0155 * size - (l > 0 ? 0.009 : -0.001) * l + (t > 0 ? 0.005 : 0.006) * t;
-  return { f, g, l, t, size, rx: 0.0185 * size * by(val(f, 'noseWide'), 0.6, 0.34), y, z: 0.187 + 0.018 * (size - 1) + (l > 0 ? 0.01 : 0.005) * l };
+  return { f, g, l, t, size, rx: Math.min(0.0185 * size * by(val(f, 'noseWide'), 0.8, 0.36), 0.037 + 0.012 * val(f, 'eyeGap')), y, z: 0.187 + 0.03 * (size - 1) + (l > 0 ? 0.014 : 0.005) * l };
 }
+/** How far the bridge stands out. */
+const ridge = ({ g, size, l }) => Math.max(0, lerp(0.001, 0.0075, g) + 0.012 * (size - 1) + 0.004 * l);
 /** Mouth and moustache make room for a big nose. */
 const mouthDown = (K) => (own(K) ? 0.012 * Math.max(0, noseOf(K).size - 1) + 0.004 * Math.max(0, val(K.f, 'noseLong')) : 0);
-function nosePart(K) {
+function noseSolid(K) {
   const { f, g, l, t, size, rx, y, z } = noseOf(K),
     w = val(f, 'noseWide'),
     hump = val(f, 'noseHump'),
@@ -191,11 +194,11 @@ function nosePart(K) {
     top = 0.972,
     thin = lerp(0.0072, 0.0095, g) * by(w, 0.3, 0.2) * (0.6 + 0.4 * size),
     // how far the bridge stands out of the face: root, middle, just above the tip
-    up = Math.max(0, lerp(0.001, 0.0075, g) + 0.012 * (size - 1) + 0.004 * l),
+    up = ridge({ g, size, l }),
     mid = lerp(top, y, 0.46),
     on = (h) => front(bare, 0, h),
-    M = [0.0115 * bend, mid + 0.003 * hump, on(mid) - thin + up * 1.25 + (hump > 0 ? 0.0095 : 0.0065) * hump],
-    A = [tx + 0.002 * bend, y + ry * 0.75, z + rz * 0.42 - (hump > 0 ? 0.002 * hump : 0)],
+    M = [0.0115 * bend, mid + 0.003 * hump, on(mid) - thin + up * 1.25 + (hump > 0 ? 0.0105 : 0.0065) * hump],
+    A = [tx + 0.002 * bend, y + ry * 0.75, z + rz * 0.42 + (hump > 0 ? 0.004 * hump : 0)],
     prims = [
       ell(tx, y, z, r * lerp(0.86, 0.95, clamp(w)), ry, rz, 0.02),
       cone([0, top, on(top) - thin + up * 0.35], M, thin * 0.95, thin * (1 + 0.3 * Math.max(0, hump)), 0.02),
@@ -204,7 +207,11 @@ function nosePart(K) {
       ...[1, -1].map((s) => ell(tx + s * (rx - 0.0065 * size), y - 0.0025 - 0.002 * t, z - 0.003, 0.0105 * size, 0.0095 * size, 0.0125 * size, 0.009)),
     ];
   if (t) prims.push(ell(tx, y + 0.005 * t, z + rz * 0.62, r * 0.5, ry * 0.6, rz * 0.5, 0.012));
-  const F = solid([...HEAD.slice(0, 4), ...prims]),
+  return { F: solid([...HEAD.slice(0, 4), ...prims]), tx, ry };
+}
+function nosePart(K) {
+  const { g, size, rx, y } = noseOf(K),
+    { F, tx, ry } = noseSolid(K),
     P = new Parts(),
     nu = 24,
     nv = 30,
@@ -230,7 +237,7 @@ function nosePart(K) {
         high = smooth((bare(x, b, d) - 0.001) / 0.006),
         // drawn light, so that a nose can be read from the front as well: shade under the tip and at its sides, a bright ridge
         tipOnly = smooth((y + ry * 0.5 - b) / 0.012),
-        under = smooth((-n[1] - 0.02) / 0.6) * high * (0.12 + 0.88 * tipOnly),
+        under = smooth((-n[1] - 0.02) / 0.6) * high * (0.03 + 0.97 * tipOnly),
         fall = Math.exp(-(((x - tx) / (rx * 0.95)) ** 2) - ((b - (y - ry - 0.003)) / 0.0065) ** 2) * (1 - high * 0.5),
         side = smooth((Math.abs(n[0]) - 0.22) / 0.5) * high,
         ridge = smooth((n[2] - 0.8) / 0.16) * high * smooth((b - y + 0.006) / 0.012),
@@ -546,24 +553,32 @@ export function hairOver(part, K) {
       }
     }
     return o;
-  }, 60);
+  }, hairs, 4);
 }
 
 // ------------------------------------------------------------------ glasses
 const SHAPE = { 4: [0.064, 0.064, 1], 8: [0.066, 0.056, 0.5], 16: [0.075, 0.068, 0.72] };
+/** How far in front the glasses sit, so that neither the bridge nor the inner edges sink into the nose. */
+function sitsOn(K, x, y, h) {
+  if (!own(K)) return 0.206;
+  const { F } = noseSolid(K);
+  let z = 0.2075;
+  for (const s of [-1, 0, 1]) for (const k of s ? [-0.7, -0.35, 0, 0.35] : [0.3]) z = Math.max(z, front(F, s * (x + Math.abs(k) * 0.012), y + k * h, 0.26, 0.14) + 0.006);
+  return z;
+}
 /** kind: 4 round, 8 square, 16 large */
 export function glassesPart(kind, K) {
   const f = K.f || NONE,
     [sx, sy] = headScale(K);
-  return keep(['frame', kind, val(f, 'eyeGap'), val(f, 'wide'), val(f, 'long'), val(f, 'jaw'), val(f, 'cheek'), noseOf(K).z, val(f, 'noseHump')].join(), () => {
+  return keep(['frame', kind, val(f, 'eyeGap'), val(f, 'wide'), val(f, 'long'), val(f, 'jaw'), val(f, 'cheek'), own(K) ? [grown(K), ...['Wide', 'Long', 'Big', 'Hump', 'Tip', 'Bend'].map((n) => val(f, 'nose' + n))] : ''].join(), () => {
     const P = new Parts(),
       X = eyeX(f),
       Y = 0.932,
-      Z = own(K) ? 0.2075 + 0.3 * Math.max(0, noseOf(K).z - 0.187) + 0.006 * Math.max(0, val(f, 'noseHump')) : 0.206,
       r = 0.0085,
       [w, h, p] = SHAPE[kind],
       rx = Math.min(w / sx ** 0.6, X - 0.011),
       ry = h / sy ** 0.6,
+      Z = sitsOn(K, X - rx, Y, ry),
       out = 1 + 0.085 * Math.max(0, val(f, 'jaw')) + 0.05 * Math.max(0, val(f, 'cheek')), // round full cheeks
       one = (v) => Math.sign(v) * Math.abs(v) ** p,
       look = () => [1, 1, 1],
@@ -628,7 +643,7 @@ export function paintFace(K, e, F, U) {
   const f = K.f || NONE,
     big = clamp(e.size * by(val(f, 'eyeBig'), 0.26, 0.36), 0.5, 1.45),
     open = val(f, 'eyeOpen'),
-    tall = e.y * by(open, 0.16, 0.36),
+    tall = e.y * by(open, 0.16, e.almond ? 0.18 : 0.36), // pointed eyes are narrow and slanting already
     wide = e.x * (open < 0 ? 1 - 0.07 * open : 1),
     top = 0.93 * tall * big,
     home = 1.43 + Math.max(0, top - 1.05) * 0.8,
@@ -636,7 +651,7 @@ export function paintFace(K, e, F, U) {
     up = val(f, 'browUp'),
     arch = val(f, 'browArch');
   F.uForm.value.set(big, wide, tall, e.almond);
-  F.uMore.value.set(e.tilt + 0.4 * val(f, 'eyeTilt'), e.sleep, e.lash, e.star);
+  F.uMore.value.set(e.tilt + (e.almond ? 0.16 : 0.4) * val(f, 'eyeTilt'), e.sleep, e.lash, e.star);
   // a low brow comes close to the eye, but never into it
   F.uBrows.value.set(up < 0 ? Math.max(0.3 * up, Math.min(0, top + 0.12 + 0.09 * thick - home)) : 0.34 * up, arch > 0 ? 0.55 * arch : 0.34 * arch, thick, 0.1 * val(f, 'eyeTilt'));
   F.uLips.value.set(K.skin).lerp(ROSE, 0.34);
@@ -649,3 +664,93 @@ export function paintFace(K, e, F, U) {
   U.uStubble.value = K.beard === 1 ? 1 : K.beard > 3 ? 0.55 : 0;
 }
 export const beardColour = (K) => (K.beardC === undefined ? new THREE.Color(K.hairC).multiplyScalar(0.88).getHex() : K.beardC);
+
+// ------------------------------------------------------------------ the same person as a little picture for a button (48 x 48)
+/** Does the picture need more than the faces of today? */
+export const newInPicture = (K) => own(K) || !!K.top || !!K.vol;
+const css = (n) => '#' + n.toString(16).padStart(6, '0'),
+  darker = (n, k) => '#' + new THREE.Color(n).multiplyScalar(k).getHexString(),
+  r1 = (v) => Math.round(v * 10) / 10;
+/** p = { behind, front (the hair), eye(x) (one eye at 17.5 or 30.5), frame: [colour, form(x)] or undefined, freckles, cheek(x) } */
+export function pictureOf(K, p) {
+  const f = K.f || NONE,
+    [sx, sy] = headScale(K),
+    skin = css(K.skin),
+    line = darker(K.skin, 0.42),
+    W = 15 * sx,
+    H = sy,
+    jaw = val(f, 'jaw'),
+    chin = val(f, 'chin'),
+    cheek = val(f, 'cheek'),
+    ear = 2.7 * by(val(f, 'ears'), 0.6, 0.35),
+    gap = 6.5 + 1.5 * val(f, 'eyeGap'),
+    big = by(val(f, 'eyeBig'), 0.3, 0.32),
+    pointed = K.eye === 'almond', // is narrow and slanting already
+    tall = by(val(f, 'eyeOpen'), 0.12, pointed ? 0.16 : 0.34),
+    tilt = val(f, 'eyeTilt') * (pointed ? 6 : 11),
+    v = K.vol || 0,
+    n = own(K) ? noseOf(K) : null,
+    low = (41 - 28) * H + 28 + 1.6 * chin, // the end of the chin
+    my = 34.5 + (n ? 1.2 * Math.max(0, n.size - 1) * 2 : 0),
+    mw = 3.8 * by(val(f, 'mouthWide'), 0.6, 0.4),
+    hairG = (s) => (s ? `<g transform="translate(24 26) scale(${r1(sx * (1 + 0.14 * v) * 10) / 10} ${r1(sy * (1 + 0.12 * v) * 10) / 10}) translate(-24 -26)">${s}</g>` : ''),
+    eyes = [-1, 1]
+      .map((s) => `<g transform="translate(${r1(24 + s * gap)} 28) rotate(${r1(-s * tilt)}) scale(${big.toFixed(2)} ${(big * tall).toFixed(2)}) translate(${-(24 + s * 6.5)} -28)">${p.eye(24 + s * 6.5)}</g>`)
+      .join(''),
+    brow = (s) => {
+      const y = 22.6 - 1.5 * val(f, 'browUp') - (big - 1) * 3,
+        a = 1.5 + 1.6 * val(f, 'browArch'),
+        x = 24 + s * gap;
+      return `<path d="M${r1(x - s * 2.8)} ${r1(y + 0.5)}q${s * 3} ${r1(-a)} ${s * 6} ${r1(0.3 - tilt * 0.04)}" stroke="${css(K.brow)}" stroke-width="${r1(1.2 * by(val(f, 'browThick'), 1.1, 0.4))}"/>`;
+    };
+  let s = hairG(p.behind);
+  s += `<path d="M13 47c1-6 5-8 11-8s10 2 11 8z" fill="${css(K.suit)}"/>`;
+  s += [-1, 1].map((q) => `<ellipse cx="${r1(24 + q * W)}" cy="28" rx="${r1(ear)}" ry="${r1(ear * 1.15)}" fill="${skin}"/>`).join('');
+  const jx = 8 * sx * (1 + 0.42 * jaw),
+    cy = 28 + (low - 28) * (0.55 + 0.1 * jaw),
+    bulge = 1.4 * cheek;
+  const face = `M${r1(24 - W)} 26C${r1(24 - W)} ${r1(28 - 11 * H)} ${r1(24 - 8 * sx)} ${r1(28 - 15 * H)} 24 ${r1(28 - 15 * H)}S${r1(24 + W)} ${r1(28 - 11 * H)} ${r1(24 + W)} 26C${r1(24 + W + bulge)} ${r1(cy)} ${r1(24 + jx)} ${r1(low)} 24 ${r1(low)}S${r1(24 - W - bulge)} ${r1(cy)} ${r1(24 - W)} 26z`;
+  s += `<path d="${face}" fill="${skin}"/>`;
+  s += p.cheek(24 - 10.5 * sx) + p.cheek(24 + 10.5 * sx);
+  const hairy = css(beardColour(K)),
+    edge = `M${r1(24 - W * 0.97)} 28C${r1(24 - W - bulge)} ${r1(cy + 0.5)} ${r1(24 - jx)} ${r1(low + 0.6)}`,
+    back = `C${r1(24 + jx)} ${r1(low + 0.6)} ${r1(24 + W + bulge)} ${r1(cy + 0.5)} ${r1(24 + W * 0.97)} 28C${r1(24 + W * 0.75)} ${r1(my - 1)} ${r1(24 + mw + 3)} ${r1(my - 1)} ${r1(24 + mw + 1)} ${r1(my + 0.5)}Q24 ${r1(my + 5)} ${r1(24 - mw - 1)} ${r1(my + 0.5)}C${r1(24 - mw - 3)} ${r1(my - 1)} ${r1(24 - W * 0.75)} ${r1(my - 1)} ${r1(24 - W * 0.97)} 28z`;
+  if (K.beard === 1) s += `<path d="${edge} 24 ${r1(low + 0.2)}${back}" fill="${hairy}" opacity=".34"/>`;
+  if (K.beard > 3) s += `<path d="${edge} ${K.beard === 5 ? `24 ${r1(low + 6.5)}` : `24 ${r1(low + 1.4)}`}${back}" fill="${hairy}"/>`;
+  if (K.beard === 3) s += `<path d="M20.500 ${r1(my + 3.4)}q3.500-1.400 7 0q-.6 ${r1(low - my)}-3.500 ${r1(low - my + 1)}q-2.900-1-3.500-${r1(low - my + 1)}z" fill="${hairy}"/>`;
+  s += brow(-1) + brow(1) + eyes;
+  if (n) {
+    // the nose: a soft shape with its lower edge drawn, and the bridge where there is much of it
+    const nw = r1((n.rx / 0.0185) * 1.9),
+      ny = r1(31.6 + (0.906 - n.y) * 60 - 0.6 * Math.max(0, n.size - 1)),
+      hump = val(f, 'noseHump'),
+      bend = val(f, 'noseBend'),
+      up = val(f, 'noseTip');
+    s += `<ellipse cx="${r1(24 + bend * 0.5)}" cy="${ny}" rx="${nw}" ry="${r1(1.5 * n.size)}" fill="${css(K.blush)}" opacity=".32"/>`;
+    s += `<path d="M${r1(24 - nw + bend * 0.5)} ${r1(ny + 0.2 - up * 0.3)}q${r1(nw * 0.3)} ${r1(1.5 * n.size)} ${nw} ${r1(1.2 * n.size)}q${r1(nw * 0.7)} ${r1(0.3 * n.size)} ${nw} ${r1(-1.2 * n.size)}" stroke="${line}" stroke-width="${r1(0.85 + 0.25 * n.g)}" opacity=".62"/>`;
+    if (n.size > 1.12 || hump || bend)
+      s += `<path d="M${r1(22.7)} 25.400Q${r1(22.4 - 1.5 * Math.abs(hump) + bend * 2.6)} ${r1(27.6)} ${r1(22.9 + bend)} ${r1(ny - 1.3)}" stroke="${line}" stroke-width=".9" opacity=".42"/>`;
+  }
+  const full = val(f, 'lips');
+  if (full > 0) s += `<path d="M${r1(24 - mw)} ${r1(my)}q${r1(mw * 0.6)} ${r1(0.4 - full * 1.6)} ${r1(mw)} ${r1(1.1 - full * 0.9)}q${r1(mw * 0.4)} ${r1(-full * 0.9)} ${r1(mw)} ${r1(-1.1 + full * 0.9)}q${r1(-mw)} ${r1(3 + full * 3.4)} ${r1(-2 * mw)} 0z" fill="#${new THREE.Color(K.skin).lerp(ROSE, 0.3).getHexString()}"/>`;
+  s += `<path d="M${r1(24 - mw)} ${r1(my)}q${r1(mw)} 3.400 ${r1(2 * mw)} 0" stroke="#${new THREE.Color(K.skin).multiplyScalar(0.4).lerp(new THREE.Color(0x8a2a28), 0.55).getHexString()}" stroke-width="${r1(1.5 + 0.5 * Math.min(0, full))}"/>`;
+  if (K.beard > 1) {
+    const mr = K.beard === 2 ? 6.4 : 5.2,
+      t = my - 1.7;
+    s += `<path d="M24 ${r1(t - 0.8)}q-3.500-1.600-${mr} 2.400q3 .900 ${mr}-.2q${r1(mr - 3)} 1.100 ${mr} .2q-2.900-4-${mr}-2.400z" fill="${hairy}"/>`;
+  }
+  s += p.freckles;
+  if (p.frame) s += `<g stroke="${p.frame[0]}" stroke-width="1.700">${p.frame[1](r1(24 - gap))}${p.frame[1](r1(24 + gap))}<path d="M${r1(29 - gap)} 27.500q${r1(gap - 5)}-1 ${r1(2 * gap - 10)} 0M${r1(24 - W)} 26.500l${r1(Math.max(0.5, W - gap - 5))} .800M${r1(24 + W)} 26.500l${r1(-Math.max(0.5, W - gap - 5))} .800"/></g>`;
+  // how the hair lies: a fringe is drawn over the forehead, more forehead over the hair
+  const hair = css(K.hairC),
+    t = K.top,
+    side = t === 2 ? 1 : -1;
+  let top = '';
+  if (K.hair !== 'fuzz' || K.len) {
+    if (t === 1) top = `<path d="M11 21C12 12 18 9.500 24 9.500S36 12 37 21q-1.500 1-3 0-2 1.300-4 .2-2 1.200-4 .1-2 1.200-4 0-2 1.100-4 0-2 1-4-.300-1.500 1-3 0z" fill="${hair}"/>`;
+    if (t === 2 || t === 3) top = `<path d="M${24 + side * 5} 8l${side * 0.8} 7" stroke="${skin}" stroke-width="1.300"/>`;
+    if (t === 4) top = `<path d="M14.500 21C15 15.500 19 13 24 13s9 2.500 9.500 8z" fill="${skin}"/><path d="M18 13q1.500-3 4-4.500M23 12.300q1-2.500 3-4M28 13q.500-2 2-3.500" stroke="${darker(K.hairC, 0.6)}" stroke-width="1" opacity=".55"/>`;
+    if (t === 5) top = `<path d="M13.500 21C13 13 16.500 10.500 19 11.500q5-2 10 0c2.500-1 6 1.500 5.500 9.500z" fill="${skin}"/>`;
+  }
+  return s + hairG(p.front + top);
+}
