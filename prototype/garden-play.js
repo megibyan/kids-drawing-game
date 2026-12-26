@@ -297,7 +297,7 @@ const LAMP = new THREE.Color(0xffd58a);
 function makeBall(t, kit) {
   const G = kit.garden,
     form = ballForm(t.art, t.data.want === 'ball'),
-    size = form.geo ? 0.38 : 0.5,
+    size = form.geo ? 0.32 : 0.46,
     me = common(t, kit, size, 0);
   if (form.geo && t.data.want === 'ball') {
     firstPaint(t.art, BASE.ball, paintBall());
@@ -549,7 +549,7 @@ function makeSlide(t, kit) {
     { way, dir } = b9,
     me = common(t, kit, 0.84, -0.38 * dir);
   me.turn.add(shape(me, b9.body, me.mat), shape(me, b9.solid, G.place.solidMat));
-  me.foot = () => [b9.W * 0.5 * me.K() + 0.1, 0.42 * me.K()];
+  me.foot = () => [b9.far * me.K() + 0.1, 0.42 * me.K()];
   me.front = () => me.L(b9.foot - dir * 0.3, 0, 0.12);
   me.hop = 0.1;
   me.begin = (v) => {
@@ -753,8 +753,8 @@ function placeFor(t, kit, me) {
   let best = null;
   for (let z = -2.6; z <= (t.kind === 'ball' ? 1.5 : 0.5); z += 0.3) {
     const e = Math.max(0, reach(kit, z) - hw - 0.1);
-    for (let i = -6; i <= 6; i++) {
-      const x = (i / 6) * e;
+    for (let i = -10; i <= 10; i++) {
+      const x = (i / 10) * e;
       let c = 0.5 * Math.abs(z - like) + 0.12 * Math.abs(x);
       for (const q of list) {
         const ox = hw + q.hw - Math.abs(x - q.x),
@@ -763,7 +763,7 @@ function placeFor(t, kit, me) {
         // on the glass
         const f = kit.cam.position.z,
           g = 11 * Math.abs(x / (f - z) - q.x / (f - q.z)) - (11 * hw) / (f - z) - (11 * q.see) / (f - q.z);
-        if (g < 0) c += Math.min(1.2, -g) * (q.z > z ? 4 : 2.6);
+        if (g < 0) c += Math.min(1.5, -g) * (q.b.play ? 5 : q.z > z ? 2.5 : 0.8); // before a trunk is well, before a house is not
       }
       if (!best || c < best.c) best = { c, x, z };
     }
@@ -778,7 +778,7 @@ function walls(kit, but = null) {
     if (!b) continue;
     if (b.p) {
       const [x, z] = b.foot();
-      o.push({ x, z, hw: clamp(b.half() * 0.45, 0.18, 0.6), hz: 0.28, see: b.half() * 0.8, q, b, plant: 1 });
+      o.push({ x, z, hw: clamp(b.half() * 0.45, 0.18, 0.6), hz: clamp(b.half() * 0.45, 0.28, 0.6), see: b.half() * 0.8, q, b, plant: 1 });
     } else if (b.play && b.solid) {
       const [hw, hz] = b.foot();
       o.push({ x: b.root.position.x, z: b.root.position.z, hw, hz, see: hw, q, b });
@@ -897,6 +897,12 @@ const kindOf = (kind) => ({
       g = kit.garden;
     if (!me || !me.play) return;
     if (!job.id) {
+      const n = things(kit).filter((q) => q !== t && kit.body(q).solid).length;
+      if (kit.port && me.solid && n > 1) {
+        // a narrow garden with much in it: what comes now is a little smaller, so that all of it is seen
+        t.s = +Math.max(0.6, t.s * (n > 2 ? 0.78 : 0.86)).toFixed(3);
+        me.root.scale.setScalar(t.s);
+      }
       if (me.seek) me.seek('any');
       if (!t.data.on) {
         const [x, z] = placeFor(t, kit, me);

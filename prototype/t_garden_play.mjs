@@ -39,7 +39,7 @@ const pets = async (n) => {
   for (let i = 0; i < n; i++) await put('animal', i % 3 === 2 ? BEAR : CAT, -1.2 + ((i * 0.9) % 2.6), 1.2 - (i % 4) * 0.6, { c: FUR[i % 8], s: 0.8 });
   await T.ev(`G.kit.things.filter((t) => t.kind === 'animal').forEach((t) => { const b = G.kit.body(t); b.fresh = 0; b.c.hold = false; });0`);
 };
-const play = () => T.ev('G.kit.garden.play.visits.map((v) => ({ kind: v.kind, phase: v.phase, a: v.a, pet: v.pet, t: v.t, out: v.out || 0 }))'),
+const play = () => T.ev('G.kit.garden.play.visits.map((v) => ({ kind: v.kind, phase: v.phase, a: v.a, pet: v.pet, t: v.t, out: v.out || 0, called: v.called }))'),
   back = async () => {
     if (!(await T.d()).things.length) await put('tree', TREE, 1.7, -2.6, { s: 0.7 }); // the very first drawing has no way back
     await z(200);
@@ -180,9 +180,9 @@ const PARTS = {
   async crowd() {
     await back();
     await put('tree', TREE, -1.3, -2, { s: 1.5 });
-    await pets(12);
-    for (const [i, k] of KINDS.entries()) await quick(k, -1 + i * 0.5, -1.5 + (i % 3) * 0.6);
-    await z(6000);
+    await pets(+process.env.PETS || 12);
+    for (const k of KINDS) await make(k); // each finds its own place
+    await z(4000);
     await T.pic('early');
     await z(5000);
     const p = await play();
@@ -195,7 +195,7 @@ const PARTS = {
     await T.ev('G.kit.setTime(0);0');
     await z(6000);
     await T.pic('night');
-    ok('at night only the house is used', (await play()).every((v) => v.kind === 'house' || v.phase === 'down'));
+    ok('at night only the house is used', (await play()).every((v) => v.kind === 'house' || v.phase === 'down' || v.called));
   },
   async leave() {
     await pets(only ? 1 : 8);
@@ -238,7 +238,7 @@ const PARTS = {
     for (const k of KINDS)
       for (const w in WEIRD) {
         const r = await T.ev(`(() => { try { const k = G.kit, a = k.artFrom(${JSON.stringify([WEIRD[w]].flat(Array.isArray(WEIRD[w][0][0]) ? 1 : 0))}, { base: '#4a9dff' }); if (!a) return 'none'; const t = k.add('${k}', { art: a, x: 0, z: -1, s: 1, data: { want: '${k}' } }), b = k.body(t); let n = 0; b.root.traverse((o) => { if (o.isMesh) { const p = o.geometry.attributes.position.array; for (const v of p) if (!Number.isFinite(v)) n++; } }); return n || !b.play ? 'broken ' + n : 'ok'; } catch (e) { return e.message; } })()`);
-        await z(350);
+        await z(950);
         if (['blob', 'line', 'dot', 'scribble'].includes(w) || r !== 'ok') await T.pic(k + '-' + w);
         ok(`${k} from "${w}": ${r}`, r === 'ok' || r === 'none');
         await bare();

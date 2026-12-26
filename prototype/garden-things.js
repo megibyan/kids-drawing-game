@@ -573,13 +573,15 @@ export function buildSlide(art, place, mat) {
     dir = W / 2 - t1 >= t0 + W / 2 ? 1 : -1,
     from = dir > 0 ? t1 : t0,
     back = dir > 0 ? t0 : t1,
-    end = (dir * W) / 2,
+    edge = (dir * W) / 2,
+    short = Math.abs(edge - from) < 0.55 * H, // a block or a circle: the chute comes out of it at the side
+    end = short ? edge + dir * 0.75 * H : edge,
     n = 26,
     way = [];
   let low = H;
   for (let i = 0; i <= n; i++) {
     const x = lerp(from, end - dir * 0.03, i / n);
-    low = Math.min(low, up(x)); // it never goes up again
+    low = Math.min(low, short ? Math.max(0.14, H * (1 - smooth(i / n) ** 0.85)) : up(x)); // it never goes up again
     way.push([x, low]);
   }
   for (let k = 0; k < 6; k++) for (let i = 1; i < n; i++) way[i][1] = (way[i - 1][1] + 2 * way[i][1] + way[i + 1][1]) / 4;
@@ -592,6 +594,7 @@ export function buildSlide(art, place, mat) {
     into = (x, y) => [lerp(x, from, 0.06), Math.max(0.05, y - 0.12)];
   for (const z of [-1, 1]) painted.push(paint(band(line, 0.13, 0.05, 0.07, (z * D) / 2), Q, into));
   solid.push(wood(place, band(line, 0.035, 0.02, D - 0.05), 0xfff3d6));
+  if (short) for (const z of [-0.24, 0.24]) solid.push(wood(place, pole([way[17][0], 0, z], [way[17][0], way[17][1], z], 0.035), 0xd89a62));
   // a ladder on the steep side
   const foot = -dir * (W / 2 + 0.24),
     head = back - dir * 0.02,
@@ -601,7 +604,7 @@ export function buildSlide(art, place, mat) {
     const k = (i / (m + 1)) * (H / (H + 0.3)) * 1.06;
     solid.push(wood(place, pole([lerp(foot, head, k), k * (H + 0.3), -0.27], [lerp(foot, head, k), k * (H + 0.3), 0.27], 0.03), 0xffc93d));
   }
-  return { Q, way, dir, foot, head, H, W, body: all(painted), solid: mergeGeometries(solid), top: [back, from] };
+  return { Q, way, dir, far: Math.max(W / 2, Math.abs(end)), foot, head, H, W, body: all(painted), solid: mergeGeometries(solid), top: [back, from] };
 }
 
 // ---------------------------------------------------------------- the boat: the wide lower part is the hull, the rest is the sail
@@ -623,6 +626,7 @@ export function planBoat(art) {
       break;
     }
   }
+  if (deck === H && H > 0.42 * W) deck = 0.5 * H; // a lump or a circle: the lower half floats, the upper half is the sail
   const [a, b] = deck < H ? (() => { const c = cut(P, deck * 0.94); return [c[0][0], c.at(-1)[1]]; })() : [-W / 2, W / 2]; // prettier-ignore
   return { ...Q, deck, a, b };
 }
