@@ -337,7 +337,7 @@ function tools(t, kit, sub) {
 const spot9 = new THREE.Vector3();
 /** How far back something has to stand so that the buttons of a chosen friend do not cover its feet; null while there are none. */
 function clearOf(kit, x) {
-  const b = document.querySelector('[data-act="chosen"]');
+  const b = kit.root.querySelector('[data-act="chosen"]');
   if (!b || !b.parentElement) return null;
   const top = (Math.min(...[...b.parentElement.querySelectorAll('[data-act]')].map((q) => q.getBoundingClientRect().top)) * kit.W) / innerWidth - 16;
   let z = 2.2;

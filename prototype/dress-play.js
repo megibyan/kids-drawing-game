@@ -440,7 +440,7 @@ export function createPlays(kit, help) {
     const L = ids.map(get).filter(Boolean);
     return (L.find((t) => t.kind === 'child') || L[0] || {}).id || null;
   };
-  const el = (q) => document.querySelector('.xt.wk ' + q),
+  const el = (q) => kit.root.querySelector(q),
     pop = (id) => {
       const e = el(`[data-act="${id}"]`);
       if (!e) return;
@@ -1025,7 +1025,7 @@ export function createPlays(kit, help) {
       if (bubble && bubble.style.opacity !== '0') bubble.style.opacity = 0;
       return;
     }
-    const root = document.querySelector('.xt.wk');
+    const root = kit.root;
     if (!root) return;
     if (!bubble || bubble.parentNode !== root) {
       if (bubble) bubble.remove();

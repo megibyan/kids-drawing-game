@@ -887,7 +887,7 @@ const FOV = (port) => (port ? 34 : 30);
 function footOf(kit) {
   const key = kit.stage + kit.W + 'x' + kit.H;
   if (S.footKey !== key || (S.footN = (S.footN || 0) + 1) % 40 === 0) {
-    const e = document.querySelector('.xt.wk .row'),
+    const e = kit.root.querySelector('.row'),
       r = e && e.parentNode.parentNode.getBoundingClientRect();
     S.foot = r && r.height ? clamp((e.getBoundingClientRect().top - r.top) / r.height, 0.6, 1) : 0.8;
     S.footKey = key;

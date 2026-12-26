@@ -97,7 +97,7 @@ function start(kit) {
   setup(kit, false);
 }
 function veilOf(kit) {
-  const root = document.querySelector('.xt.wk'),
+  const root = kit.root,
     e = document.createElement('div');
   e.className = 'way9';
   e.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0';
