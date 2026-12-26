@@ -30,6 +30,10 @@ export function wildTouch(kit, X) {
         const other = [...root.querySelectorAll('[data-act=door]')].some((b) => !box.contains(b));
         const show = other ? 'none' : '';
         if (box.style.display !== show) box.style.display = show;
+        // the help button of the paper has the corner; the door stands beside it
+        const h = root.querySelector('[data-act=help]'),
+          to = h && h.offsetWidth ? 'calc(114px + var(--l,0px))' : '';
+        if (box.style.left !== to) box.style.left = to;
       },
       eye = new MutationObserver(look);
     look();

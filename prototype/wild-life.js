@@ -1,13 +1,13 @@
 // A friend of the wild land: first an egg the child painted, then the creature the child drew, with every part drawn onto it.
 import { THREE, PIC, pic, at, crayon, badge } from './worldkit.js';
 import { readCreature, makeCreature, puffShape } from './creatures.js';
-import { EGG, eggModel, makeEgg } from './wild-egg.js';
+import { EGG, eggModel, makeEgg, shy } from './wild-egg.js';
 import { cutPath } from './relief.js';
 import { clamp, lerp } from './look-kit.js';
 import { BLANK, closeTools, closeRow, comeClose, firstStamp, isClose, makeCoat } from './wild-close.js';
 import { tidyShape } from './lab.js';
 import { perRow } from './wants.js';
-import { FRIENDS, ORDER, STYLES, RAINBOW6, box, seats, whole, pull, pieces, extras, guide, friendPic, shapePic } from './wild-want.js';
+import { FRIENDS, ORDER, STYLES, RAINBOW6, box, seats, whole, pull, pieces, extras, face, guide, friendPic, shapePic } from './wild-want.js';
 // the look button of creature-look.js; the row stays as it was while that file is not there
 let look9 = {};
 try {
@@ -84,7 +84,7 @@ function fillPart(name, art, kit) {
 }
 // on the table everything is already the soft toy it will be
 function softModel(art, kit) {
-  const g = new THREE.Group(),
+  const g = shy(new THREE.Group()),
     m = new THREE.Mesh(
       puffShape(art.points, { deep: 1.15 }),
       kit.hero(new THREE.MeshStandardMaterial({ map: kit.skin(art), roughness: 0.9, side: THREE.DoubleSide })),
@@ -106,7 +106,7 @@ const wantOf = (job, kit) => {
 const NOTE = new WeakMap(); // plan of a drawing, read once
 const planOf = (t) => {
   const a = t.art;
-  if (!NOTE.has(a.points)) NOTE.set(a.points, readCreature(a.points, a.relief || null, a.tex, t.data.want ? { view: 'side' } : {}));
+  if (!NOTE.has(a.points)) NOTE.set(a.points, readCreature(a.points, a.relief || null, a.tex, t.data.want ? { view: 'side', dir: face(a.lines, t.data.want) ? 1 : 0 } : {}));
   return NOTE.get(a.points);
 };
 /** The dotted lines of a job, in paper units; null for the free pencil. */
@@ -126,7 +126,7 @@ const helped = {
     // finished friends stay as they are when a grown-up changes the help
     const own = !kit.job && job.id && kit.find(job.id);
     if (own && own.parts[job.part]) return own.parts[job.part].points;
-    return dots(job, kit) ? tidyShape(pull(p, t, f), Math.min(t, 0.08)) : tidyShape(p, Math.min(t, 0.5));
+    return (dots(job, kit) && pull(p, f)) || tidyShape(p, Math.min(t, 0.5));
   },
   focus: (job, kit) => (dots(job, kit) ? [0, 0, 1] : null),
 };
@@ -178,6 +178,11 @@ function extrasOf(art, want, kit) {
   const o = {},
     F = art.frame,
     ex = extras(art.lines, want);
+  if (!face(art.lines, want)) {
+    // an own idea: horn and wings sit where they belong on this very body
+    const at = seats(readCreature(art.points, art.relief || null, art.tex, { view: 'side' }));
+    for (const k in ex) ex[k] = STYLES[k][FRIENDS[want].style[k]].at(at).map((l) => l.map(([x, y]) => [F.x + x * F.s, F.y + y * F.s]));
+  }
   for (const k in ex) {
     const L = ex[k].map((l) => l.map(([x, y]) => [+(((x - F.x) / F.s) * SMALL).toFixed(3), +(((y - F.y) / F.s) * SMALL).toFixed(3)])),
       c = FRIENDS[want].tint[k],
@@ -246,9 +251,13 @@ function partModel(name, art, kit) {
     L = dots(j, kit),
     t = j && kit.find(j.id),
     st = L && STYLES[name][j.data.want];
-  if (st && st.c === 'rainbow' && !j.data.done) {
+  if (st && j.fresh && !j.data.done) {
+    // a new shape: nothing of the old paint
     j.data.done = 1;
-    stripes(art);
+    const g = art.tex.getContext('2d');
+    g.fillStyle = colourOf(st.c);
+    g.fillRect(0, 0, 512, 512);
+    if (st.c === 'rainbow') stripes(art);
   }
   const P = shapesOf(name, art, kit, L && j.fresh ? pieces(art.lines, L) : t && (known(t, name, art) || {}).L);
   if (P.length < 2) return softModel(art, kit);
@@ -731,7 +740,9 @@ function makeFriend(t, kit, X) {
   }
   if (t.art) {
     const a = t.art;
-    const plan = readCreature(a.points, a.relief || null, a.tex, D.want ? { view: 'side' } : {});
+    const at = D.want && a.lines && face(a.lines, D.want),
+      plan = readCreature(a.points, a.relief || null, a.tex, D.want ? { view: 'side', dir: at ? 1 : 0 } : {}),
+      unit = ([x, y]) => [(x - a.frame.x) / a.frame.s, (y - a.frame.y) / a.frame.s];
     worn = coat(t, plan);
     c = makeCreature(plan, {
       kind: D.uni && !D.dino ? 'unicorn' : 'dino',
@@ -743,6 +754,8 @@ function makeFriend(t, kit, X) {
       look: D.look,
       say,
     });
+    // the face sits where the picture has it, unless the child drew one
+    if (at && !plan.own) c.setFace({ eye: unit(at.eye), mouth: unit(at.mouth) });
     first = c.face();
     if (D.looks) c.setFace(D.looks);
     dress();
@@ -761,6 +774,7 @@ function makeFriend(t, kit, X) {
     else c.setTexture(n);
     worn = n;
   }
+  let thin = false;
   /** It comes to the front, grows to fill the glass and stands still, side on. */
   function approach(dt) {
     if (c.grow < 1) c.grow = Math.min(1, c.grow + dt * 2.6);
@@ -775,6 +789,14 @@ function makeFriend(t, kit, X) {
     }
     near = Math.max(0, Math.min(1, near + ((on ? 1 : -1) * dt) / (kit.calm ? 0.01 : gone9 ? 0.8 : 0.38)));
     if (!near) gone9 = 0;
+    // on its way home it lets the finger through: what waits behind it can be tapped at once
+    if (!!gone9 !== thin) {
+      thin = !!gone9;
+      c.object.traverse((o) => {
+        const u = o.userData;
+        if (thin ? o.isMesh && !u.noPick : u.thin9) u.noPick = u.thin9 = thin;
+      });
+    }
     if (!from) return 0;
     const k = near * near * (3 - 2 * near),
       z = X.stage9().z;
@@ -972,6 +994,7 @@ function makeFriend(t, kit, X) {
       const h = c.hit(kit.ray(p), 0.08),
         list = D.uni ? (D.dino ? ['sparkle', 'roar', 'spin'] : ['sparkle', 'jump', 'spin']) : ['roar', 'jump', 'spin'],
         act = h && h.what === 'eye' ? 'giggle' : h && h.what === 'mouth' ? 'roar' : list[turns++ % 3];
+      if (show) show = 0.01; // whoever taps it has seen it
       c.wish(act);
       if (act === 'jump' || act === 'spin') X.fx.say(c, act === 'jump' ? 3 : 1);
       kit.ding(5);

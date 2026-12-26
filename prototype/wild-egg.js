@@ -139,9 +139,15 @@ const raysMesh = (map) => {
 export const raysSample = () => raysMesh(raysTexture());
 
 const shell = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.42, side: THREE.DoubleSide });
+/** The kit takes the blurred picture of the land the moment a model is put on the table: it must not be in it. */
+export const shy = (g) => {
+  g.visible = false;
+  queueMicrotask(() => (g.visible = true));
+  return g;
+};
 /** For the painting table. */
 export function eggModel(art, kit) {
-  const g = new THREE.Group(),
+  const g = shy(new THREE.Group()),
     m = new THREE.Mesh(eggGeometry(), kit.hero(shell(kit.skin(art))));
   g.add(m);
   g.userData.body = m;

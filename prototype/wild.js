@@ -8,7 +8,8 @@ import { wildTouch } from './wild-touch.js';
 import { closeHands } from './wild-close.js';
 import { homes } from './wild-herd.js';
 import { freeEggs, eggModel, raysSample } from './wild-egg.js';
-import { treat, flower, cloud, hill, rainbow, newRainbow, bandsOf } from './wild-gifts.js';
+import { GIFTS9 } from './wild-want.js';
+import { useGifts, treat, flower, cloud, hill, rainbow, newRainbow, bandsOf } from './wild-gifts.js';
 // the journey of wild-journey.js; the land is whole without it
 let journey = {};
 try {
@@ -114,7 +115,16 @@ function layEgg(kit) {
 }
 function gift(kit, k) {
   if (k !== 'rainbow') {
-    kit.begin({ kind: k });
+    // it lies there dotted, every time another one; whoever likes draws something else over it
+    const l = Object.keys(GIFTS9[k]),
+      n = kit.things.concat(kit.bin.map((e) => e.thing).filter(Boolean)).filter((t) => t.kind === k).length,
+      want = l[n % l.length],
+      L = GIFTS9[k][want].line;
+    kit.begin({ kind: k, data: { want } });
+    kit.ghost('gift-' + k, () => {
+      const q = kit.paper();
+      return [...L, L[0]].map(([x, y]) => [q.x + x * q.r, q.y - y * q.r]);
+    });
     return;
   }
   if (kit.full) {
@@ -275,6 +285,7 @@ export const wildWorld = makeWorld({
     }
     if (kit.stage === 'close') w.avoid.push({ x: 0, z: X.stage9().z, r: 1.2 });
     homes(kit, X);
+    useGifts(dt, kit, X);
     w.ground = kit.ground;
     w.viewer = kit.cam.position;
     for (const t of kit.things) {

@@ -3,6 +3,8 @@ import { THREE, clamp } from './worldkit.js';
 import { disposeToy } from './finish.js';
 import { C, smooth, lerp } from './look-kit.js';
 import { RAINBOW } from './wild-place.js';
+import { tidyShape } from './lab.js';
+import { giftHelp } from './wild-want.js';
 
 const TAU = Math.PI * 2;
 const low = (a) => Math.min(...a.points.map((p) => p[1]));
@@ -17,8 +19,29 @@ const paintAt = (art, x, y) => {
   return '#' + [d[0], d[1], d[2]].map((v) => v.toString(16).padStart(2, '0')).join('');
 };
 
+function aside(t, kit) {
+  const o = kit.things.filter((q) => q !== t && q.kind !== 'cloud' === (t.kind !== 'cloud') && (q.kind !== 'friend' || !q.data.out)).map((q) => kit.where(q)),
+    B = kit.bounds(),
+    room = (x, z) => Math.min(1.5, ...o.map((q) => Math.hypot(q[0] - x, (q[1] - z) * 0.8)));
+  if (room(t.x, t.z) > 1) return;
+  let best = [-9];
+  for (let i = 0; i <= 8; i++)
+    for (let j = 0; j <= 6; j++) {
+      const z = lerp(Math.max(B.z0, -3.4), Math.min(B.z1, 1.2), j / 6),
+        f = (B.flare || 0) * (B.z1 - z),
+        x = lerp(B.x0 - f, B.x1 + f, i / 8),
+        v = room(x, z) - 0.05 * Math.hypot(x - t.x, z - t.z);
+      if (v > best[0]) best = [v, x, z];
+    }
+  const b = kit.body(t);
+  t.x = +best[1].toFixed(3);
+  t.z = +best[2].toFixed(3);
+  if (b) b.root.position.set(t.x, kit.ground(t.x, t.z), t.z);
+}
 // Whatever was drawn large still has room to grow. Then it is shown what it does.
 const greet = (t, job, kit) => {
+  // the dots always lie in the middle: what was drawn along them makes room for what stands there already
+  if (!job.id && job.data && job.data.want) aside(t, kit);
   const most = { flower: 1.5, cloud: 1.4, hill: 1.25 }[t.kind];
   if (!job.id && most && t.s > most) kit.resize(t, most);
   const b = kit.body(t);
@@ -26,32 +49,13 @@ const greet = (t, job, kit) => {
 };
 
 // ---- something tasty: friends come and nibble, and it is whole again afterwards
+// Object.assign would read a getter once and for ever: the PART keeps its own `base`
+const helpedBy = (kind, X, base, more) => Object.defineProperties(giftHelp(kind, X, base, tidyShape), Object.getOwnPropertyDescriptors(more));
 export const treat = (X) => ({
   min: 0.5,
   max: 2,
   parts: {
-    body: {
-      base: '#fff3dc',
-      finish: 'candy',
-      paper: '#fffaf0',
-      demo: [
-        [-0.55, 0.12],
-        [-0.8, 0.35],
-        [-0.65, 0.5],
-        [-0.45, 0.2],
-        [0.45, 0.2],
-        [0.65, 0.5],
-        [0.8, 0.35],
-        [0.6, 0],
-        [0.8, -0.35],
-        [0.65, -0.5],
-        [0.45, -0.2],
-        [-0.45, -0.2],
-        [-0.65, -0.5],
-        [-0.8, -0.35],
-        [-0.55, 0.12],
-      ],
-    },
+    body: helpedBy('treat', X, '#fff3dc', { finish: 'candy', paper: '#fffaf0' }),
   },
   make(t, kit) {
     const S = 0.46,
@@ -93,6 +97,10 @@ export const treat = (X) => ({
         }
       },
       invite: () => (call = 0.35),
+      food() {
+        const p = b.root.position;
+        return Object.assign(food, { x: p.x, z: p.z, y: p.y + 0.3 * t.s });
+      },
       held: (on) => (call = on ? 0 : 0.3),
       tap() {
         hop.v = 2.2;
@@ -113,7 +121,7 @@ export const flower = (X) => ({
   min: 0.45,
   max: 2.2,
   size: 0.42,
-  parts: { body: { on: 'scene', base: '#ff8fc4', finish: 'wool' } },
+  parts: { body: helpedBy('flower', X, '#ff8fc4', { on: 'scene', finish: 'wool' }) },
   make(t, kit) {
     const root = new THREE.Group(),
       S = 0.36,
@@ -151,6 +159,11 @@ export const flower = (X) => ({
         top.position.x = -top.rotation.z * 0.25;
         for (const c of X.friends()) if (Math.hypot(c.x - p.x, c.z - p.z) < 0.5 && c.speed > 0.1) sway.v += dt * 5;
       },
+      sniffed() {
+        sway.v = 2.4;
+        kit.burst(root.position.x, root.position.y + 1.1 * t.s, root.position.z + 0.2, 8, 0.8, col);
+        kit.ding(8, 0, 0.05);
+      },
       tap() {
         sway.v = 4;
         kit.burst(root.position.x, root.position.y + 1.2 * t.s, root.position.z + 0.2, 20, 1.2, col);
@@ -173,7 +186,7 @@ export const cloud = (X) => ({
   min: 0.5,
   max: 2,
   size: 0.6,
-  parts: { body: { on: 'scene', base: '#ffffff', finish: 'wool' } },
+  parts: { body: helpedBy('cloud', X, '#ffffff', { on: 'scene', finish: 'wool' }) },
   make(t, kit) {
     const root = new THREE.Group(),
       S = 0.62,
@@ -203,6 +216,11 @@ export const cloud = (X) => ({
           y = p.y + high() * t.s - 0.45 * t.s;
         kit.burst(a, y, p.z + 0.1, 3, 0.5, RAINBOW[(Math.random() * 7) | 0]);
         if (Math.random() < 0.3) kit.ding((Math.random() * 9) | 0, 0, 0.03);
+      },
+      rain() {
+        rain = 2.6;
+        sq.v = 3;
+        kit.play('snow');
       },
       tap() {
         rain = 2.6;
@@ -253,20 +271,7 @@ export const hill = (X) => ({
   max: 1.8,
   size: 1,
   parts: {
-    body: {
-      on: 'scene',
-      base: '#8fd66a',
-      finish: false,
-      demo: [
-        [-0.8, -0.4],
-        [-0.5, -0.05],
-        [-0.15, 0.25],
-        [0.2, 0.25],
-        [0.5, -0.05],
-        [0.8, -0.4],
-        [-0.8, -0.4],
-      ],
-    },
+    body: helpedBy('hill', X, '#8fd66a', { on: 'scene', finish: false }),
   },
   make(t, kit) {
     const F = profile(t.art),
@@ -414,4 +419,78 @@ export const rainbow = (X) => ({
   },
   made: greet,
 });
+
+// ---- by themselves: now and then somebody goes to a gift and uses it. Two friends at most at the same time, and never one the child is busy with
+const HOW = {
+  hill(c, t, b, kit) {
+    const p = b.root.position;
+    c.wish('go', {
+      x: p.x,
+      z: p.z,
+      done: () => {
+        c.wish('jump', { h: 0.45 });
+        c.wish('spin');
+        kit.ding(9, 0.1, 0.05);
+      },
+    });
+  },
+  flower(c, t, b, kit, X) {
+    const p = b.root.position,
+      s = c.x < p.x ? -1 : 1;
+    c.wish('go', {
+      x: p.x + s * 0.5,
+      z: p.z + 0.12,
+      done: () => {
+        c.wish('look', { x: p.x, y: 0.9 * t.s, z: p.z });
+        if (b.sniffed) b.sniffed();
+        X.fx.say(c, 1);
+        c.wish('stretch');
+      },
+    });
+  },
+  cloud(c, t, b, kit) {
+    const p = b.root.position;
+    c.wish('go', {
+      x: p.x,
+      z: p.z + 0.15,
+      done: () => {
+        if (b.rain) b.rain();
+        c.wish('dance');
+        c.wish('dance');
+      },
+    });
+  },
+  treat: (c, t, b) => b.food && c.wish('eat', b.food()),
+  rainbow(c, t, b, kit, X) {
+    const p = b.root.position,
+      s = c.x < p.x ? 1 : -1;
+    // through the gate, and out of it in seven colours
+    c.wish('go', {
+      x: p.x,
+      z: p.z + 0.1,
+      done: () => {
+        X.fx.say(c, 2);
+        kit.burst(p.x, p.y + 0.8, p.z + 0.2, 24, 1.6);
+        c.wish('run', { x: p.x + s * 1.3, z: p.z + 1.1 });
+      },
+    });
+  },
+};
+export function useGifts(dt, kit, X) {
+  if (kit.stage !== 'play' || X.star) return;
+  X.useIn = (X.useIn ?? 4) - dt;
+  if (X.useIn > 0) return;
+  X.useIn = 5 + Math.random() * 5;
+  if (X.w.night > 0.5) return;
+  const gifts = kit.things.filter((t) => HOW[t.kind] && kit.body(t)),
+    F = X.friends().filter((c) => c.mode === 'awake' && !c.held && !c.hold && !c.act && !(c.go && !c.go.soft));
+  if (!gifts.length || !F.length) return;
+  // the newest gift is visited most
+  const t = gifts[Math.max(0, gifts.length - 1 - Math.floor(Math.random() ** 2 * gifts.length))],
+    p = kit.body(t).root.position,
+    c = F.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) + (a.used9 || 0) * 0.8 - Math.hypot(b.x - p.x, b.z - p.z) - (b.used9 || 0) * 0.8)[0];
+  c.used9 = (c.used9 || 0) + 1; // so that everybody has a turn
+  X.used = (X.used || 0) + 1;
+  HOW[t.kind](c, t, kit.body(t), kit, X);
+}
 export { C };

@@ -1,7 +1,7 @@
 // "Who is in the egg?" and "what grows on it?": the shapes that lie dotted on the paper of the wild land, and the help that turns a few shaky, open lines
 // into the picked being. wants.js knows one outline at a time; here one picture is a body and what belongs to it (a unicorn: body, horn, mane, tail).
 // Paper units as in worldkit.js: -1..1, y up; everybody looks to the right. No three.js here: tests load it in node.
-import { mend, magnet, clamp, gap } from './wants.js';
+import { mend, clamp, gap } from './wants.js';
 import { getHelp } from './help.js';
 
 const lerp = (a, b, t) => a + (b - a) * t,
@@ -53,12 +53,14 @@ export const FRIENDS = {
   longneck: {
     c: '#7ed08a',
     eye: [0.6, 0.76],
+    mouth: [0.74, 0.7],
     body: round([[-0.97, -0.02, 1], [-0.6, 0.06], [-0.3, 0.22], [0, 0.18], [0.2, 0.3], [0.32, 0.6], [0.42, 0.85], [0.6, 0.93], [0.83, 0.8], [0.84, 0.66], [0.62, 0.62], [0.53, 0.4], [0.48, 0.1], [0.45, -0.2], [0.44, -0.74], [0.2, -0.74], [0.16, -0.36], [-0.2, -0.36], [-0.24, -0.74], [-0.48, -0.74], [-0.5, -0.3], [-0.7, -0.14]]),
     more: [],
   },
   threehorn: {
     c: '#f2a65a',
     eye: [0.56, 0.14],
+    mouth: [0.74, -0.03],
     body: round([[-0.95, -0.2, 1], [-0.7, 0.06], [-0.34, 0.3], [0.02, 0.26], [0.1, 0.52], [0.24, 0.74], [0.4, 0.66], [0.5, 0.4], [0.68, 0.28], [0.92, 0.02], [0.84, -0.12], [0.62, -0.14], [0.46, -0.2], [0.44, -0.74], [0.18, -0.74], [0.14, -0.4], [-0.26, -0.4], [-0.3, -0.74], [-0.56, -0.74], [-0.57, -0.34], [-0.74, -0.2]]),
     more: [
       ['horn', round([[0.33, 0.52], [0.56, 1.02, 1], [0.52, 0.38]])],
@@ -66,47 +68,59 @@ export const FRIENDS = {
       ['horn', round([[0.73, 0.2], [0.99, 0.46, 1], [0.9, 0.04]])],
     ],
     tint: { horn: '#fff3d0' },
+    style: { horn: 'three' },
   },
   bigjaw: {
     c: '#9bcf52',
     eye: [0.46, 0.76],
-    body: round([[-0.97, 0.04, 1], [-0.58, 0.06], [-0.22, 0.2], [0.04, 0.36], [0.16, 0.66], [0.32, 0.9], [0.58, 0.93], [0.88, 0.8], [0.92, 0.64], [0.78, 0.6], [0.56, 0.54, 1], [0.8, 0.44], [0.76, 0.3], [0.5, 0.28], [0.42, 0.14], [0.6, 0.08], [0.58, -0.04], [0.36, -0.04], [0.28, -0.32], [0.38, -0.76], [0.06, -0.78], [0.04, -0.42], [-0.08, -0.42], [-0.08, -0.78], [-0.38, -0.78], [-0.32, -0.32], [-0.5, -0.16], [-0.74, -0.08]]),
+    mouth: [0.66, 0.68],
+    body: round([[-0.97, 0.04, 1], [-0.58, 0.06], [-0.22, 0.2], [0.04, 0.36], [0.16, 0.66], [0.32, 0.9], [0.58, 0.93], [0.88, 0.8], [0.92, 0.64], [0.78, 0.6], [0.56, 0.54, 1], [0.8, 0.44], [0.76, 0.3], [0.5, 0.28], [0.42, 0.14], [0.6, 0.08], [0.58, -0.04], [0.38, -0.04], [0.34, -0.32], [0.42, -0.78], [0.14, -0.78], [0.08, -0.44], [-0.1, -0.44], [-0.12, -0.78], [-0.42, -0.78], [-0.36, -0.32], [-0.5, -0.16], [-0.74, -0.08]]),
     more: [],
   },
   plateback: {
     c: '#6fb7e8',
     eye: [0.7, -0.08],
+    mouth: [0.84, -0.17],
     body: round([[-0.97, -0.02, 1], [-0.66, 0.02], [-0.38, 0.24], [-0.06, 0.32], [0.24, 0.2], [0.48, 0.02], [0.72, 0.04], [0.93, -0.12], [0.86, -0.26], [0.64, -0.27], [0.46, -0.32], [0.43, -0.74], [0.19, -0.74], [0.15, -0.4], [-0.26, -0.38], [-0.3, -0.74], [-0.54, -0.74], [-0.55, -0.28], [-0.76, -0.14]]),
     more: [['spikes', plates([[-0.7, 0], [-0.48, 0.17], [-0.2, 0.3], [0.08, 0.27], [0.32, 0.13], [0.5, 0.02]], [0.27, 0.42, 0.5, 0.42, 0.25])]],
     tint: { spikes: '#ff9a3d' },
+    style: { spikes: 'plates' },
   },
   flyer: {
     c: '#ff9d7a',
     eye: [0.42, 0.42],
-    body: round([[-0.02, 0.74, 1], [0.26, 0.62], [0.48, 0.56], [0.97, 0.28, 1], [0.64, 0.24], [0.44, 0.18], [0.36, -0.04], [0.28, -0.28], [0.17, -0.44], [0.17, -0.74], [0.01, -0.74], [0, -0.5], [-0.13, -0.5], [-0.15, -0.74], [-0.31, -0.74], [-0.31, -0.44], [-0.68, -0.52, 1], [-0.42, -0.18], [-0.14, 0], [0.1, 0.16], [0.2, 0.36]]),
+    mouth: [0.62, 0.36],
+    body: round([[-0.02, 0.74, 1], [0.26, 0.62], [0.48, 0.56], [0.97, 0.28, 1], [0.64, 0.24], [0.44, 0.18], [0.36, -0.04], [0.3, -0.28], [0.22, -0.44], [0.22, -0.76], [0.05, -0.76], [0.02, -0.5], [-0.13, -0.5], [-0.17, -0.76], [-0.34, -0.76], [-0.32, -0.44], [-0.68, -0.52, 1], [-0.42, -0.18], [-0.14, 0], [0.1, 0.16], [0.2, 0.36]]),
     more: [['wings', round([[0.14, 0.02], [0, 0.4], [-0.3, 0.8], [-0.97, 0.9, 1], [-0.76, 0.6], [-0.74, 0.36, 1], [-0.54, 0.3], [-0.46, 0.04, 1], [-0.2, -0.1]])]],
     tint: { wings: '#ffd257' },
+    style: { wings: 'bat' },
   },
   unicorn: {
     c: '#ffd9ec',
     eye: [0.52, 0.56],
+    mouth: [0.7, 0.38],
     body: HORSE,
     more: [['horn', round([[0.46, 0.76], [0.74, 1.04, 1], [0.6, 0.63]])], ['mane', MANE], ['tail', TAIL]],
     tint: { horn: '#ffc93d', mane: 'rainbow', tail: 'rainbow' },
+    style: { horn: 'long', mane: 'waves', tail: 'horse' },
   },
   pegasus: {
     c: '#cfe6ff',
     eye: [0.52, 0.56],
+    mouth: [0.7, 0.38],
     body: HORSE,
     more: [['wings', round([[0.16, 0.02], [0.1, 0.42], [-0.1, 0.74], [-0.5, 1.02, 1], [-0.52, 0.78], [-0.72, 0.72, 1], [-0.6, 0.5], [-0.7, 0.4, 1], [-0.42, 0.18], [-0.16, -0.02]])], ['mane', MANE], ['tail', TAIL]],
     tint: { wings: '#ffffff', mane: '#a97bff', tail: '#a97bff' },
+    style: { wings: 'feathers', mane: 'waves', tail: 'horse' },
   },
   dragon: {
     c: '#b48cf2',
     eye: [0.5, 0.5],
-    body: round([[-0.62, 0.02], [-0.72, 0.1], [-0.66, 0.3, 1], [-0.99, 0.26, 1], [-0.9, -0.08, 1], [-0.8, 0], [-0.68, -0.2], [-0.5, -0.36], [-0.48, -0.74], [-0.24, -0.74], [-0.2, -0.42], [0.14, -0.42], [0.18, -0.74], [0.42, -0.74], [0.45, -0.2], [0.48, 0.1], [0.56, 0.24], [0.8, 0.26], [0.88, 0.42], [0.72, 0.56], [0.52, 0.68], [0.36, 0.72], [0.16, 0.98, 1], [0.18, 0.62], [0.12, 0.36], [-0.04, 0.16], [-0.34, 0.06]]).reverse(),
+    mouth: [0.72, 0.38],
+    body: round([[-0.6, -0.06], [-0.74, -0.06], [-0.76, 0.12, 1], [-1.06, -0.14, 1], [-0.76, -0.36, 1], [-0.74, -0.2], [-0.62, -0.26], [-0.5, -0.36], [-0.48, -0.74], [-0.24, -0.74], [-0.2, -0.42], [0.14, -0.42], [0.18, -0.74], [0.42, -0.74], [0.45, -0.2], [0.48, 0.1], [0.56, 0.24], [0.8, 0.26], [0.88, 0.42], [0.72, 0.56], [0.52, 0.68], [0.36, 0.72], [0.16, 0.98, 1], [0.18, 0.62], [0.12, 0.36], [-0.04, 0.16], [-0.34, 0.06]]).reverse(),
     more: [['wings', round([[0.08, 0], [0, 0.42], [-0.34, 0.92, 1], [-0.46, 0.62], [-0.8, 0.62, 1], [-0.62, 0.36], [-0.6, 0.18, 1], [-0.3, 0.06]])]],
     tint: { wings: '#ffc24a' },
+    style: { wings: 'bat' },
   },
 };
 export const ORDER = [
@@ -119,6 +133,7 @@ for (const k in FRIENDS) {
     q = 1.84 / Math.max(B.w, B.h), // all of it lies on the paper, with room for a shaky hand
     to = ([x, y]) => [+((x - (B.x0 + B.x1) / 2) * q).toFixed(3), +((y - (B.y0 + B.y1) / 2) * q).toFixed(3)];
   f.eye = to(f.eye);
+  f.mouth = to(f.mouth);
   f.body = f.body.map(to);
   f.more = f.more.map(([p, l]) => [p, l.map(to)]);
   f.lines = [f.body, ...f.more.map((m) => m[1])];
@@ -234,7 +249,7 @@ export const STYLES = {
   spikes: {
     plates: { c: '#ff9a3d', at: along(5, 0.4, plates) },
     teeth: { c: '#ff6b7d', at: along(6, 0.3, teeth) },
-    humps: { c: '#ffd23d', at: along(4, 0.24, humps) },
+    humps: { c: '#ffd23d', at: along(4, 0.32, humps) },
   },
   wings: { feathers: { c: '#ffffff', at: wings(FEATHERS) }, bat: { c: '#ffc24a', at: wings(BAT) }, butterfly: { c: '#ff9fd8', at: wings(FLY) } },
   mane: {
@@ -248,6 +263,50 @@ export const STYLES = {
     arrow: { c: '#ff6b7d', at: behind(round([[0.08, 0.1], [-0.2, 0.04], [-0.42, 0.18], [-0.44, 0.34, 1], [-0.78, 0.4, 1], [-0.66, 0.06, 1], [-0.54, 0.08], [-0.28, -0.12], [0.06, -0.1]])) },
   },
 };
+
+// ---------------------------------------------------------------- gifts for them
+const petals = (n, a, b) => Array.from({ length: 60 }, (_, i) => [Math.sin((i / 60) * 6.2832) * (a + b * Math.abs(Math.cos((i / 60) * 3.14159 * n))), Math.cos((i / 60) * 6.2832) * (a + b * Math.abs(Math.cos((i / 60) * 3.14159 * n)))]);
+/** Every gift lies there dotted; the next time it is another one. */
+export const GIFTS9 = {
+  treat: {
+    apple: { c: '#ff6257', line: round([[-0.06, 0.42], [-0.05, 0.64], [0.08, 0.82], [0.22, 0.76], [0.09, 0.62], [0.08, 0.44], [0.42, 0.5], [0.66, 0.18], [0.54, -0.34], [0.24, -0.64], [0, -0.57], [-0.24, -0.64], [-0.54, -0.34], [-0.66, 0.18], [-0.42, 0.5]]) },
+    carrot: { c: '#ff9a3d', line: round([[0, -0.88, 1], [-0.3, -0.16], [-0.34, 0.2], [-0.15, 0.36], [-0.38, 0.74, 1], [-0.11, 0.6], [0, 0.92, 1], [0.11, 0.6], [0.38, 0.74, 1], [0.15, 0.36], [0.34, 0.2], [0.3, -0.16]]) },
+    ice: { c: '#ffb0d8', line: round([[0, -0.9, 1], [-0.3, 0], [-0.48, 0.1], [-0.42, 0.36], [-0.27, 0.42], [-0.24, 0.72], [0, 0.88], [0.24, 0.72], [0.27, 0.42], [0.42, 0.36], [0.48, 0.1], [0.3, 0]]) },
+    bone: { c: '#fff3dc', line: round([[-0.42, 0.14], [-0.5, 0.42], [-0.76, 0.42], [-0.72, 0.12], [-0.72, -0.12], [-0.76, -0.42], [-0.5, -0.42], [-0.42, -0.14], [0.42, -0.14], [0.5, -0.42], [0.76, -0.42], [0.72, -0.12], [0.72, 0.12], [0.76, 0.42], [0.5, 0.42], [0.42, 0.14]]) },
+  },
+  flower: {
+    daisy: { c: '#ff8fc4', line: r3(petals(6, 0.24, 0.32)) },
+    tulip: { c: '#ff6b5e', line: round([[0, -0.52], [-0.36, -0.34], [-0.44, 0.1], [-0.42, 0.52, 1], [-0.2, 0.26], [0, 0.6, 1], [0.2, 0.26], [0.42, 0.52, 1], [0.44, 0.1], [0.36, -0.34]]) },
+    heart: { c: '#b98cff', line: round([[0, -0.52, 1], [-0.5, 0], [-0.52, 0.32], [-0.26, 0.5], [0, 0.26, 1], [0.26, 0.5], [0.52, 0.32], [0.5, 0]]) },
+  },
+  cloud: {
+    cloud: { c: '#ffffff', line: round([[-0.55, 0.1], [-0.78, 0.2], [-0.76, 0.48], [-0.5, 0.56], [-0.4, 0.82], [-0.06, 0.92], [0.22, 0.74], [0.5, 0.78], [0.66, 0.56], [0.82, 0.4], [0.76, 0.14], [0.5, 0.08], [0, 0.06]]) },
+  },
+  hill: {
+    hill: { c: '#8fd66a', line: round([[-0.86, -0.62, 1], [-0.62, -0.5], [-0.4, -0.12], [-0.14, 0.12], [0.16, 0.12], [0.4, -0.12], [0.62, -0.5], [0.86, -0.62, 1]]) },
+    twin: { c: '#8fd66a', line: round([[-0.88, -0.62, 1], [-0.66, -0.4], [-0.44, 0], [-0.26, 0], [-0.04, -0.28], [0.2, 0.14], [0.42, 0.14], [0.64, -0.36], [0.88, -0.62, 1]]) },
+  },
+};
+/** What a PART of a gift needs. X.kit: the kit. */
+export function giftHelp(kind, X, base, tidyShape) {
+  const of = (job) => GIFTS9[kind][job && job.data && job.data.want];
+  return {
+    get base() {
+      const w = X.kit && X.kit.job && of(X.kit.job);
+      return w ? w.c : base;
+    },
+    mend: (s, job) => whole(s, of(job) && [of(job).line]),
+    neat(p, t, f, job, kit) {
+      const own = !kit.job && job.id && kit.find(job.id); // what is finished stays when a grown-up changes the help
+      if (own) return own.art.points;
+      return (of(job) && pull(p, f)) || tidyShape(p, Math.min(t, 0.5));
+    },
+    focus: (job) => (of(job) ? [0, 0, 1] : null),
+    under(x, P, job, kit) {
+      if (of(job)) guide(x, P, [of(job).line], kit.calm ? 0 : performance.now() / 1000, [of(job).c], kind !== 'treat');
+    },
+  };
+}
 
 // ---------------------------------------------------------------- help
 const segsOf = (l) => l.map((p, i) => [p, l[(i + 1) % l.length]]);
@@ -374,7 +433,7 @@ export function whole(strokes, lines) {
   return [[...ring, ring[0]], ...extra];
 }
 /** For PART.neat: the outline is the line itself, not the wider line of a pen. */
-export const pull = (p, t, f) => (last ? magnet(p, 1, f, { lines: [last] }) : p);
+export const pull = (p, f) => (last ? [...last, last[0]].map(([x, y]) => [(x - f.x) / f.s, (y - f.y) / f.s]) : null);
 /** Every line as one closed outline of its own; an own idea: every stroke that has some size. */
 export function pieces(strokes, lines) {
   const q = read(strokes, lines);
@@ -388,6 +447,12 @@ export function pieces(strokes, lines) {
     if (!s.length || !q.part[i] || q.part[i].k < 0.3) return r3(g);
     return traced(g, s, q.reach).filter((_, j) => j % 2 === 0);
   });
+}
+/** Where eye and mouth of a picked friend sit in this drawing, on the paper; null for an own idea. */
+export function face(strokes, want) {
+  const F = FRIENDS[want],
+    q = F && read(strokes, F.lines);
+  return !q || q.own ? null : { eye: q.map([F.eye])[0], mouth: q.map([F.mouth])[0] };
 }
 /** What belongs to a friend, from the same drawing: { part: [closed line, ...] } on the paper. */
 export function extras(strokes, want) {
@@ -403,7 +468,7 @@ export function extras(strokes, want) {
   return o;
 }
 /** Dots to draw along, and very softly the colours of what it will be. */
-export function guide(x, P, lines, now, tints = []) {
+export function guide(x, P, lines, now, tints = [], air = false) {
   const path = (l) => {
     x.beginPath();
     l.forEach(([a, b]) => x.lineTo(P.x + a * P.r, P.y - b * P.r));
@@ -414,17 +479,20 @@ export function guide(x, P, lines, now, tints = []) {
   for (let i = lines.length - 1; i >= 0; i--) {
     path(lines[i]);
     x.fillStyle = tints[i] === 'rainbow' ? '#b98cff' : tints[i] || '#8fa3dc';
-    x.globalAlpha = 0.3;
+    x.globalAlpha = air ? 0.55 : 0.3;
     x.fill();
   }
   x.globalAlpha = 1;
-  x.strokeStyle = '#5b74cf';
-  x.lineWidth = 8;
   x.setLineDash([0.1, 17]);
   x.lineDashOffset = -now * 9;
-  for (const l of lines) {
-    path(l);
-    x.stroke();
+  // straight in the land the dots need a light rim
+  for (const [c, w] of [...(air ? [['#fff', 14]] : []), ['#5b74cf', 8]]) {
+    x.strokeStyle = c;
+    x.lineWidth = w;
+    for (const l of lines) {
+      path(l);
+      x.stroke();
+    }
   }
   x.setLineDash([]);
   x.restore();

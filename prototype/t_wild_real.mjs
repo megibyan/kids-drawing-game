@@ -104,6 +104,97 @@ if (process.argv[1].endsWith('t_wild_real.mjs')) {
         if (st === Object.keys(STYLES[k]).at(-1)) await T.ev(`(()=>{const t=G.kit.things[0];delete t.parts['${k}'];G.kit.body(t).dress();return 0})()`);
         await z(300);
       }
+  } else if (who === 'gifts') {
+    const { GIFTS9 } = await import('./wild-want.js');
+    for (const [i, k] of ['longneck', 'unicorn'].entries()) {
+      await egg(i);
+      await pick(k);
+      for (const s of HANDS.half(FRIENDS[k])) await T.draw(s, 1);
+      await T.act('ready');
+      await born(k);
+      await z(3600);
+    }
+    for (const k of how9 ? how9.split(',') : ['hill', 'treat', 'flower', 'cloud', 'rainbow'])
+      for (const w of k === 'rainbow' ? [k] : Object.keys(GIFTS9[k])) {
+        await T.act('gifts');
+        if (w === 'hill') await T.pic('tray');
+        await T.act('gift-' + k);
+        await z(300);
+        if (k !== 'rainbow') {
+          const L = GIFTS9[k][w].line;
+          await T.draw(wob(L.slice(0, -Math.floor(L.length * 0.2)), 0.03), 2);
+          await T.pic(w + '-ink');
+          await T.act('ready');
+        }
+        await z(700);
+        await T.pic(w + '-table');
+        await T.act('done');
+        await z(1800);
+        await T.pic(w);
+      }
+    const n = await T.ev('WILD9.X.used||0');
+    for (let i = 0; i < 5; i++) await z(3000), await T.pic('use-' + i);
+    T.ok('the friends use the gifts by themselves', (await T.ev('WILD9.X.used')) > n + 1);
+  } else if (who === 'keep') {
+    // every step survives closing and turning
+    const [W, H] = size.split('x'),
+      look = async (n) => {
+        const f = () => T.ev(`(()=>{const d=G.debug();return JSON.stringify([d.stage,[...document.querySelectorAll('.row [data-act]')].map(b=>b.dataset.act).join(),G.kit.things.map(t=>[t.id,t.data.want||0,!!t.data.out,Object.keys(t.parts).sort().join(),JSON.stringify(t.data.pieces||0).length,t.art?t.art.points.length:0])])})()`);
+        await z(400);
+        const a = await f();
+        await T.reopen();
+        await z(300);
+        const b = await f();
+        T.ok('reopened: ' + n, a === b) || console.log(a, '\n', b);
+        await T.turn(`${H}x${W}`);
+        await z(400);
+        await T.pic(n + '-turned');
+        await T.turn(`${W}x${H}`);
+        await z(300);
+      };
+    await egg(2);
+    await look('who');
+    await pick('threehorn');
+    await look('dots');
+    for (const s of HANDS.shaky(FRIENDS.threehorn)) await T.draw(s, 1);
+    await look('ink');
+    await T.act('ready');
+    await z(500);
+    await look('table');
+    await T.act('done');
+    await z(900);
+    await T.turn(`${H}x${W}`);
+    await z(300);
+    await T.pic('knock-turned');
+    await T.turn(`${W}x${H}`);
+    T.ok('hatches after a turn', await T.until(async () => (await last()).out, 7000));
+    await z(4000);
+    await look('home');
+    await T.ev('G.kit.choose(G.kit.things[0]);0');
+    await z(300);
+    await T.act('parts');
+    await T.act('part-wings');
+    await look('styles');
+    await T.act('style-bat');
+    await z(300);
+    await look('wings');
+    await T.draw(wob((await T.ev('WILD9.dots(G.kit)'))[0], 0.02), 2);
+    await T.act('ready');
+    await z(500);
+    await look('wings-table');
+    await T.act('done');
+    await z(2500);
+    await look('winged');
+    // the shape again, with the help set to each of its three steps
+    for (const n of [0, 1, 2]) {
+      await T.ev('G.kit.choose(G.kit.things[0]);0');
+      await z(300);
+      await T.act('redraw');
+      for (let i = 0; i < n + 1; i++) await T.act('help');
+      await z(300);
+      await T.pic('help-' + n);
+      await T.act('back');
+    }
   } else if (who === 'own') {
     // other ideas stay: a round one, a cat face, a line, with a picked shape under them
     const ring = (x, y, r) => Array.from({ length: 30 }, (_, i) => [x + Math.sin((i / 29) * 6.283) * r, y + Math.cos((i / 29) * 6.283) * r]);

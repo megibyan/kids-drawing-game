@@ -416,7 +416,7 @@ const circle = (r = 0.8) => Array.from({ length: 49 }, (_, i) => [Math.cos((i / 
  * Never fails: a dot becomes a round one, a line a snake.
  * Returns { view: 'side'|'front'|'snake', gait: 'walk'|'biped'|'waddle'|'hop'|'slither'|'swim'|'flutter', dir, legs, limbs, eyes, mouth, ... }.
  */
-export function readCreature(outline, inside = null, texture = null, { view: wanted = null } = {}) {
+export function readCreature(outline, inside = null, texture = null, { view: wanted = null, dir: facing = 0 } = {}) {
   let pts = (outline || []).filter((p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]),
     fit = { k: 1, x: 0, y: 0 };
   let b = pts.length ? box(pts) : { w: 0, h: 0 };
@@ -573,7 +573,7 @@ export function readCreature(outline, inside = null, texture = null, { view: wan
   };
   let gait = null,
     view = null,
-    dir = 0;
+    dir = wanted === 'side' ? facing : 0; // a picked friend looks where its dots look
   const wm = waist(0.38, 0.62);
   if (legs.length < 5 && even > 0.84 && ratio > 0.85 && wm.m < 0.6 * Math.min(wm.l, wm.r) && !(pair && legs.length)) {
     gait = 'flutter';
