@@ -291,19 +291,35 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       color: m.color,
       fog: m.fog,
       alphaTest: m.alphaTest,
+      polygonOffset: m.polygonOffset,
+      polygonOffsetFactor: m.polygonOffsetFactor,
+      polygonOffsetUnits: m.polygonOffsetUnits,
     });
+    if (m.userData.paints) {
+      // it works its colour or its shape out by itself: the stand-in does the same with the same values, but without its light and its gloss
+      q.onBeforeCompile = (sh, r) => {
+        const hide = /#include <(?!common>|map_fragment>|color_fragment>)(\w+)>/g;
+        sh.fragmentShader = sh.fragmentShader.replace(hide, '#keep <$1>');
+        m.onBeforeCompile(sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace(hide, '').replace(/#keep </g, '#include <');
+        // the simple shader's picture half knows a direction of the skin that its other half never sends
+        sh.vertexShader = 'varying vec3 vNormal;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvNormal = normalize( normalMatrix * normal );');
+      };
+      q.customProgramCacheKey = () => 'low-' + m.customProgramCacheKey();
+    }
     lows.set(m, q);
     m.addEventListener('dispose', () => q.dispose());
     return q;
   }
   const fits = (m) => m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial;
   const standsIn = (o) => matsOf(o).length > 0 && matsOf(o).every(fits);
+  const m0 = (q) => (q.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : q.customProgramCacheKey());
   const lowOf = (o) => (Array.isArray(o.material) ? o.material.map(low) : low(o.material));
   function lowGood(o) {
     if (!standsIn(o)) return false;
     let ok = true;
     for (const q of [lowOf(o)].flat()) {
-      const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0].join();
+      const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0, m0(q)].join();
       let e = lowSeen.get(k);
       if (!e) {
         askFor(o, q);
