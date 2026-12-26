@@ -954,7 +954,7 @@ function makeFriend(t, kit, X) {
       const k = approach(dt),
         S = k ? X.stage9() : null,
         b = c.plan.box,
-        big = S ? Math.min(((kit.port ? 0.72 : 0.8) * S.w) / b.w, ((kit.port ? 0.33 : 0.46) * S.h) / b.h) : 0,
+        big = S ? Math.min(((kit.port ? (t.parts.tail ? 0.58 : 0.72) : 0.8) * S.w) / b.w, ((kit.port ? 0.33 : 0.46) * S.h) / b.h) : 0,
         n = X.friends().length,
         fit = kit.port ? (n < 2 ? 1.15 : n < 4 ? 1 : n > 5 ? 0.77 : 0.84) : 1;
       scale9 = scale9 ? scale9 + (fit - scale9) * Math.min(1, dt * 3) : fit;
