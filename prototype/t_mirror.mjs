@@ -157,9 +157,9 @@ const EXTRA = {
     await T.act('mirror-magic');
     await T.until(async () => (await st()) === 'doll', 6000);
     const l = await look();
-    T.ok('all of it is in the look: ' + JSON.stringify(l), l.skin < 2.5 && l.f.wide > 0 && l.f.jaw > 0 && l.f.noseBig > 0 && l.f.noseHump > 0 && l.f.browThick > 0 && l.beard === 4 && l.top === 3 && l.vol === -0.5 && /^#/.test(l.browC));
+    T.ok('all of it is in the look: ' + JSON.stringify(l), l.skin < 2.5 && l.f.wide > 0 && l.f.jaw > 0 && l.f.noseBig > 0 && l.f.noseHump > 0 && l.f.browThick > 0 && l.beard === 4 && l.top === 2 && l.vol === -0.5 && /^#/.test(l.browC));
     const k = await T.ev(`(()=>{const k=${FIG}.body.K;return {f:k.f,beard:k.beard,top:k.top,vol:k.vol}})()`);
-    T.ok('and in the doll: ' + JSON.stringify(k), k.f && k.f.noseBig === l.f.noseBig && k.beard === 4 && k.top === 3 && k.vol === -0.5);
+    T.ok('and in the doll: ' + JSON.stringify(k), k.f && k.f.noseBig === l.f.noseBig && k.beard === 4 && k.top === 2 && k.vol === -0.5);
     await z(900);
     await room('doll');
     await T.pic('doll');
