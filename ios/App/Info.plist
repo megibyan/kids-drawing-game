@@ -14,7 +14,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>To put a photo on a tree toy. It stays on this device, or in your own iCloud if you switch that on.</string>
+	<string>To put a photo on a tree toy, and for the magic mirror that turns a child into a cartoon doll. Pictures from the mirror are never kept. A photo stays on this device, or in your own iCloud if you switch that on.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>A child can record their own voice for their own play. The recording stays on this device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
