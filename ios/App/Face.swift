@@ -517,7 +517,7 @@ extension FaceSource { @MainActor func place(_ view: UIView) {} }
 
 final class Face: NSObject, @unchecked Sendable { // everything below is touched on `queue` only, except `web`, which belongs to the main thread
     private static let rate = 24.0, silence = 6.0, patience = 4.0, keep = 6
-    private let queue = DispatchQueue(label: "face", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "face", qos: .userInitiated, autoreleaseFrequency: .workItem) // pictures of the camera go at once
     private let heavy = DispatchQueue(label: "face-look", qos: .userInitiated)
     private let paint = CIContext(options: [.cacheIntermediates: false])
     private let srgb = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -535,6 +535,7 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(quiet), name: UIApplication.didEnterBackgroundNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(hide), name: UIApplication.willResignActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(hide), name: UIApplication.didEnterBackgroundNotification, object: nil) // it began while the game was not active
         NotificationCenter.default.addObserver(self, selector: #selector(unhide), name: UIApplication.didBecomeActiveNotification, object: nil)
     }
 
@@ -603,6 +604,7 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         let mine = run
         guard open(pick(), mine) else { halt(); c.resume(returning: false); return }
         waiting.append(c)
+        awake(true)
         queue.asyncAfter(deadline: .now() + Self.patience) { [weak self] in if let self, run == mine, next == 0 { halt() } } // no picture came
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now() + 1, repeating: 1)
@@ -629,7 +631,10 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         NSLog("face: %@", s) // only that it runs or not, never what it sees
         #endif
     }
+    /// Making faces needs no touch: the screen stays on as long as the camera runs. Always called on `queue`, so the last word is the right one.
+    private func awake(_ on: Bool) { DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on } }
     private func halt() {
+        awake(false)
         if source != nil { note("camera off") }
         source?.stop(); source = nil
         kept = []
@@ -823,6 +828,7 @@ final class FaceCamera: NSObject, FaceSource, AVCaptureVideoDataOutputSampleBuff
             if c.isVideoRotationAngleSupported(0) { c.videoRotationAngle = 0 }
             if c.isVideoMirroringSupported { c.automaticallyAdjustsVideoMirroring = false; c.isVideoMirrored = false }
         }
+        if session.isMultitaskingCameraAccessSupported { session.isMultitaskingCameraAccessEnabled = true } // two apps side by side on an iPad
         session.commitConfiguration()
         if device.activeFormat.videoSupportedFrameRateRanges.contains(where: { $0.minFrameRate <= 30 && $0.maxFrameRate >= 30 }), (try? device.lockForConfiguration()) != nil {
             device.activeVideoMinFrameDuration = CMTime(value: 1, timescale: 30); device.activeVideoMaxFrameDuration = CMTime(value: 1, timescale: 30)
