@@ -15,3 +15,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A point that is moved needs new bones](a-moved-point-needs-new-bones.md)
 - [Recording a voice beside the game's sound](recording-a-voice.md)
 - [A paused place still sounds](a-paused-place-still-sounds.md): every way out ends microphone, voice and timers
+- [A camera needs an end for every way out](a-camera-has-many-ways-out.md)

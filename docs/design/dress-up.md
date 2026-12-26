@@ -24,6 +24,19 @@ rosy cheeks and glasses; a dice for a surprise; one button back to how it was. E
 Kept in `t.data.look`; `state.looks` remembers the look of every child that is not on the stage. Nothing chosen: the child looks as before.
 Hair gives way to a hat or crown. **Checks** `t_avatar.mjs keep|hair|eyes|hats|time`.
 
+## The magic mirror (built, `dress-mirror.js`, `likeness.js`, `face.js`, `ios/App/Face.swift`)
+
+The child looks into a golden mirror and rubs the glass: where the finger was, the camera picture melts to the doll that is like the child, at the
+same place and with the same face. A tap opens a window, the wand does it all. Then three hair styles to pick from, and "ready": the doll comes out.
+
+- **Live:** the doll turns, blinks, smiles with the child. A wide open mouth sprays stars, a kiss pink sparks. Drawn hats sit on the child too.
+- **A cartoon, not a portrait.** Measured: skin, hair colour, length and curls, eye colour, eye shape, glasses. Everything can be changed in the
+  editor afterwards. What the camera could not see stays as it was. Not measured: face shape, freckles.
+- **Look values between the places of the lists:** `skin: 3.4`, `hairC` and `iris` as `'#rrggbb'`. Older versions pass over them.
+- **Privacy:** needs a grown-up's press and hold (card, or the switch behind the gear). No picture is stored, logged or sent; only the look is saved.
+  No photo button while the mirror is open. The camera is off behind the panel, the door, a hidden app, lost graphics, and the moment it is over.
+- **Skin colours** may come out a little lighter than measured, never by a visible step, over the whole range: check with a sweep when `SKINS` changes.
+
 ## Own play (built, `dress-play.js`)
 | Step | What the child does | What happens |
 |---|---|---|
