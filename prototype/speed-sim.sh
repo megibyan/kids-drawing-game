@@ -23,5 +23,5 @@ if [ -n "$START" ]; then # START=<world|new>: only the start, four times: first 
   for n in 1 2 3 4; do rm -f "$f"; t0=$(perl -MTime::HiRes=time -e 'printf "%d", time*1000'); SIMCTL_CHILD_QUIET=1 SIMCTL_CHILD_START_JS="window.START9=1;$(cat speed-probe.js speed-sim.js)" s launch "$dev" $id >/dev/null
     for i in $(seq 1 120); do sleep 0.5; [ -f "$f" ] && grep -q '"done":true' "$f" && break; done; echo "launch $n (asked at $t0): $(cat "$f")"; s terminate "$dev" $id; sleep 1; done; exit 0; fi
 SIMCTL_CHILD_QUIET=1 SIMCTL_CHILD_START_JS="${PAUSE:+window.PAUSE9=1;}$(cat speed-probe.js speed-sim.js)" s launch "$dev" $id >/dev/null
-[ -z "$MEM" ] || { sleep 8; mem start; }
-for i in $(seq 1 150); do sleep 1; [ -f "$f" ] && grep -q '"done":true' "$f" && break; done; [ -z "$MEM" ] || { mem after; sleep 5; mem later; }; s io "$dev" screenshot "out/sim-${2:-x}.png" >/dev/null 2>&1; cat "$f"; echo
+[ -z "$MEM" ] || { sleep 8; mem start || true; } # a process may be gone before it is asked
+for i in $(seq 1 150); do sleep 1; [ -f "$f" ] && grep -q '"done":true' "$f" && break; done; [ -z "$MEM" ] || { mem after || true; sleep 5; mem later || true; }; s io "$dev" screenshot "out/sim-${2:-x}.png" >/dev/null 2>&1 || true; cat "$f" || echo "no times written"; echo

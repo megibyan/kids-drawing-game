@@ -297,17 +297,21 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     return q;
   }
   const fits = (m) => m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial;
-  const standsIn = (o) => !Array.isArray(o.material) && matsOf(o).length > 0 && matsOf(o).every(fits);
+  const standsIn = (o) => matsOf(o).length > 0 && matsOf(o).every(fits);
+  const lowOf = (o) => (Array.isArray(o.material) ? o.material.map(low) : low(o.material));
   function lowGood(o) {
     if (!standsIn(o)) return false;
-    const q = low(o.material);
-    const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0].join();
-    let e = lowSeen.get(k);
-    if (!e) {
-      askFor(o, q);
-      lowSeen.set(k, (e = { m: q, ok: false }));
+    let ok = true;
+    for (const q of [lowOf(o)].flat()) {
+      const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0].join();
+      let e = lowSeen.get(k);
+      if (!e) {
+        askFor(o, q);
+        lowSeen.set(k, (e = { m: q, ok: false }));
+      }
+      if (!(e.ok || (e.ok = linked(e.m)))) ok = false;
     }
-    return e.ok || (e.ok = linked(e.m));
+    return ok;
   }
   function good(o) {
     const k = kindOf(o),
@@ -443,10 +447,12 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     coming = 0;
     scene.traverseVisible((o) => {
       if (!o.material) return;
-      if (early && !o.userData.sample && standsIn(o) && !matsOf(o).every((m) => fine[kindOf(o)].has(m))) {
-        n++;
-        if (!lowGood(o)) bare++;
-        swapped.push(o);
+      if (early && (o.userData.sample || (standsIn(o) && !matsOf(o).every((m) => fine[kindOf(o)].has(m))))) {
+        if (!o.userData.sample) {
+          n++;
+          if (!lowGood(o)) bare++;
+        }
+        swapped.push(o); // samples of what may come later wait: their dear shaders would stand before the small ones
         return;
       }
       if (o.userData.crowd && !early && joins(o)) {
@@ -466,7 +472,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     for (const o of swapped)
       if ((ready || early) && !o.userData.sample && lowGood(o)) {
         o.userData.had9 = o.material;
-        o.material = low(o.material);
+        o.material = lowOf(o);
       } else {
         hidden.push(o, o.layers.mask);
         o.layers.mask = 0;
