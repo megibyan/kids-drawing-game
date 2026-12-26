@@ -175,11 +175,17 @@ const parts = {
     ok('everybody is on the glass after turning', out === 0);
   },
   async grows() {
+    // the fifth number of a fruit is the hour when it hangs again: it starts anew with each opening
+    const SAME = `JSON.stringify(G.kit.things[0].data,(k,v)=>k==='fruit'&&Array.isArray(v)?v.map((f)=>Array.isArray(f)?f.slice(0,4):f):v)`;
     await make('make-tree', SHAPES.tree);
     await grown();
     const pick = async () => {
-      const f = await frame();
-      await T.tap(f.x, f.y - f.h * 0.1);
+      // a tap on a fruit makes it fall and does not choose the tree: then the next one does
+      for (let k = 0; k < 5 && (await T.d()).stage !== 'chosen'; k++) {
+        const f = await frame();
+        await T.tap(f.x + (k % 2 ? 9 * k : -9 * k), f.y - f.h * 0.1);
+        await z(700);
+      }
       await stage('chosen');
       await z(300);
     };
@@ -210,13 +216,13 @@ const parts = {
     await stage('play');
     await z(900);
     await T.pic('painted');
-    const before = await T.ev('JSON.stringify(G.kit.things[0].data)');
+    const before = await T.ev(SAME);
     await T.reopen();
     await T.until('G.kit.ready', 20000);
     await z(900);
     ok(
       'the same after reopening',
-      before === (await T.ev('JSON.stringify(G.kit.things[0].data)')) && (await T.ev('!G.kit.body(G.kit.things[0]).p.growing')),
+      before === (await T.ev(SAME)) && (await T.ev('!G.kit.body(G.kit.things[0]).p.growing')),
     );
     await T.pic('reopened');
   },

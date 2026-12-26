@@ -2028,7 +2028,7 @@ function run(def, host, env) {
 
   // ---- touch. One finger plays; a second one only changes the size of a chosen thing.
   let press = null,
-    hit = { up: -1e4, x: 0, y: 0, id: '', was: new Map() };
+    hit = { up: -1e4, x: -1e4, y: -1e4, id: '', was: new Map() }; // no tap yet: nowhere, not the corner where the way out is
   const REST = 700,
     middle = (b) => {
       const r = b.getBoundingClientRect();
