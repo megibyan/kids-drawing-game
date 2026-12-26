@@ -287,6 +287,7 @@ export function worlds(options) {
   let touched = performance.now(),
     fingers = 0,
     tending = 0,
+    worked = 0,
     wait = 0;
   const NOBODY = 1500,
     onFinger = (n) => () => {
@@ -314,7 +315,10 @@ export function worlds(options) {
   function tend(t) {
     tending = 0;
     if (dead) return;
-    const p = performance.now(),
+    const p = performance.now();
+    if (worked && t - worked > 45) wait = p + Math.min(1500, (t - worked) * 4); // that piece stopped the picture: leave time for a finger before the next one
+    worked = 0;
+    const
       busy = document.hidden || flying || parking || (now && !door && !now.whole) || p < wait || (fingers && p - touched < 8000) || p - touched < (door ? 400 : NOBODY);
     if (busy) {
       setTimeout(tendSoon, 120);
@@ -339,6 +343,7 @@ export function worlds(options) {
     }
     const spent = performance.now() - p;
     if (spent > 24) wait = p + spent * 4; // a big piece: the place on the screen catches its breath
+    else worked = t;
     tendSoon();
   }
 

@@ -106,6 +106,8 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     /// the disk of the device did not take the last save
     private var diskFull = false
     private var opened = false, silent = false
+    /// memory is short here: worlds that are left do not rest in memory (worlds.js)
+    private var frugal = false
     private var web: WKWebView!
     override var prefersStatusBarHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -160,13 +162,16 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         // what the files hold goes into the page before the game starts; every later change goes back to the files
         let lang = Bundle.main.preferredLocalizations.first ?? "en"
         let bridge = """
-        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.DISKFULL = \(diskFull); window.VOICE = \(voice.possible); window.FACE = \(face.possible); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
+        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.FRUGAL = \(frugal); window.DISKFULL = \(diskFull); window.VOICE = \(voice.possible); window.FACE = \(face.possible); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
         addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { capture: true });
         (\(Store.memory))(\(saved), (k, v) => webkit.messageHandlers.store.postMessage({ k, v }));
         """
         c.userContentController.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         #if DEBUG
         c.userContentController.addUserScript(WKUserScript(source: "window.onerror = (m, s, l, c, e) => { (window.__e = window.__e || []).push(m + ' ' + s + ':' + l + ':' + c + ' ' + (e && e.stack || '').slice(0, 300)); }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if let js = ProcessInfo.processInfo.environment["START_JS"] { // speed measuring in the simulator (prototype/speed-sim.sh)
+            c.userContentController.addUserScript(WKUserScript(source: js, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
         if ProcessInfo.processInfo.environment["QUIET"] != nil { // test runs make no noise
             c.userContentController.addUserScript(WKUserScript(source: "{ const A = AudioContext; window.AudioContext = class extends A { constructor(...a) { super(...a); this.suspend(); } resume() { return Promise.resolve(); } }; }", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
@@ -210,7 +215,12 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     // no way out of the game: only its own page may load
     func webView(_ v: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy { a.request.url?.scheme == "app" ? .allow : .cancel }
-    func webViewWebContentProcessDidTerminate(_ v: WKWebView) { load() }
+    // the system ended the page, most likely for its memory: from now on only the world on the screen is kept
+    func webViewWebContentProcessDidTerminate(_ v: WKWebView) { frugal = true; load() }
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        web?.evaluateJavaScript("window.game && game.slim && game.slim(); 0")
+    }
 
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) {
         if m.name == "cloud" {

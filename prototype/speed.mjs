@@ -2,6 +2,7 @@
    node speed.mjs start <world|new> [page] [slow]    opens it twice in a new profile: first launch (no shader and no code is kept yet), later launch
    node speed.mjs change [page] [slow]               every change between two worlds, second round
    node speed.mjs picture <empty|full> [page] [slow] [look]   script, draw calls and triangles of one picture of Christmas
+   node speed.mjs door <from> [page] [slow] [pause|ready]     the three changes from one world by a tap in the door, each the first time; BACK=1: and back again
    page: play.html (default) or another copy, e.g. out/base/play.html. slow: how many times slower the processor is made (default 4). */
 import { open9, z } from './speed-chrome.mjs';
 import { readFileSync } from 'node:fs';
@@ -21,6 +22,17 @@ if (mode === 'start') {
   const trip = only ? only.split(',') : ['garden', 'wild', 'dress', 'xmas', 'wild', 'garden', 'dress', 'garden', 'xmas', 'dress', 'wild', 'xmas']; let at = 'xmas';
   for (const w of trip) { await z(+process.env.REST || 1500); await B.ev(`PROBE.want='${w}';PROBE.reset();(()=>{const a=performance.now();G.go('${w}');PROBE.call=Math.round(performance.now()-a)})();0`); await B.until('PROBE.t.whole!==undefined', 30000); const r = await B.ev('({call:PROBE.call,...PROBE.say()})'); row(`${at} -> ${w}`, r); for (const k in r) sum[k] = (sum[k] || 0) + r[k]; at = w; }
   for (const k in sum) sum[k] = Math.round(sum[k] / trip.length); row('mean', sum); row('errors', await B.ev('S')); await B.end();
+} else if (mode === 'door') {
+  // the way of a child: a tap on the picture in the door. answer: the first frame after the tap is on the glass; seen: the new world is on it; touch: it takes a line; whole
+  const [from = 'xmas', page = 'play.html', slow = 4, pause = 800] = A, B = await open9({ slow: +slow }), others = W.filter((w) => w !== from);
+  const mid = (q) => B.ev(`(()=>{const b=document.querySelector('${q}');if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), tap = async (q) => { const [x, y] = await mid(q); for (const type of ['mousePressed', 'mouseReleased']) await B.s('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount: 1 }); };
+  const go = async (w) => { for (let i = 0; i < 4 && !(await B.ev('!!document.querySelector(".dr")')); i++) { await tap('[data-act=door],[data-act=places]').catch(() => 0); await z(500); } await z(700);
+    await B.ev(`PROBE.want='${w}';addEventListener('pointerup',(e)=>{const t=e.timeStamp;PROBE.reset();PROBE.zero=t;PROBE.answer=0;requestAnimationFrame(()=>{const c=new MessageChannel();c.port1.onmessage=()=>{PROBE.answer=Math.round(performance.now()-t)};c.port2.postMessage(0)})},{capture:true,once:true});0`);
+    await tap(`[data-world=${w}]`); await z(150); await B.until('PROBE.t.whole!==undefined&&!document.querySelector(".dr")', 30000); const r = await B.ev('({answer:PROBE.answer,...PROBE.say()})'); return { answer: r.answer, seen: r.screen, touch: r.touch, ready: r.ready, whole: r.whole, gap: r.gap, programs: r.programs }; };
+  for (const w of others) { await B.go('out/seed.html'); await B.ev(`localStorage.clear();localStorage.setItem('world-last','${from}');0`); if (process.env.FULL) await B.ev(SAVE() + ';' + W.slice(1).map((q) => `localStorage.setItem('world-${q}-v1',${JSON.stringify(JSON.stringify(seeds[q]))})`).join(';') + ';0');
+    await B.go(page); await B.until('PROBE.t.whole!==undefined', 40000); if (pause === 'ready') await B.until('G.resters.length>=3&&G.resters.every(e=>e.whole)', 40000); else await z(+pause);
+    row(`${from} -> ${w} first`, await go(w)); if (process.env.BACK) { await z(900); row(`${w} -> ${from} back`, await go(from)); } }
+  row('errors', await B.ev('S')); await B.end();
 } else if (mode === 'picture') {
   const [what = 'full', page = 'play.html', slow = 4, look = 'room'] = A, B = await open9({ slow: 1, dpr: 2 }); await B.go('out/seed.html'); await B.ev(`localStorage.clear();localStorage.setItem('world-last','xmas');0`); await B.ev(SAVE(what, look));
   await B.go(page); await B.until('PROBE.t.whole!==undefined', 40000); await z(6000); await B.slow(+slow); await z(500); row(`${look} ${what} x${slow}`, await B.ev('PROBE.count(4000)')); await B.slow(1); if (process.env.SHOT) await B.shot(process.env.SHOT); row('errors', await B.ev('S')); await B.end();

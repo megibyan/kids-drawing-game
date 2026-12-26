@@ -15,7 +15,7 @@
   let last = 0, done = false, polled = 0;
   function look() {
     const n = performance.now(); if (P.t.touch !== undefined) { P.gap = Math.max(P.gap, Math.round(n - last)); if (n - last > 50) P.late += Math.round(n - last - 50); } last = n;
-    const q = g(); if (q) { put('game'); if (document.querySelector('.f,.xt,.dr,.wk')) put('screen'); if (document.querySelector('canvas.f')) put('touch');
+    const q = g(); let there = !P.want; if (!there && q) try { there = q.debug().world === P.want && !document.querySelector('.dr'); } catch (e) { /* not yet */ } if (q && there) { put('game'); if (document.querySelector('.f,.xt,.dr,.wk')) put('screen'); if (document.querySelector('canvas.f')) put('touch');
       if (n - polled > 40) { polled = n; let d; try { d = q.debug(); } catch (e) { d = {}; } const w = !P.want || d.world === P.want; if (w) { if (d.stage && d.stage !== 'making') put('touch'); if (d.ready) put('ready'); if (d.ready && d.waiting === 0) { put('whole'); done = true; } } } }
     if (!done) raf(look);
   }
