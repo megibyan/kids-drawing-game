@@ -25,4 +25,8 @@ export default {
   'Stamps all over': 'Überall Stempel',
   'Draw another stamp': 'Einen anderen Stempel malen',
   'Take the last stamp back': 'Den letzten Stempel zurücknehmen',
+  // the journey (wild-journey.js)
+  'Go on a journey': 'Auf die Reise gehen',
+  'Go home': 'Nach Hause gehen',
+  'Paint the new egg': 'Das neue Ei anmalen',
 };

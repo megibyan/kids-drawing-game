@@ -9,7 +9,7 @@ const hash = (x, y) => {
   const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return s - Math.floor(s);
 };
-const noise = (x, y) => {
+export const noise = (x, y) => {
   const i = Math.floor(x),
     j = Math.floor(y),
     f = smooth(x - i),
@@ -138,7 +138,7 @@ const puffTexture = () =>
       x.fillRect(0, 0, 128, 128);
     }
   }, null, 'rgb(255,248,241)');
-function plain(pos, col, idx, lift = 0) {
+export function plain(pos, col, idx, lift = 0) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
@@ -255,6 +255,11 @@ function volcanoGeometry() {
   });
 }
 
+// colours of the ground: three greens and a warm one, then the path. The same for the journey (wild-way.js)
+export const GROUND = [
+  [0x4fa35e, 0x7ab652, 0x2c8a6c, 0xc8b45c, 0xe2c07e],
+  [0x86cfa4, 0xaedb8e, 0x86b8e8, 0xeaa6d8, 0xffdcc4],
+];
 const VALLEY = 0,
   CLOUDS = 1,
   BOTH = 2;
@@ -304,10 +309,8 @@ export function* placeBit(kit) {
     B = [],
     idx = [];
   {
-    const a = [0x4fa35e, 0x7ab652, 0x2c8a6c, 0xc8b45c].map(C),
-      b = [0x86cfa4, 0xaedb8e, 0x86b8e8, 0xeaa6d8].map(C),
-      q = C(0),
-      w = C(0);
+    const [a, b] = GROUND.map((l) => l.map(C)),
+      q = C(0);
     for (let j = 0; j <= nz; j++) {
       const z = lerp(10, -58, (j / nz) ** 1.5),
         wide = lerp(12, 62, (j / nz) ** 1.15);
@@ -319,14 +322,14 @@ export function* placeBit(kit) {
           path = smooth((0.9 - Math.abs(x - 1.5 * Math.sin(z * 0.28) * smooth((-z + 1) / 6) + 0.2) / (1 + smooth(-z / 14))) / 0.7) * smooth((-z - 1) / 3);
         pos.push(x, y, z);
         for (const [L, c, p] of [
-          [A, a, 0xe2c07e],
-          [B, b, 0xffdcc4],
+          [A, a, a[4]],
+          [B, b, b[4]],
         ]) {
           q.copy(c[0])
             .lerp(c[1], smooth(m * 1.4 - 0.2))
             .lerp(c[2], 0.45 * smooth(f * 1.6 - 0.6))
             .lerp(c[3], 0.25 * smooth(noise(x * 0.2 + 7, z * 0.22) * 2 - 1));
-          q.lerp(w.set(p), path * 0.75);
+          q.lerp(p, path * 0.75);
           L.push(q.r, q.g, q.b);
         }
         if (i && j) {
@@ -493,10 +496,14 @@ export function* placeBit(kit) {
       it(x, z, 0.3 + R() * 0.22, both ? BOTH : CLOUDS, both ? tint9([0xff8a5c, 0xffc84a, 0xff6f8a]) : tint9(pastel), { r: R() * 0.8 - 0.4, c2: tint9(pastel) }),
     );
   }
-  many(fernGeometry(), ferns);
-  many(crownGeometry(), crowns, true);
+  const fern = fernGeometry(),
+    crown = crownGeometry(),
+    trunk = trunkGeometry(),
+    tuft = tuftGeometry(),
+    bloom = flowerGeometry();
+  many(fern, ferns);
+  many(crown, crowns, true);
   yield;
-  const trunk = trunkGeometry();
   for (const k of [VALLEY, CLOUDS])
     many(
       trunk,
@@ -509,8 +516,8 @@ export function* placeBit(kit) {
   many(lump, lot(VALLEY));
   many(lump, lot(CLOUDS));
   yield;
-  many(tuftGeometry(), tufts);
-  many(flowerGeometry(), flowers);
+  many(tuft, tufts);
+  many(bloom, flowers);
   yield;
 
   // ---- the rainbow of the meadow, in the colours the child gave it
@@ -538,6 +545,8 @@ export function* placeBit(kit) {
     goal = mood,
     hour = kit.t,
     hidden = false,
+    gone = false, // the friends are on a journey, the near land is put away
+    along = 0,
     turned = 0,
     turned9 = 1; // Reduced Motion: the smoke stands, and is drawn again only when the hour changes
   const M = new THREE.Matrix4(),
@@ -560,7 +569,7 @@ export function* placeBit(kit) {
     q2 = C(0);
   function plant() {
     for (const p of plants) {
-      if (p.one !== null) p.m.visible = p.one === CLOUDS ? mood > 0.01 : mood < 0.99;
+      if (p.one !== null) p.m.visible = !gone && (p.one === CLOUDS ? mood > 0.01 : mood < 0.99);
       p.list.forEach((o, i) => {
         set(p, i, o);
         if (o.c2) p.m.setColorAt(i, q1.set(o.c).lerp(q2.set(o.c2), mood));
@@ -595,7 +604,28 @@ export function* placeBit(kit) {
   plant();
   light();
   yield;
+  // ---- for the journey: the far things stay and go along, everything near makes room
+  const far = [S.mesh, mountain, bow, ...veils.map((v) => v.mesh)],
+    home = world.children.filter((o) => !far.includes(o));
   return {
+    /** What the journey is built from: the same shapes and materials, so that it needs no new shader. */
+    stock: { solid, leafy, puff: smoke.material, bow: bow.material, blob, fern, crown, trunk, lump, tuft, bloom },
+    /** true: the near land is put away. */
+    away(on) {
+      gone = !!on;
+      for (const o of home) o.visible = !on;
+      if (on) return;
+      along = 0;
+      S.mesh.position.x = 0;
+      turned = 1; // plants of the other mood stay hidden
+    },
+    /** The far things follow the traveller, the mountain a little slower. */
+    follow(x) {
+      along = x;
+      S.mesh.position.x = x;
+      mountain.position.x = (kit.port ? 1.4 : -5.5) + x * 0.86;
+      bow.position.x = (kit.port ? -0.4 : 2.5) + x * 0.86;
+    },
     get mood() {
       return goal;
     },
@@ -626,12 +656,15 @@ export function* placeBit(kit) {
       mountain.scale.x = mountain.scale.z = 1;
       bow.scale.setScalar(port ? 0.62 : 1);
       bow.position.x = port ? -0.4 : 2.5;
-      turned = 1;
+      turned = 1; // on a journey follow() puts them right again in the same picture
     },
     step(dt, now) {
       S.tick(now);
       if (!calm) wind.value = now;
-      veils.forEach((v) => v.tick(calm ? 0 : now));
+      veils.forEach((v) => {
+        v.tick(calm ? 0 : now);
+        v.mesh.position.x += along;
+      });
       if (mood !== goal || turned) {
         mood = goal > mood ? Math.min(goal, mood + dt / 2.2) : Math.max(goal, mood - dt / 2.2);
         turned = 0;

@@ -21,3 +21,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [What a child has chosen stands still](chosen-stands-still.md)
 - [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)
 - [A picked shape is built, not guessed](a-picked-shape-is-built-not-guessed.md)
+- [Lending the camera, growing a mesh under the finger](lending-the-camera.md)

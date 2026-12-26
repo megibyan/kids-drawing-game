@@ -8,6 +8,7 @@ import { makeFx } from './wild-fx.js';
 import { wildTouch } from './wild-touch.js';
 import { closeHands } from './wild-close.js';
 import { homes } from './wild-herd.js';
+import { journeyButton, journeyRow, journeyTouch, journeyStep } from './wild-journey.js';
 import { freeEggs, eggModel } from './wild-egg.js';
 import { treat, flower, cloud, hill, rainbow, newRainbow, bandsOf } from './wild-gifts.js';
 
@@ -171,7 +172,7 @@ export const wildWorld = makeWorld({
     if (!kit.things.length && !kit.bin.length && kit.stage === 'play') layEgg(kit);
   },
   buttons: (kit) =>
-    ((kit.stage === 'parts' || kit.stage === 'close') && partRow(kit)) || [
+    ((kit.stage === 'parts' || kit.stage === 'close') && partRow(kit)) || journeyRow(kit) || [
       {
         id: 'new-egg',
         name: 'A new egg',
@@ -189,8 +190,10 @@ export const wildWorld = makeWorld({
         pic: pic(at(GIFTS.flower[1], -5, -2, 0.72) + at(GIFTS.treat[1], 14, 16, 0.66) + crayon(38, 22, '#2b78f0', 0.72)),
         tap: () => kit.tray(Object.entries(GIFTS).map(([k, [name, p]]) => ({ id: 'gift-' + k, name, pic: pic(p), tap: () => gift(kit, k) }))),
       },
+      journeyButton(kit, X),
     ],
-  left: (kit) => [
+  hands: journeyTouch,
+  left: (kit) => kit.stage === 'journey' ? [] : [
     {
       id: 'mood',
       name: X.mood ? 'To the volcano' : 'To the rainbow',
@@ -239,6 +242,7 @@ export const wildWorld = makeWorld({
     return true;
   },
   step(dt, now, kit) {
+    if (journeyStep(dt, now, kit)) return;
     const w = X.w;
     w.bounds = kit.bounds();
     // only a herd needs the far land: one or two friends stay near the child, unless the child carried them there
