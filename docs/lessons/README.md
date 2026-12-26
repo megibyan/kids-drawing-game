@@ -23,3 +23,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A picked shape is built, not guessed](a-picked-shape-is-built-not-guessed.md)
 - [Lending the camera, growing a mesh under the finger](lending-the-camera.md)
 - [A new thing swells for a moment: do not measure it then](size-while-it-pops-up.md)
+- [One skin for an animal and all it wears](one-skin-per-animal.md)

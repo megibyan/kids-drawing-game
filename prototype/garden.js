@@ -14,16 +14,7 @@ import { GROW, footed } from './garden-grow.js';
 import { makeWants } from './wants.js';
 import { neat } from './help.js';
 import * as PLAY from './garden-play.js';
-
-// What other parts of the game add when they are there: things for the animals to play with, and how an animal looks.
-/* eslint-disable no-undef */
-let LOOK = null;
-try {
-  LOOK = require('./creature-look.js');
-} catch {
-  /* not built yet */
-}
-/* eslint-enable no-undef */
+import { lookTray, lookPic } from './creature-look.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
   lerp = (a, b, t) => a + (b - a) * t,
@@ -574,7 +565,7 @@ function seats(kit) {
           bush = b.p.S.stem * b.root.scale.x * 0.5 < 0.5; // no trunk to see an animal under: it hides whoever is behind all of it
         return { x, z, w: bush ? b.half() : 0.12 };
       })
-      .concat(PLAY && PLAY.playWalls ? PLAY.playWalls(kit) : []),
+      .concat(PLAY.playWalls(kit)),
     free = (x, z, had) => {
       let k = 3;
       for (const q of had) k = Math.min(k, far(x, z, q));
@@ -685,7 +676,7 @@ function clearGrass(kit) {
       .plants()
       .filter((t) => kit.body(t))
       .map((t) => [...kit.body(t).foot(), 0.3 + 0.1 * t.s])
-      .concat(PLAY && PLAY.playFeet ? PLAY.playFeet(kit) : []),
+      .concat(PLAY.playFeet(kit)),
     Q = kit.things.filter((t) => t.kind === 'path');
   g.place.clear((x, z) => {
     let k = 1;
@@ -1285,7 +1276,7 @@ function buttons(kit) {
       B('make-flower', 'Draw a flower', drawIt(FLOWER), start(kit, 'flower')),
       B('make-animal', 'Draw an animal', drawIt(PET), start(kit, 'animal')),
     ];
-  if (PLAY && PLAY.playButton && (some || (g && g.pets().length))) list.push(PLAY.playButton(kit));
+  if (some || (g && g.pets().length)) list.push(PLAY.playButton(kit));
   if (bare) list.push(B('make-fruit', 'Draw fruit for the tree', drawIt(APPLEPIC), part(kit, bare, 'fruit')));
   if (some)
     list.push(
@@ -1570,8 +1561,8 @@ export const gardenWorld = makeWorld({
       min: 0.55,
       max: 1.9,
       parts: { body: picked({ ...helped(), base: '#ffc98a', demo: PETDEMO, twin: false, tidy: 0.08 }) },
-      tools: (t, kit) => (LOOK && LOOK.lookTray ? [B('look', 'Make it your own', LOOK.lookPic(pic, t), () => LOOK.lookTray(kit, t, { creature: () => kit.body(t)?.c }))] : []),
       make: (t, kit) => makeAnimal(t, kit, g),
+      tools: (t, kit) => [B('look', 'Make it your own', lookPic(pic, t), () => lookTray(kit, t, { creature: () => kit.body(t)?.c }))],
       made(t, job, kit) {
         const b = kit.body(t);
         if (b) {
@@ -1601,7 +1592,7 @@ export const gardenWorld = makeWorld({
         return [r3(best[0]), z];
       },
     },
-    ...(PLAY && PLAY.playKinds ? PLAY.playKinds() : {}),
+    ...PLAY.playKinds(),
     path: {
       size: 1,
       min: 0.5,
@@ -1766,7 +1757,7 @@ export const gardenWorld = makeWorld({
       });
     for (const t of kit.things)
       if (t.kind === 'path' && t.data.pond) g.avoid.push({ x: t.x, z: t.z, r: 0.8 * t.s * Math.max(...t.data.pts[0].map((p) => Math.hypot(...p))) });
-    if (PLAY && PLAY.playStep) PLAY.playStep(dt, now, kit, g);
+    PLAY.playStep(dt, now, kit, g);
     for (const t of pets) {
       const b = kit.body(t);
       if (b.held9) b.carry(dt);

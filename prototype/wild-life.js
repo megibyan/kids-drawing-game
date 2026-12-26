@@ -3,6 +3,7 @@ import { THREE, PIC, pic, at, crayon, badge } from './worldkit.js';
 import { readCreature, makeCreature, puffShape } from './creatures.js';
 import { EGG, eggModel, makeEgg } from './wild-egg.js';
 import { cutPath } from './relief.js';
+import { lookTray, lookPic } from './creature-look.js';
 import { BLANK, closeTools, closeRow, comeClose, firstStamp, isClose, makeCoat } from './wild-close.js';
 
 const TAU = Math.PI * 2,
@@ -330,6 +331,7 @@ function tools(t, kit, sub) {
       pic: pic(LOOK.horn[1] + at('<path d="M0 0l5-9 3 7 5-7 1 9z" fill="#ff8a3d" stroke="#1b2a63" stroke-width="2"/>', 1, 27) + crayon(33, 45, '#2b78f0', 0.8)),
       tap: () => open(kit, t, null),
     },
+    { id: 'look', name: 'Make it your own', pic: lookPic(pic, t), tap: () => lookTray(kit, t, { creature: () => kit.body(t)?.friend }) },
     ...closeTools(kit, t),
   ];
 }
@@ -406,11 +408,13 @@ function makeFriend(t, kit, X) {
   }
   if (t.art) {
     const a = t.art;
-    const plan = readCreature(a.points, a.relief || null, a.tex);
+    const plan = readCreature(a.points, a.relief || null, a.tex, { want: D.want });
     worn = coat(t, plan);
     c = makeCreature(plan, {
       kind: D.uni && !D.dino ? 'unicorn' : 'dino',
       size: UNIT,
+      want: D.want,
+      look: D.look,
       texture: worn,
       calm: kit.calm,
       anchor: root,

@@ -20,7 +20,7 @@ c = makeCreature(plan, { kind:'pet'|'dino'|'unicorn'|'plain', size: .5 (scene un
 Set a changed canvas texture: c.setTexture(sameCanvas) or texture.needsUpdate = true yourself.
 Pattern: stamp = stampPicture([{points,color,width}]) (points y down) or markPicture('spot'|'stripe'|'scale'|'fur', color);
   stampOver(ctx of the 512 painting canvas, plan, stamp, {size:.2, by:'loose'|'grid', at:[x,y]})
-Cost: one skinned mesh of 3-15k triangles plus 3-6 small meshes each, one shader for all bodies.
+Cost: see the fourth round below.
 
 In worldkit (added later): makeCreature(plan, { ..., anchor: root }) where root is the Object3D you hand to the kit as BODY.root: root.add(c.object). The kit may move and
   scale root; the creature stays in scene units, so after c.update() set root.position to (c.x, ground, c.z) and give sizes with c.resize(base * t.s). `grows: true`.
@@ -33,3 +33,14 @@ Second round (all additions, nothing renamed): c.home = {x, z, r} or null: a her
 Third round (nothing to change for users of the file): two tips side by side on top are ears (plan.ears), eyes go below them; long ears whose gap the pen closed are opened again;
 ears of a side view sit left and right on the head; with many thin limbs the face is on the middle and the thing walks instead of flying; a hanging tail stays whole;
 addPart() slides a part that was drawn beside the body onto it (spikes and mane follow the back); wish('jump', { h, to: { x, z } }) jumps to a place.
+Fourth round, the animals of the picked pictures (all additions):
+  readCreature(outline, inside, texture, { want }) and makeCreature(plan, { ..., want, look }): want = t.data.want, one of the keys of ANIMALS in creature-animals.js (cat dog rabbit duck hedgehog horse
+    longneck threehorn plateback bigjaw flyer unicorn pegasus dragon); anything else is a free drawing as before. plan.animal is set when it became an animal.
+    The child gives colours, line, size, which way it looks, how high the head is, how fat it is; the animal gives legs, neck, head, ears, tail, wings and its way of walking.
+  look = { eye, mouth, ear, tail, coat, mark, mane }, numbers of LOOKS (creature-parts.js; only add at the end), all optional, saved in t.data.look. Works on free drawings too.
+  c.setLook(look) changes everything at once (a few ms); c.look() what was chosen, c.wears() with what is natural.   c.watch(f): stands still as long as f() is true.
+  creature-look.js: lookPic(pic, thing) is the picture of the button, lookTray(kit, thing, { creature: () => c }) opens the row and keeps t.data.look.
+  wish('trick'): something of its kind (rears, pounces, rolls up, stomps ...).   wish('tag', otherCreature): the other runs, this one after it.
+  wish('ride', { at: () => ({ x, y, z, tilt, heading? }), done }): hops on, sits at y, tilts to the left with tilt (radians, as the viewer sees it). It ends when at() returns null, at wish('stop'),
+    or when the child takes it (other wishes that would move it are not heard); then it hops down and done(c) is called once.   c.riding tells.
+  Cost now: ONE skinned mesh of 7-12k triangles and a soft spot = 2 draw calls per animal, whatever it wears.   Try-out: node t_look.mjs sheet (stand.js).
