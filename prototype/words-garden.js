@@ -53,6 +53,4 @@ export default {
   'Another trunk': 'Ein anderer Stamm',
   'Another stem': 'Ein anderer Stiel',
   'A surprise': 'Eine Überraschung',
-  'Something for the animals': 'Etwas für die Tiere',
-  'Eyes, ears and fur': 'Augen, Ohren und Fell',
 };

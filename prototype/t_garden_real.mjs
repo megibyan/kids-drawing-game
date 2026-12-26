@@ -111,7 +111,7 @@ if (PICK) {
   }
 }
 /** A number for everything one sees of the plants: corners, leaves, colours, places. */
-const SUM = `JSON.stringify(G.kit.things.map((t)=>{const b=G.kit.body(t);if(!b||!b.p)return [t.kind,t.x,t.z,t.s];let h=0,n=0;b.p.group.traverse((o)=>{if(!o.isMesh)return;const A=[o.geometry.attributes.position.array,o.isInstancedMesh?o.instanceMatrix.array:[]];if(o.geometry.attributes.color)A.push(o.geometry.attributes.color.array);if(o.geometry.attributes.aInf&&o.isInstancedMesh)A.push(o.geometry.attributes.aInf.array);const im=o.material.map&&o.material.map.image;if(im&&im.width&&im.getContext)A.push(im.getContext('2d').getImageData(im.width>>1,im.height>>3,1,1).data);if(o.geometry.attributes.aPaint)A.push(o.geometry.attributes.aPaint.array);for(const a of A)for(let i=0;i<a.length;i+=3){h=(h*31+Math.round(a[i]*1e3))|0;n++}});return [t.kind,t.x,t.z,t.s,b.p.kind,b.p.leaves,n,h,b.p.U.uLeafC.value.getHexString()]}))`;
+const SUM = `JSON.stringify(G.kit.things.map((t)=>{const b=G.kit.body(t);if(!b||!b.p)return [t.kind,t.x,t.z,t.s];let h=0,n=0;b.p.group.traverse((o)=>{if(!o.isMesh)return;const A=[o.geometry.attributes.position.array,o.isInstancedMesh?o.instanceMatrix.array:[]];if(o.geometry.attributes.color)A.push(o.geometry.attributes.color.array);if(o.geometry.attributes.aInf&&o.isInstancedMesh)A.push(o.geometry.attributes.aInf.array);const im=o.material.map&&o.material.map.image;if(im&&im.width&&im.getContext)A.push(im.getContext('2d').getImageData(im.width>>1,im.height>>3,1,1).data);if(o.geometry.attributes.aPaint)A.push(o.geometry.attributes.aPaint.array);for(const a of A)for(let i=0;i<a.length;i++){h=(h*31+Math.round(a[i]*1e3))|0;n++}});return [t.kind,t.x,t.z,t.s,b.p.kind,b.p.leaves,n,h,b.p.U.uLeafC.value.getHexString()]}))`;
 const picked = async (id) => {
   for (let i = 0; i < 6; i++) {
     const d = await T.d(),
@@ -146,6 +146,10 @@ if (set === 'keep') {
       await T.act('grows');
       const a = await T.ev(SUM);
       for (const k of ['leaf', 'bloom', 'bark', 'dice']) {
+        if (id === 'bush' && k === 'bark') {
+          T.ok('  a bush has no trunk to change', !(await T.has('style-bark')));
+          continue;
+        }
         const b = await T.ev(SUM);
         await T.ev(`window.R9=G.kit.remake;window.M9=0;G.kit.remake=(t)=>{const s=performance.now();R9(t);M9=performance.now()-s};0`);
         await T.act('style-' + k);

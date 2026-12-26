@@ -279,7 +279,6 @@ const newGarden = (kit) => {
   return g;
 };
 let g = null; // the living garden; one world is alive at a time
-const living = new Proxy({}, { get: (_, k) => (g ? g[k] : undefined), set: (_, k, v) => (g && (g[k] = v), true), has: (_, k) => !!g && k in g }); // the same for those who need it later
 
 function makePlant(t, kit) {
   const f = t.art.frame,
@@ -578,7 +577,8 @@ function seats(kit) {
           [x, z] = b.foot(),
           bush = b.p.S.stem * b.root.scale.x * 0.5 < 0.5; // no trunk to see an animal under: it hides whoever is behind all of it
         return { x, z, w: bush ? b.half() : 0.12 };
-      }),
+      })
+      .concat(PLAY && PLAY.playWalls ? PLAY.playWalls(kit) : []),
     free = (x, z, had) => {
       let k = 3;
       for (const q of had) k = Math.min(k, far(x, z, q));
@@ -688,7 +688,8 @@ function clearGrass(kit) {
   const P = g
       .plants()
       .filter((t) => kit.body(t))
-      .map((t) => [...kit.body(t).foot(), 0.3 + 0.1 * t.s]),
+      .map((t) => [...kit.body(t).foot(), 0.3 + 0.1 * t.s])
+      .concat(PLAY && PLAY.playFeet ? PLAY.playFeet(kit) : []),
     Q = kit.things.filter((t) => t.kind === 'path');
   g.place.clear((x, z) => {
     let k = 1;
@@ -1151,10 +1152,13 @@ const leafShape = (p, c, s = 17) => `<path d="M${p.map(([a, b]) => `${(24 + a * 
         kit.ding(2 + n);
       });
     };
+    const b = kit.body(t),
+      shroom = b && b.p && b.p.kind === 'shroom',
+      bush = t.data.want === 'bush'; // only what can be seen on this one
     return [
-      one('leaf', 'Other leaves'),
+      ...(shroom ? [] : [one('leaf', 'Other leaves')]),
       one('bloom', 'Other blossoms'),
-      one('bark', t.kind === 'flower' ? 'Another stem' : 'Another trunk'),
+      ...(shroom || bush ? [] : [one('bark', t.kind === 'flower' ? 'Another stem' : 'Another trunk')]),
       B('style-dice', 'A surprise', pic(DICE), () => {
         restyle(kit, t, Object.fromEntries(Object.keys(STYLE).map((k) => [k, (((t.data.style || {})[k] || 0) + 1 + ((Math.random() * (STYLE[k](t).length - 1)) | 0)) % STYLE[k](t).length])));
         [3, 6, 9].forEach((n, i) => kit.ding(n, i * 0.07));
@@ -1277,7 +1281,7 @@ function buttons(kit) {
       B('make-flower', 'Draw a flower', drawIt(FLOWER), start(kit, 'flower')),
       B('make-animal', 'Draw an animal', drawIt(PET), start(kit, 'animal')),
     ];
-  if (PLAY && PLAY.playPics && some) list.push(B('make-play', 'Something for the animals', pic(PLAYPIC), () => playTray(kit)));
+  if (PLAY && PLAY.playButton && (some || (g && g.pets().length))) list.push(PLAY.playButton(kit));
   if (bare) list.push(B('make-fruit', 'Draw fruit for the tree', drawIt(APPLEPIC), part(kit, bare, 'fruit')));
   if (some)
     list.push(
@@ -1299,26 +1303,6 @@ function buttons(kit) {
     ...(flatGlass(kit) ? [seasonButton(kit)] : []),
   ];
 }
-const PLAYPIC =
-    '<path d="M5 24L19 11l14 13v18H5z" fill="#ffd27a" stroke="#1b2a63" stroke-width="2.200"/><path d="M2 25L19 9l17 16" stroke="#e8505a" stroke-width="5"/><path d="M14 42v-8a5 5 0 0 1 10 0v8z" fill="#7a4a28"/>' +
-    '<circle cx="37" cy="36" r="8.500" fill="#4a9cff" stroke="#1b2a63" stroke-width="2.200"/><path d="M29.500 33c5 3 10 3 15 0" stroke="#fff" stroke-width="2.600"/>',
-  /** playPics: buttons, { kind: picture } or a function (kit, garden) that gives one of them. */
-  playTray = (kit) => {
-    const L = typeof PLAY.playPics === 'function' ? PLAY.playPics(kit, g) : PLAY.playPics,
-      all = Array.isArray(L) ? L : Object.entries(L).map(([k, v]) => ({ kind: k, ...(typeof v === 'string' ? { pic: v } : v) }));
-    kit.ding(3);
-    kit.tray(
-      all.map((b) => ({
-        ...b,
-        id: b.id || 'make-' + b.kind,
-        tap: () => {
-          kit.tray(null);
-          if (b.tap) b.tap(kit, g);
-          else kit.begin({ kind: b.kind || b.id, ...b.job });
-        },
-      })),
-    );
-  };
 const svgUrl = (p) =>
     'data:image/svg+xml,' +
     encodeURIComponent(
@@ -1581,7 +1565,7 @@ export const gardenWorld = makeWorld({
       min: 0.55,
       max: 1.9,
       parts: { body: picked({ ...helped(), base: '#ffc98a', demo: PETDEMO, twin: false, tidy: 0.08 }) },
-      tools: (t, kit) => (LOOK && LOOK.lookTray ? [B('look', 'Eyes, ears and fur', LOOK.lookPic ? LOOK.lookPic(pic, t) : pic(DICE), () => LOOK.lookTray(kit, t, { creature: kit.body(t) && kit.body(t).c }))] : []),
+      tools: (t, kit) => (LOOK && LOOK.lookTray ? [B('look', 'Make it your own', LOOK.lookPic(pic, t), () => LOOK.lookTray(kit, t, { creature: () => kit.body(t)?.c }))] : []),
       make: (t, kit) => makeAnimal(t, kit, g),
       made(t, job, kit) {
         const b = kit.body(t);
@@ -1612,7 +1596,7 @@ export const gardenWorld = makeWorld({
         return [r3(best[0]), z];
       },
     },
-    ...(PLAY && PLAY.playKinds ? PLAY.playKinds(living) : {}),
+    ...(PLAY && PLAY.playKinds ? PLAY.playKinds() : {}),
     path: {
       size: 1,
       min: 0.5,
@@ -1777,6 +1761,7 @@ export const gardenWorld = makeWorld({
       });
     for (const t of kit.things)
       if (t.kind === 'path' && t.data.pond) g.avoid.push({ x: t.x, z: t.z, r: 0.8 * t.s * Math.max(...t.data.pts[0].map((p) => Math.hypot(...p))) });
+    if (PLAY && PLAY.playStep) PLAY.playStep(dt, now, kit, g);
     for (const t of pets) {
       const b = kit.body(t);
       if (b.held9) b.carry(dt);
@@ -1784,7 +1769,6 @@ export const gardenWorld = makeWorld({
     }
     if (g.showFruit > 0 && kit.stage === 'play' && (g.showFruit -= dt) <= 0) showFruit(kit);
     signs(kit, dt, now);
-    if (PLAY && PLAY.playStep) PLAY.playStep(dt, now, kit, g);
     let loose = null;
     for (const [id, G] of g.bags) {
       keepLying(kit, kit.find(id), G);
