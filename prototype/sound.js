@@ -359,8 +359,20 @@ export function createSound(opt = {}) {
     waiting = [];
     if (live()) for (const [at, f] of list) if (m - at < 0.6) f(soon());
   }
+  /** The music steps back as long as a voice is recorded or heard (the microphone hears the loudspeaker, too). */
+  let low9 = false;
+  function soft(v) {
+    if (low9 === !!v) return;
+    low9 = !!v;
+    if (!G || !ac) return;
+    for (const n of [G.duck, G.musicWet]) {
+      n.gain.cancelScheduledValues(ac.currentTime);
+      n.gain.setTargetAtTime(low9 ? 0.07 : 1, ac.currentTime, low9 ? 0.08 : 0.7);
+    }
+    G.duckEnd = 0;
+  }
   function duck(t, hold, depth = 0.6) {
-    if (t + hold < G.duckEnd + 0.12) return;
+    if (low9 || t + hold < G.duckEnd + 0.12) return;
     G.duckEnd = t + hold;
     for (const n of [G.duck, G.musicWet]) {
       n.gain.cancelScheduledValues(t);
@@ -608,6 +620,7 @@ export function createSound(opt = {}) {
       });
     },
     music,
+    soft,
     show,
     // time as heard: the show's t0 + t is reached when that note leaves the speaker
     now() {
