@@ -472,6 +472,12 @@ function clothBody(t, kit) {
       }
     },
   };
+  // while the place is being built, each piece is put on in its own step behind the cover, not all of them in the first picture
+  const f0 = kit.view && !kit.view.ready && figure(kit, t.data.on);
+  if (f0 && !f0.worn.has(t.id)) {
+    const w = dressOne(kit, t);
+    if (w) me.fit(w);
+  }
   return me;
 }
 /** Somebody puts it on. What was on the same place before goes into the wardrobe; on the body several things may be worn. */

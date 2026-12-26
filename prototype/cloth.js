@@ -2,6 +2,7 @@
 // works out how deep the cloth is at every point, where it stays open (neck, sleeves, hem) and which bones carry it.
 // All points are in the units of the doll in dress-body.js: x right, y up, feet at 0.
 import * as THREE from 'three';
+import { along, pieces } from './nearest.js';
 import { DOLL as D, B, BONES, bodySolid, bodyWeights, armPoint, clamp, lerp, smooth } from './dress-body.js';
 
 const TAU = Math.PI * 2,
@@ -313,7 +314,7 @@ function sheet(pts, n, isOpen) {
   const N = 380,
     P = evenly(pts, N),
     b = boxOf(P),
-    ins = insideOf(P),
+    ins = along(P, true).inside,
     step = Math.max(b.w, b.h, 0.02) / n,
     nx = Math.ceil(b.w / step) + 3,
     ny = Math.ceil(b.h / step) + 3,
@@ -364,7 +365,10 @@ function sheet(pts, n, isOpen) {
     hem = new Float32Array(W).fill(9),
     arc = new Float32Array(W),
     nr = new Float32Array(W * 2),
-    arcL = P.length_ || 1;
+    arcL = P.length_ || 1,
+    all = along(P, true),
+    gaps = P.map((p, i) => i).filter((i) => open[i]),
+    free = gaps.length ? pieces(gaps.flatMap((i) => P[i]), gaps.flatMap((i) => P[(i + 1) % N])) : null;
   for (let j = 0; j < ny; j++)
     for (let i = 0, far = 0; i < nx; i++) {
       const x = ox + i * step,
@@ -374,28 +378,11 @@ function sheet(pts, n, isOpen) {
         far--; // the last one was so far out that this one cannot matter
         continue;
       }
-      let m = 1e9,
-        mo = 1e9,
-        bx = x,
-        by = y,
-        at = 0;
-      for (let q = 0; q < N; q++) {
-        const a = P[q],
-          c = P[(q + 1) % N],
-          dx = c[0] - a[0],
-          dy = c[1] - a[1],
-          t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1e-12)),
-          ex = a[0] + dx * t,
-          ey = a[1] + dy * t,
-          l = (x - ex) ** 2 + (y - ey) ** 2;
-        if (open[q] && l < mo) mo = l;
-        if (l < m) {
-          m = l;
-          bx = ex;
-          by = ey;
-          at = q + t;
-        }
-      }
+      const e = all.near(x, y),
+        m = e.d2,
+        bx = e.x,
+        by = e.y,
+        at = e.k + e.t;
       const within = ins(x, y),
         off = Math.sqrt(m) / step,
         f = within && m > (step * 0.42) ** 2, // a point just inside goes onto the edge: cells of one size there, no saw
@@ -409,7 +396,7 @@ function sheet(pts, n, isOpen) {
       V[k * 2 + 1] = f ? y : by;
       dist[k] = f ? Math.sqrt(m) : 0;
       hem[k] = f
-        ? Math.sqrt(mo)
+        ? Math.sqrt(free ? free.near(x, y).d2 : 1e9)
         : open[q]
           ? 0
           : Math.sqrt(P.reduce((a, c, i) => (open[i] ? Math.min(a, (c[0] - bx) ** 2 + (c[1] - by) ** 2) : a), 1));
@@ -443,25 +430,30 @@ function sheet(pts, n, isOpen) {
   const puff = () => {
     const h = new Float32Array(W),
       w2 = 2 / (1 + 4.6 / Math.max(nx, ny)); // the finer the grid, the longer the stride
-    const nb = [1, -1, nx, -nx];
-    for (let it = 0; it < 90 + Math.max(nx, ny) * 1.7; it++)
-      for (let j = 1; j < ny - 1; j++)
-        for (let i = 1 + ((j + it) % 2); i < nx - 1; i += 2) {
-          const k = j * nx + i;
-          if (!I[k]) continue;
-          let s = 0,
-            c = 0;
-          for (const o of nb) {
-            const q = k + o;
-            if (I[q]) {
-              s += h[q];
-              c++;
-            } else if (!O[q]) c += step / clamp(dist[k], step * 0.2, step);
-          }
-          if (!c) c = 1;
-          h[k] += w2 * ((s + step * step) / c - h[k]);
-          if (h[k] < 0) h[k] = 0;
-        }
+    // two halves like the fields of a chess board; what lies outside keeps the height 0
+    const half = [[], []],
+      share = new Float32Array(W);
+    for (let j = 1; j < ny - 1; j++)
+      for (let i = 1; i < nx - 1; i++) {
+        const k = j * nx + i;
+        if (!I[k]) continue;
+        let c = 0;
+        for (const q of [k + 1, k - 1, k + nx, k - nx])
+          if (I[q]) c++;
+          else if (!O[q]) c += step / clamp(dist[k], step * 0.2, step);
+        share[k] = w2 / (c || 1);
+        half[(i + j + 1) % 2].push(k);
+      }
+    const lots = half.map((l) => Int32Array.from(l)),
+      lift = step * step;
+    for (let it = 0; it < 90 + Math.max(nx, ny) * 1.7; it++) {
+      const L = lots[it % 2];
+      for (let n = 0; n < L.length; n++) {
+        const k = L[n],
+          v = h[k] + share[k] * (h[k + 1] + h[k - 1] + h[k + nx] + h[k - nx] + lift) - w2 * h[k];
+        h[k] = v > 0 ? v : 0;
+      }
+    }
     const z = new Float32Array(W);
     for (let k = 0; k < W; k++) z[k] = I[k] ? Math.sqrt(2 * h[k]) : 0;
     spread(z);

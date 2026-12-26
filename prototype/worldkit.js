@@ -123,6 +123,16 @@ const dark = (c) => {
   return (v >> 16) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11 < 70;
 };
 
+// What the lines become is worked out when the finger goes up (foresee) and asked for again when the tick is tapped: the last answer is kept.
+let lastBody = null;
+function bodyOf(S) {
+  let k = S.length;
+  for (const s of S) for (const p of s) k = (k * 1.000123 + p[0] * 7.13 + p[1] * 3.71) % 1e9;
+  const n = S.reduce((a, s) => a + s.length, 0);
+  if (!lastBody || lastBody.k !== k || lastBody.n !== n) lastBody = { k, n, B: bodyFromStrokes(S.map((s) => s.map(([x, y]) => [x * 300, y * 300]))) };
+  const B = lastBody.B;
+  return { ...B, points: B.points.map((p) => p.slice()), inside: B.inside.map((l) => l.slice()) };
+}
 /** strokes: [[[x, y], ...], ...] in paper units, y up. Whatever was drawn becomes one body with that outline. */
 export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain = false, base = '#fffdf6', finish = 'glass', was = null } = {}) {
   strokes = strokes.filter((s) => s.length);
@@ -136,7 +146,7 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain 
     relief = null;
   try {
     if (S.length) {
-      const B = bodyFromStrokes((mend ? mend(S) : S).map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
+      const B = bodyOf(mend ? mend(S) : S),
         f = B.fit;
       if (plain) B.inside = B.inside.slice(0, B.own); // along a dotted shape a line beside the edge is no decoration
       const q = 1 / (f.k * 300),
@@ -173,7 +183,7 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain 
 /** Only the outline, in paper units: what the lines on the paper would become now. */
 export function outlineOf(strokes, { tidy = 0.12, neat = null, mend = null } = {}) {
   const S = strokes.filter((s) => s.length),
-    B = bodyFromStrokes((mend ? mend(S) : S).map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
+    B = bodyOf(mend ? mend(S) : S),
     f = B.fit,
     q = 1 / (f.k * 300),
     at = { x: -f.x * q, y: -f.y * q, s: q };
@@ -249,12 +259,42 @@ const num = Number.isFinite,
   isObj = (o) => !!o && typeof o === 'object' && !Array.isArray(o),
   dots = (l) => Array.isArray(l) && l.every((p) => Array.isArray(p) && num(p[0]) && num(p[1])),
   linesOf = (l) => (Array.isArray(l) ? l.filter((s) => dots(s) && s.length) : []);
+const small = (a) => {
+  const see = a.more && a.more.clear, // a see-through picture has to stay so
+    n = see ? 384 : 320,
+    c = el(n);
+  c.getContext('2d').drawImage(a.tex, 0, 0, n, n);
+  return [see, c];
+};
+const packing = new WeakMap();
+/** Packs a picture for the save beside the game instead of in the middle of it. True: it is still being packed. */
+function packSoon(a) {
+  if (a.url || !a.tex || typeof a.tex.toBlob !== 'function') return false;
+  if (packing.has(a)) return true;
+  const [see, c] = small(a),
+    me = {};
+  packing.set(a, me);
+  const end = (url) => {
+    if (packing.get(a) !== me) return; // painted on since
+    packing.delete(a);
+    if (url && !a.url) a.url = url;
+  };
+  c.toBlob(
+    (b) => {
+      if (!b) return end();
+      const f = new FileReader();
+      f.onload = () => end(f.result);
+      f.onerror = () => end();
+      f.readAsDataURL(b);
+    },
+    see ? 'image/png' : 'image/jpeg',
+    0.84,
+  );
+  return true;
+}
 const packArt = (a) => {
   if (!a.url) {
-    const see = a.more && a.more.clear, // a see-through picture has to stay so
-      n = see ? 384 : 320,
-      c = el(n);
-    c.getContext('2d').drawImage(a.tex, 0, 0, n, n);
+    const [see, c] = small(a);
     a.url = see ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.84);
   }
   return { p: a.points, r: a.relief || undefined, l: a.lines, f: a.frame, t: a.url, n: a.finish, ...a.more };
@@ -1032,8 +1072,15 @@ function run(def, host, env) {
     save();
     say();
   }
+  // What can wait: first the picture that answers the finger, then one piece with each picture after it.
+  const next9 = [];
+  let pics9 = 0,
+    inside9 = false;
+  function soon(name, f) {
+    if (!next9.some((e) => e[0] === name)) next9.push([name, f, pics9 + (inside9 ? 1 : 2)]);
+  }
   function drawn() {
-    if (!strokes.length || stage !== 'draw') return;
+    if (!strokes.length || stage !== 'draw' || next9.some((e) => e[0] === 'made')) return;
     const P = partOf(job),
       art = artFrom(strokes, { ...helped(P, job), base: P.base, finish: P.finish || 'glass', was: job.back || job.had }),
       S = strokes.flat().map((p) => toGlass(p));
@@ -1052,13 +1099,17 @@ function run(def, host, env) {
         k = KINDS[job.kind];
       job.data9 = { x: r3(a[0]), z: r3(a[1]), s: clamp(Math.max(r - l, y1 - y0) / u / 2 / (k.size || 1), k.min || 0.35, k.max || 2.6) };
     }
-    strokes = [];
-    job.back = null;
     notes.drawn = (notes.drawn || 0) + 1;
     play('puff');
     [2, 4, 7].forEach((n, i) => ding(n, i * 0.08));
-    if (P.paint === false) made(art);
-    else toTable(art);
+    const j = job;
+    soon('made', () => {
+      if (job !== j || stage !== 'draw') return; // left in between
+      strokes = [];
+      job.back = null;
+      if (P.paint === false) made(art);
+      else toTable(art);
+    });
   }
   function toTable(art) {
     work = { art, undo: [], strokes: 0, born: now, m: null, last: null };
@@ -1071,7 +1122,7 @@ function run(def, host, env) {
       return Array.from({ length: 50 }, (_, i) => [P.x + Math.sin((i / 49) * 14) * P.r * 0.4, P.y - P.r * 0.3 + (i / 49) * P.r * 0.6]);
     });
     save();
-    say();
+    soon('say', say);
   }
   function seat(fresh) {
     // the drawing lies big before the camera, the blurred place behind it
@@ -1140,7 +1191,7 @@ function run(def, host, env) {
       g = c.getContext('2d');
     try {
       if (V && shown) {
-        V.shot();
+        V.render();
         g.drawImage(V.renderer.domElement, 0, 0, c.width, c.height);
       } else g.drawImage(ui.cover, 0, 0, c.width, c.height);
     } catch (e) {
@@ -1177,6 +1228,7 @@ function run(def, host, env) {
   }
   const fresh = () => {
     work.art.thumb = work.art.url = null;
+    packing.delete(work.art);
     if (work.m) {
       const m = work.m.userData.body.material;
       if (m.map) m.map.needsUpdate = true;
@@ -1463,7 +1515,7 @@ function run(def, host, env) {
     const next = k.after && guard(() => k.after(t, j, kit));
     if (next) begin({ kind: t.kind, id: t.id, ...next });
     save();
-    say();
+    soon('say', say);
   }
 
   // ---- buttons
@@ -2079,6 +2131,16 @@ function run(def, host, env) {
   // ---- remember everything
   let full = false,
     aside = { things: [], bin: [], top: {} }; // what this version cannot show; it is written back as it was
+  /** Starts packing one picture that the next save needs. True: wait for it. */
+  function packAll() {
+    const L = work ? [work.art] : [];
+    for (const t of things) for (const k in t.parts) L.push(t.parts[k]);
+    for (const e of bin) {
+      if (e.art && e.was) L.push(e.art);
+      if (e.thing) for (const k in e.thing.parts) L.push(e.thing.parts[k]);
+    }
+    return L.some((a) => a && packSoon(a));
+  }
   const save = (ms = 800) => {
     const t = now + ms / 1000;
     saveAt = saveAt ? Math.min(saveAt, t) : t;
@@ -2418,7 +2480,7 @@ function run(def, host, env) {
       strokes.push([toPaper(p).map(r3)]);
       d.draw = 1;
       ding(4, 0, 0.04);
-      if (strokes.length === 1) say();
+      if (strokes.length === 1) soon('say', say); // the line first, the buttons with the next picture
       return;
     }
     if (stage === 'paint') {
@@ -2445,6 +2507,19 @@ function run(def, host, env) {
       sparkle(p);
       ding(1 + ((Math.random() * 5) | 0), 0, 0.05);
     } else d.used = 1;
+  }
+  function drawTo(s, p) {
+    const q = toPaper(p).map(r3),
+      l = s[s.length - 1];
+    if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.013) s.push(q);
+  }
+  /** Where the finger will be when the picture is on the glass, as the browser foresees it: only shown, never kept, and never far. */
+  function aheadOf(e, p) {
+    const q = e.getPredictedEvents && e.getPredictedEvents()[0];
+    if (!q || !e.isTrusted) return null;
+    const a = pos(q),
+      m = Math.hypot(a[0] - p[0], a[1] - p[1]);
+    return m > 1 ? [p[0] + ((a[0] - p[0]) * Math.min(m, 18)) / m, p[1] + ((a[1] - p[1]) * Math.min(m, 18)) / m, now] : null;
   }
   function onMove(e) {
     if (many.has(e.pointerId)) {
@@ -2475,10 +2550,12 @@ function run(def, host, env) {
     }
     if (d.draw) {
       const s = strokes[strokes.length - 1],
-        q = toPaper(p).map(r3),
-        l = s[s.length - 1];
-      if (Math.hypot(q[0] - l[0], q[1] - l[1]) > 0.013) {
-        s.push(q);
+        n = s.length;
+      // a finger is felt more often than pictures are shown: every place it told of belongs to the line
+      for (const e9 of (e.getCoalescedEvents && e.getCoalescedEvents()) || []) drawTo(s, pos(e9));
+      drawTo(s, p);
+      d.ahead = aheadOf(e, p);
+      if (s.length > n) {
         if (now - muteTo > 0.07) {
           muteTo = now;
           play('draw', { k: 1 - p[1] / H });
@@ -2724,7 +2801,13 @@ function run(def, host, env) {
       retryAt = 0;
       making = build();
     }
-    if (making) slice(down ? 5 : 11);
+    if (making) slice(down ? 5 : shown ? 11 : 30); // behind the cover nothing moves: fewer, longer steps are done sooner
+    pics9++;
+    if (next9.length && pics9 >= next9[0][2]) {
+      inside9 = true;
+      guard(next9.shift()[1]);
+      inside9 = false;
+    }
     if (V && !making && !lost && place) {
       if (Math.abs(tNow - tGoal) > 0.001) {
         tNow = calm ? tGoal : lerp(tNow, tGoal, 0.07);
@@ -2758,7 +2841,10 @@ function run(def, host, env) {
         work.m.rotation.y = work.turn + (calm || down ? 0 : Math.sin(now * 0.9) * 0.18 * Math.min(1, now - idle));
       }
       sparks.step(r);
-      if (V.render(!!down) && !shown && V.ready) hideCover();
+      lag9 = lerp(lag9, Math.min(real, 0.1), 0.05);
+      // the line under the finger goes first: when the chip is behind, the place behind the paper is drawn in every other picture
+      const wait = down && down.draw && shown && lag9 > 0.02 && (skip9 = !skip9);
+      if (!wait && V.render(!!down) && !shown && V.ready) hideCover();
       if (real < 0.06 && shown && !V.waiting && !qual.steady && dpr > SOFT && ++qual.n > 0) {
         qual.t += real;
         if (qual.n >= 150) {
@@ -2779,8 +2865,10 @@ function run(def, host, env) {
     }
     ui.day(tGoal);
     drawInk();
-    if (saveAt && now > saveAt && !down) flush();
+    if (saveAt && now > saveAt && !down && (now > saveAt + 2 || !packAll())) flush();
   }
+  let lag9 = 0.016,
+    skip9 = false;
   function moveBody(t, b, r) {
     if (now - b.born < 0.8) fitScale(t, b);
     if (b.jump && now - b.jump < 0.55) {
@@ -2803,8 +2891,12 @@ function run(def, host, env) {
       if (V) V.stale();
     }
   }
+  let blank9 = false;
   function drawInk() {
-    x.clearRect(0, 0, W, H);
+    // a layer without anything on it is left alone: clearing it would make the phone lay the whole glass over the place again
+    const some = stage === 'draw' || (stage === 'paint' && work && !(work.m && shown)) || (stage === 'chosen' && chosen) || flat.length || ghost;
+    if (some || !blank9) x.clearRect(0, 0, W, H);
+    blank9 = !some;
     if (stage === 'draw') {
       const P = paper(),
         Q = partOf(job),
@@ -2836,7 +2928,8 @@ function run(def, host, env) {
         x.fillStyle = Q.cloth || 'rgba(255,255,255,.5)';
         x.fill();
       }
-      const T = down && down.draw && strokes.length ? twinOf(strokes[strokes.length - 1]) : null,
+      const A = down && down.draw && down.ahead && now - down.ahead[2] < 0.04 && down.ahead,
+        T = down && down.draw && strokes.length ? twinOf(strokes[strokes.length - 1]) : null,
         L = (T ? [...strokes, T] : strokes).map((s) => s.map((p) => toGlass(p, P)));
       for (const [c, w] of scene
         ? [
@@ -2854,6 +2947,7 @@ function run(def, host, env) {
           x.moveTo(...s[0]);
           x.lineTo(s[0][0] + 0.1, s[0][1]);
           s.forEach((p) => x.lineTo(...p));
+          if (A && s === L[strokes.length - 1]) x.lineTo(A[0], A[1]);
         }
         x.stroke();
       }

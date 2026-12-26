@@ -43,7 +43,30 @@ export const LIGHT = {
   grade: { shade: [0x2a48c0, 0x6a5ab0, 0x5a8ab0], sk: [0.05, 0.04, 0.02], vig: [0x6a86e0, 0xb49cc4, 0xbcd4dc], vk: [0.7, 0.5, 0.35], sat: [1.08, 1.1, 1.1] },
 };
 
-const matsOf = (o) => (!o.material ? [] : Array.isArray(o.material) ? o.material : [o.material]);
+// Glass is drawn twice, first its far wall, then its near one. three.js does that by turning the material round and back, and works out its shader anew
+// each time, in every picture. Here a glass material has two shadows of itself that stay as they are; everything else they share with it.
+const walls = new WeakMap();
+function wallsOf(m) {
+  let w = walls.get(m);
+  if (!w) {
+    w = [THREE.BackSide, THREE.FrontSide].map((side, i) =>
+      Object.create(m, {
+        side: { value: side },
+        id: { value: m.id + 0.25 * (i + 1) },
+        uuid: { value: m.uuid + i },
+        version: { get: () => m.version, set() {} },
+        _listeners: { value: undefined, writable: true },
+      }),
+    );
+    walls.set(m, w);
+    m.forceSinglePass = true;
+    m.addEventListener('dispose', () => w.forEach((q) => q.dispatchEvent({ type: 'dispose' })));
+  }
+  return w;
+}
+const isGlass = (m) => walls.has(m) || (m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass),
+  flatOnes = (m) => (isGlass(m) ? wallsOf(m) : m);
+const matsOf = (o) => (!o.material ? [] : Array.isArray(o.material) ? o.material.flatMap(flatOnes) : isGlass(o.material) ? wallsOf(o.material) : [o.material]);
 const kindOf = (o) => (o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : o.isSkinnedMesh ? 2 : 0);
 const four = () => [0, 1, 2, 3].map(() => new WeakSet());
 
@@ -51,6 +74,13 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   const D = { ...LIGHT, ...light, grade: { ...LIGHT.grade, ...light.grade } };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = false;
+  const drawOne = renderer.renderBufferDirect;
+  renderer.renderBufferDirect = function (c, s, g, m, o, k) {
+    const w = walls.get(m);
+    if (!w) return drawOne.call(this, c, s, g, m, o, k);
+    drawOne.call(this, c, s, g, w[0], o, k);
+    drawOne.call(this, c, s, g, w[1], o, k);
+  };
   renderer.info.autoReset = false; // counts of a whole picture, not of its last step
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
@@ -268,8 +298,8 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   const fits = (m) => m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial;
   function lowGood(o) {
     const M = matsOf(o);
-    if (!M.length || !M.every(fits) || M.length > 1) return false;
-    const q = low(M[0]);
+    if (!M.length || !M.every(fits) || Array.isArray(o.material)) return false;
+    const q = low(o.material);
     const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0].join();
     let e = lowSeen.get(k);
     if (!e) {
@@ -284,10 +314,14 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     if (M.every((m) => fine[k].has(m))) return true;
     if (!force) {
       if (!M.every((m) => asked[k].has(m))) {
-        if (going.length < (patient ? 1 : 5)) {
-          askFor(o);
-          M.forEach((m) => asked[k].add(m));
-          going.push(M);
+        for (const m of M) {
+          // glass has two shaders: out of sight they too are asked for one after the other
+          if (asked[k].has(m)) continue;
+          if (going.length >= (patient ? 1 : 5)) break;
+          if (M.length > 1) askFor(o, m);
+          else askFor(o);
+          asked[k].add(m);
+          going.push([m]);
         }
         return false;
       }
@@ -305,24 +339,127 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     });
     return true;
   }
+  // ---- many small things that look the same (eyes, lids, mouths, soft spots on the floor) are drawn in one go. A mesh joins with userData.crowd = 1,
+  // or 2 when only the colour of its material is its own. Until the shader for many is there, each is drawn by itself.
+  const crowds = new Map(),
+    crowdGroup = new THREE.Group();
+  let coming = 0; // crowds whose shader is not there yet
+  crowdGroup.name = 'crowds';
+  crowdGroup.matrixAutoUpdate = false;
+  scene.add(crowdGroup);
+  function grow(c, o, n) {
+    const mat = c.mesh ? c.mesh.material : c.own ? o.material.clone() : o.material,
+      m = new THREE.InstancedMesh(o.geometry, mat, n);
+    if (c.own) {
+      mat.color.set(0xffffff);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3);
+      if (c.mesh) m.instanceColor.array.set(c.mesh.instanceColor.array);
+    }
+    if (c.mesh) {
+      m.instanceMatrix.array.set(c.mesh.instanceMatrix.array);
+      c.mesh.removeFromParent();
+      c.mesh.dispose();
+    }
+    m.renderOrder = o.renderOrder;
+    m.castShadow = o.castShadow;
+    m.receiveShadow = o.receiveShadow;
+    m.frustumCulled = m.matrixAutoUpdate = false;
+    m.raycast = () => {};
+    m.count = 0;
+    c.mesh = m;
+    c.room = n;
+    crowdGroup.add(m);
+  }
+  const alone = (c) => {
+    c.mesh.removeFromParent();
+    c.mesh.dispose();
+    if (c.own) c.mesh.material.dispose();
+  };
+  /** True: this mesh is drawn with its crowd in this picture. */
+  function joins(o) {
+    if (o.renderOrder > 100 || o.userData.sample || o.matrixWorld.determinant() < 0) return false; // on the painting table; a sample; turned inside out
+    const own = o.userData.crowd === 2,
+      by = own ? o.userData.kin : o.material;
+    let L = crowds.get(o.geometry);
+    if (!L) crowds.set(o.geometry, (L = new Map()));
+    let c = L.get(by);
+    if (!c) {
+      L.set(by, (c = { own, n: 0, ok: false, idle: 0 }));
+      grow(c, o, 32);
+    }
+    if (!c.ok) {
+      c.mesh.count = 1;
+      if (!(c.ok = good(c.mesh))) {
+        if (!c.n) coming++;
+        c.idle = 0;
+        c.n = -1; // counted once in this picture; counted() puts it back
+        return false;
+      }
+      c.n = 0;
+    }
+    if (c.n === c.room) grow(c, o, c.room * 2);
+    const M = c.mesh,
+      at = c.n++ * 16,
+      A = M.instanceMatrix.array,
+      E = o.matrixWorld.elements;
+    for (let i = 0; i < 16; i++) A[at + i] = E[i];
+    if (own) o.material.color.toArray(M.instanceColor.array, (c.n - 1) * 3);
+    return true;
+  }
+  function counted() {
+    for (const [g, L] of crowds)
+      for (const [by, c] of L) {
+        const M = c.mesh;
+        c.n = Math.max(0, c.n);
+        M.count = c.n;
+        M.visible = c.n > 0;
+        if (c.n) {
+          c.idle = 0;
+          M.instanceMatrix.clearUpdateRanges();
+          M.instanceMatrix.addUpdateRange(0, c.n * 16);
+          M.instanceMatrix.needsUpdate = true;
+          if (c.own) {
+            M.instanceColor.clearUpdateRanges();
+            M.instanceColor.addUpdateRange(0, c.n * 3);
+            M.instanceColor.needsUpdate = true;
+          }
+        } else if (++c.idle > 600) {
+          alone(c);
+          L.delete(by);
+          if (!L.size) crowds.delete(g);
+        }
+        c.n = 0;
+      }
+  }
   function dressUp(hand) {
     for (let i = going.length - 1; i >= 0; i--) if (going[i].every(linked)) going.splice(i, 1);
     fresh = hand || ready || patient ? 1 : 3;
     let n = 0;
+    crowdGroup.visible = false;
+    coming = 0;
     scene.traverseVisible((o) => {
-      if (!o.material || good(o)) return;
+      if (!o.material) return;
+      if (o.userData.crowd && joins(o)) {
+        hidden.push(o, o.layers.mask);
+        o.layers.mask = 0;
+        return;
+      }
+      if (good(o)) return;
       if (!o.userData.sample) n++;
       swapped.push(o);
     });
+    crowdGroup.visible = true;
+    counted();
     for (const o of swapped)
       if (ready && !o.userData.sample && lowGood(o)) {
         o.userData.had9 = o.material;
         o.material = low(o.material);
       } else {
-        hidden.push([o, o.layers.mask]);
+        hidden.push(o, o.layers.mask);
         o.layers.mask = 0;
       }
-    waiting = n;
+    // a place that is got ready out of sight is only done when its crowds are; one that somebody waits for is shown before that
+    waiting = n + (ready || patient ? coming : 0);
   }
   function undress() {
     for (const o of swapped)
@@ -332,8 +469,8 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       }
     swapped.length = 0;
     while (hidden.length) {
-      const [o, m] = hidden.pop();
-      o.layers.mask = m;
+      const m = hidden.pop();
+      hidden.pop().layers.mask = m;
     }
   }
   // The steps before anything can be drawn at all. True: go on and draw.
@@ -386,6 +523,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   function render(hand = false) {
     if (!prepare()) return false;
     if (!ready && performance.now() - born > LIMIT) force = true;
+    scene.updateMatrixWorld(); // once, here: the crowds need to know where everybody is
     dressUp(hand);
     if (stale || ++shade > 1) {
       renderer.shadowMap.needsUpdate = true;
@@ -394,8 +532,13 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     }
     HK.aim(cam);
     renderer.info.reset();
-    comp.render();
-    undress();
+    scene.matrixWorldAutoUpdate = false;
+    try {
+      comp.render();
+    } finally {
+      scene.matrixWorldAutoUpdate = true;
+      undress();
+    }
     if (!waiting) ready = true;
     if (samples.length && ready && samples.every((s) => s.every((o) => matsOf(o).every((m) => fine[kindOf(o)].has(m)))))
       samples.splice(0).forEach((s) => s[0].userData.top.removeFromParent());
@@ -487,6 +630,8 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       stale = true;
     },
     dispose() {
+      for (const L of crowds.values()) L.forEach(alone);
+      crowds.clear();
       comp.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

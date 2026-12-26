@@ -27,7 +27,8 @@ export class Glow extends UnrealBloomPass {
 
 export class Finish extends OutputPass {
   constructor(glow) {
-    super(); this.glow = glow; this.uniforms.tGlow = this.material.uniforms.tGlow = { value: null };
+    super(); this.glow = glow; this.needsSwap = false; // it draws on the glass: a swap would put every second picture into the buffer without smooth edges
+    this.uniforms.tGlow = this.material.uniforms.tGlow = { value: null };
     const a = 'gl_FragColor = texture2D( tDiffuse, vUv );', f = this.material.fragmentShader; if (!f.includes(a)) throw new Error('glow.js: OutputPass has changed');
     this.material.fragmentShader = f.replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse, tGlow;').replace(a, 'gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb + texture2D(tGlow, vUv).rgb, 1.);');
   }

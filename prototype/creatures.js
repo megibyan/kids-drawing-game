@@ -3,6 +3,7 @@
 // Units of the drawing: -1..1, y up, the painting covers -1.15..1.15 (the same as puffGeometry in lab.js).
 // Headings are angles in the floor plane: 0 = to the right (+x), PI/2 = towards the viewer (+z).
 import * as THREE from 'three';
+import { along } from './nearest.js';
 import { soft } from './look-kit.js';
 import { LOOKS, makeBag, ballOf, lidOf, mouthOf, droop, ear as putEar, tail as putTail, mane as putMane, hairOf, foot } from './creature-parts.js';
 import { ANIMALS, isAnimal, animalPlan, animalBody } from './creature-animals.js';
@@ -60,39 +61,14 @@ const box = (p) => {
 /** Distance to the outline on a grid, positive inside (every part the line goes round counts as inside). */
 function distances(pts, fat = 0) {
   const d = new Float32Array(N * N),
-    n = pts.length,
-    dx = [],
-    dy = [],
-    l2 = [];
-  for (let k = 0; k < n; k++) {
-    const a = pts[k],
-      b = pts[(k + 1) % n];
-    dx.push(b[0] - a[0]);
-    dy.push(b[1] - a[1]);
-    l2.push(dx[k] ** 2 + dy[k] ** 2 || 1e-9);
-  }
-  for (let j = 0; j < N; j++)
+    L = along(pts, true);
+  for (let j = 0; j < N; j++) {
+    const y = at(j);
     for (let i = 0; i < N; i++) {
-      const x = at(i),
-        y = at(j);
-      let m = 99,
-        w = 0;
-      for (let k = 0; k < n; k++) {
-        const px = x - pts[k][0],
-          py = y - pts[k][1],
-          t = clamp((px * dx[k] + py * dy[k]) / l2[k]);
-        const e = (px - t * dx[k]) ** 2 + (py - t * dy[k]) ** 2;
-        if (e < m) m = e;
-        const up = py >= 0,
-          up2 = y >= pts[(k + 1) % n][1];
-        if (up !== up2) {
-          const c = dx[k] * py - px * dy[k];
-          if (up && !up2 && c > 0) w++;
-          else if (!up && up2 && c < 0) w--;
-        }
-      }
-      d[j * N + i] = (w ? 1 : -1) * Math.sqrt(m) + fat;
+      const x = at(i);
+      d[j * N + i] = (L.inside(x, y) ? 1 : -1) * Math.sqrt(L.near(x, y).d2) + fat;
     }
+  }
   return d;
 }
 function sample(g, x, y) {
@@ -131,11 +107,13 @@ function pieces(on) {
     const q = [s];
     id[s] = list.length;
     for (let h = 0; h < q.length; h++)
-      for (const o of [q[h] - 1, q[h] + 1, q[h] - N, q[h] + N])
+      for (let w = 0; w < 4; w++) {
+        const o = q[h] + (w === 0 ? -1 : w === 1 ? 1 : w === 2 ? -N : N);
         if (o >= 0 && o < N * N && on[o] && id[o] < 0) {
           id[o] = list.length;
           q.push(o);
         }
+      }
     list.push(q);
   }
   return { id, list };
@@ -976,32 +954,32 @@ function puff(f, x0, y0, x1, y1, cell, deep = 1) {
     Y = (j) => y0 + j * cell;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[j * nx + i] = i && j && i < nx - 1 && j < ny - 1 ? f(X(i), Y(j)) : -cell;
   const list = [],
-    W = []; // for each inside node the distance to its four neighbours, shorter where the edge comes first
+    W = []; // for each inside node the weight of its four neighbours, less where the edge comes first, nothing where it is outside
   for (let j = 1; j < ny - 1; j++)
     for (let i = 1; i < nx - 1; i++) {
       const k = j * nx + i;
       if (F[k] <= 0) continue;
-      const w = [k - 1, k + 1, k - nx, k + nx].map((o) => (F[o] > 0 ? 1 : clamp(F[k] / (F[k] - F[o]), 0.12, 1)));
-      const a = 2 / (w[0] + w[1]),
-        b = 2 / (w[2] + w[3]);
+      const w = (o) => (F[o] > 0 ? 1 : clamp(F[k] / (F[k] - F[o]), 0.12, 1)),
+        l = w(k - 1),
+        r = w(k + 1),
+        u = w(k - nx),
+        v = w(k + nx),
+        a = 2 / (l + r),
+        b = 2 / (u + v),
+        all = a / l + a / r + b / u + b / v;
       list.push(k);
-      W.push(a / w[0], a / w[1], b / w[2], b / w[3], a / w[0] + a / w[1] + b / w[2] + b / w[3]);
+      W.push(F[k - 1] > 0 ? a / l / all : 0, F[k + 1] > 0 ? a / r / all : 0, F[k - nx] > 0 ? b / u / all : 0, F[k + nx] > 0 ? b / v / all : 0, (2 * cell * cell) / all);
       h[k] = F[k] * 0.5;
     }
-  const rhs = 2 * cell * cell,
-    om = 2 / (1 + Math.sin(PI / Math.max(12, Math.min(nx, ny) * 0.62)));
+  const om = 2 / (1 + Math.sin(PI / Math.max(12, Math.min(nx, ny) * 0.62))),
+    inner = Int32Array.from(list),
+    w9 = Float64Array.from(W);
   for (let t = 0; t < 70; t++)
-    for (let q = 0; q < list.length; q++) {
-      const k = list[q],
-        o = q * 5;
-      const v =
-        ((F[k - 1] > 0 ? h[k - 1] * W[o] : 0) +
-          (F[k + 1] > 0 ? h[k + 1] * W[o + 1] : 0) +
-          (F[k - nx] > 0 ? h[k - nx] * W[o + 2] : 0) +
-          (F[k + nx] > 0 ? h[k + nx] * W[o + 3] : 0) +
-          rhs) /
-        W[o + 4];
-      h[k] = Math.max(0, h[k] + om * (v - h[k]));
+    for (let q = 0, o = 0; q < inner.length; q++, o += 5) {
+      const k = inner[q],
+        v = h[k - 1] * w9[o] + h[k + 1] * w9[o + 1] + h[k - nx] * w9[o + 2] + h[k + nx] * w9[o + 3] + w9[o + 4],
+        n = h[k] + om * (v - h[k]);
+      h[k] = n > 0 ? n : 0;
     }
   const pos = [],
     nor = [],
@@ -1094,25 +1072,12 @@ export function puffShape(points, { deep = 1, cell = 0.034, fat = 0 } = {}) {
   const L = Math.max(b.w, b.h, 0.05);
   if (!fat && A < L * L * 0.06) fat = Math.max(0.035, L * 0.07); // an open line becomes a soft cord
   const seg = p.length > 90 ? resample([...p, p[0]], 90) : p,
-    m = seg.length,
     open = fat > 0;
-  const f = (x, y) => {
-    let d = 99,
-      w = 0;
-    for (let k = 0; k < (open ? m - 1 : m); k++) {
-      const a = seg[k],
-        c = seg[(k + 1) % m],
-        dx = c[0] - a[0],
-        dy = c[1] - a[1],
-        px = x - a[0],
-        py = y - a[1],
-        t = clamp((px * dx + py * dy) / (dx * dx + dy * dy || 1e-9));
-      d = Math.min(d, (px - t * dx) ** 2 + (py - t * dy) ** 2);
-      if (!open && a[1] <= y !== c[1] <= y && x < ((c[0] - a[0]) * (y - a[1])) / (c[1] - a[1]) + a[0]) w += c[1] > a[1] ? 1 : -1;
-    }
-    d = Math.sqrt(d);
-    return open ? fat - d : w ? d : -d;
-  };
+  const E = along(seg, !open),
+    f = (x, y) => {
+      const d = Math.sqrt(E.near(x, y).d2);
+      return open ? fat - d : E.inside(x, y) ? d : -d;
+    };
   const c = Math.max(cell * 0.5, Math.min(cell, L / 9)),
     g = puff(f, b.x0 - fat - c * 1.5, b.y0 - fat - c * 1.5, b.x1 + fat + c * 1.5, b.y1 + fat + c * 1.5, c, deep),
     geo = new THREE.BufferGeometry(),
@@ -1747,7 +1712,7 @@ export function makeCreature(plan, o = {}) {
     blob = new THREE.Mesh(S.flat, S.shade);
     blob.renderOrder = 1;
     blob.raycast = none;
-    blob.userData.noShadow = blob.userData.noPick = 1;
+    blob.userData.noShadow = blob.userData.noPick = blob.userData.crowd = 1;
     object.add(blob);
   }
 
