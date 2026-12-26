@@ -1,6 +1,8 @@
 // The door by itself: fits every screen without scrolling, nothing overlaps, one tap picks, all big enough for a small finger.
 import { spawn } from 'node:child_process'; import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 const port = 12000 + process.pid % 30000, dir = process.cwd(), prof = `${dir}/prof/door-${port}`, z = (ms) => new Promise((r) => setTimeout(r, ms)); mkdirSync('out', { recursive: true });
+{ const b = (await import('node:child_process')).spawnSync('npx', ['esbuild', 'doorpage.js', '--bundle', '--loader:.txt=text', '--loader:.jpg=dataurl', '--format=iife', '--outfile=out/doorpage.js', '--log-level=error'], { stdio: 'inherit' }); if (b.status) process.exit(1); }
+
 const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--use-angle=metal', '--allow-file-access-from-files', '--no-first-run', `--user-data-dir=${prof}`, `--remote-debugging-port=${port}`, 'about:blank'], { stdio: 'ignore' });
 let ws; for (let i = 0; i < 120; i++) { try { const l = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); ws = new WebSocket(l.find((x) => x.type === 'page').webSocketDebuggerUrl); break; } catch { await z(150); } }
 await new Promise((r) => { ws.onopen = r; }); let id = 0, bad = 0; const w = {}; ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.id) w[d.id](d.result || d); };
