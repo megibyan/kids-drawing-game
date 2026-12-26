@@ -916,6 +916,7 @@ export function* buildStage(kit, first = 'castle') {
     aim = new THREE.Vector3(0, 0, 0.3),
     aimAt = new THREE.Vector3(0, 0, 0.3),
     tint = C(0xffe2b0),
+    white = C(0xffffff),
     goalC = C(0xffe2b0),
     hemi = kit.scene.children.find((o) => o.isHemisphereLight);
   const put = (id) => {
@@ -938,11 +939,11 @@ export function* buildStage(kit, first = 'castle') {
   const light = () => {
     const V = kit.view,
       k = show;
-    V.key.color.copy(base.key).lerp(tint, k * 0.35);
+    V.key.color.copy(base.key).lerp(tint, k * 0.15);
     V.key.intensity = base.ki * (1 - k * 0.62);
     hemi.intensity = base.hi * (1 - k * 0.5);
     kit.scene.environmentIntensity = base.si * (1 - k * 0.35);
-    spot.color.copy(tint);
+    spot.color.copy(tint).lerp(white, 0.62); // faces keep the colour of their skin, the light on the floor and in the air tells the mood
     spot.intensity = k * 26;
     beamM.uniforms.c.value.copy(tint);
     beamM.uniforms.k.value = k;

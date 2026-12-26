@@ -309,7 +309,48 @@ export class Mover {
     }
     this.blinkT += dt;
   }
+  /** Goes after a finger that keeps moving. Call it as often as you like; without a new place it arrives and turns to the front. */
+  follow(x, z) {
+    if (!this.go || !this.go.after) {
+      this.act = null;
+      this.arrived = null;
+      this.go = { after: 1, t: 0, q: 0, v: 0, life: 0 };
+      this.blend(0.2);
+    }
+    this.go.x = x;
+    this.go.z = z;
+    this.go.still = 0;
+  }
+  after(dt, P) {
+    const w = this.go,
+      g = this.root.position,
+      s = this.root.scale.x,
+      dx = w.x - g.x,
+      dz = w.z - g.z,
+      L = Math.hypot(dx, dz);
+    w.t += dt;
+    w.v = lerp(w.v, Math.min(1.9 * s, L * 5), 1 - Math.exp(-dt * 9));
+    const d = Math.min(L, w.v * dt);
+    if (L > 1e-4) {
+      g.x += (dx / L) * d;
+      g.z += (dz / L) * d;
+    }
+    const st = 0.21;
+    w.q += d / (st * s);
+    w.life = lerp(w.life, clamp(w.v / 0.35), 1 - Math.exp(-dt * 10));
+    const to = w.v > 0.12 ? Math.atan2(dx, dz) : 0;
+    this.yaw += wrap(to - this.yaw) * (1 - Math.exp(-dt * (w.v > 0.12 ? 11 : 6)));
+    P[C.spin] = this.yaw;
+    this.legs(P, w.q, w.life, st);
+    w.still = L < 0.02 ? w.still + dt : 0;
+    if (w.still > 0.6) {
+      this.yaw = 0;
+      this.go = null;
+      this.blend(0.3);
+    }
+  }
   walk(dt, P) {
+    if (this.go.after) return this.after(dt, P);
     const w = this.go,
       g = this.root,
       s = g.scale.x;
@@ -328,6 +369,17 @@ export class Mover {
     const q = (d / w.L) * w.n,
       life = Math.min(1, w.t / 0.3, (T - w.t) / 0.3),
       st = w.L / w.n / s;
+    this.legs(P, q, life, st);
+    if (w.t >= T) {
+      g.position.set(w.x0 + w.dx * w.L, g.position.y, w.z0 + w.dz * w.L);
+      this.yaw = wrap(w.face);
+      P[C.spin] = this.yaw;
+      this.go = null;
+      this.blend(0.3);
+      if (this.arrived) this.arrived();
+    }
+  }
+  legs(P, q, life, st) {
     for (const [i, x, y, z, p, side] of [
       [0, C.lx, C.ly, C.lz, C.lp, 1],
       [1, C.rx, C.ry, C.rz, C.rp, -1],
@@ -354,14 +406,6 @@ export class Mover {
     P[C.hx] -= 0.03;
     P[C.smile] = 1.1;
     P[C.open] = 0.12;
-    if (w.t >= T) {
-      g.position.set(w.x0 + w.dx * w.L, g.position.y, w.z0 + w.dz * w.L);
-      this.yaw = wrap(w.face);
-      P[C.spin] = this.yaw;
-      this.go = null;
-      this.blend(0.3);
-      if (this.arrived) this.arrived();
-    }
   }
   // ---- what the children do. f runs from 0 to 1
   wave(P, f, t) {

@@ -16,6 +16,7 @@
      start(kit) things are loaded | ready(kit) the place is visible | step(dt, now, kit) every frame | time(t, kit) while the light changes
      stop(kit)        the world is left; its things are already disposed | turned(port, kit) after a turn of the screen | music: 'calm' | 'night'
      touch(type, p, kit)   'down' | 'move' | 'up' on empty ground (p = [x, y] logical px); return true if you used it
+     hands(type, id, p, kit) 'down' | 'move' | 'up' | 'cancel' of every finger, several at once; true at 'down' keeps that finger from the kit
      samples(kit)     -> [Object3D] with every material that appears later, built quietly beforehand
      drop(thing, p, kit)   a carried thing is let go; return true if you used it (e.g. fruit fed to an animal)
      demo: true       ghost finger draws the outline the first time (default true)
@@ -2187,6 +2188,7 @@ function run(def, host, env) {
   let paused = false,
     taken = [],
     freeAt = -9;
+  const many = new Set(); // fingers a world has taken for itself, see `hands`
   function onDown(e) {
     wake();
     if (!loaded) return;
@@ -2226,6 +2228,10 @@ function run(def, host, env) {
     if (e.target !== ink) return;
     e.preventDefault();
     const p = pos(e);
+    if (def.hands && guard(() => def.hands('down', e.pointerId, p, kit))) {
+      many.add(e.pointerId);
+      return;
+    }
     if (down) {
       if (down.pinch || !chosen || down.id === e.pointerId || stage !== 'chosen') return;
       down.pinch = { id: e.pointerId, q: p, d: Math.max(30, Math.hypot(p[0] - down.q[0], p[1] - down.q[1])), s: chosen.s };
@@ -2273,6 +2279,11 @@ function run(def, host, env) {
     } else d.used = 1;
   }
   function onMove(e) {
+    if (many.has(e.pointerId)) {
+      idle = now;
+      guard(() => def.hands('move', e.pointerId, pos(e), kit));
+      return;
+    }
     if (!down) return;
     if (down.pinch && e.pointerId === down.pinch.id) {
       down.pinch.q = pos(e);
@@ -2418,6 +2429,10 @@ function run(def, host, env) {
   }
   function onUp(e) {
     const c = e.type === 'pointercancel';
+    if (many.delete(e.pointerId)) {
+      guard(() => def.hands(c ? 'cancel' : 'up', e.pointerId, pos(e), kit));
+      return;
+    }
     if (press && press.p === e.pointerId) {
       const q = press;
       press = null;

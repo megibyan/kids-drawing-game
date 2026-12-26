@@ -11,6 +11,7 @@ import { CLOTH_BONES, CUTS, ClothMover, wearCloth, readPlace, kindOf, clothTime,
 import { buildStage, SETS, MOODS, WALL } from './dress-stage.js';
 import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
 import { neat } from './help.js';
+import { createPlays, MODES, pieceBody, pieceTools, pieceSamples, FRIEND_PIC } from './dress-play.js';
 import { starArt, starTable, turned } from './star.js';
 
 const PI = Math.PI,
@@ -22,6 +23,7 @@ const PI = Math.PI,
   WORN = 1.6; // the paper is 2 * UNIT doll units wide and MID is its middle
 // The table's glossy look stands for silk here and its crystals for glass; the buttons get the fitting pictures while this world is open.
 const FABRIC = { glass: 'silk', candy: 'glass', glitter: 'glitter', wool: 'wool', metal: 'metal', glow: 'glow' };
+const onStage = (kit) => kit.stage === 'show' || (!!S && !!S.plays && S.plays.on); // the camera of the audience
 const DECOR = { motif: 1, star: 1 }; // parts that lie on a garment and have no place on the child of their own
 const RANK = { shoes: 0, trousers: 0, top: 1, skirt: 2, dress: 2 };
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -259,7 +261,7 @@ class Figure {
   live(dt) {
     const m = this.mover,
       kit = this.kit;
-    if (m.mode === 'draw' || kit.stage === 'show') {
+    if (m.mode === 'draw' || onStage(kit)) {
       m.lookAt(null);
       return;
     }
@@ -671,6 +673,7 @@ function placeTray(kit) {
       tap: () => goTo(kit, id),
     })),
     { id: 'make-piece', name: 'Draw something for the stage', pic: ART.piece, tap: () => (kit.tray(null), kit.begin({ kind: 'piece' })) },
+    { id: 'make-friend', name: 'Draw a friend', pic: FRIEND_PIC, tap: () => (kit.tray(null), kit.begin({ kind: 'piece', data: { face: 1, move: 'walk' } })) },
   ]);
 }
 function goTo(kit, id) {
@@ -889,7 +892,7 @@ function goal(kit) {
     x1 = -9,
     z1 = -9,
     tall = 1.75;
-  if (stage === 'show') [x0, x1, z1] = port ? [-1.12, 1.12, 0.6] : [-1.9, 1.9, 0.6];
+  if (onStage(kit)) [x0, x1, z1] = port ? [-1.12, 1.12, 0.6] : [-1.9, 1.9, 0.6];
   else
     for (const t of kit.things) {
       if (t.kind === 'wall' || (t.kind === 'cloth' && t.data.on !== null)) continue;
@@ -902,7 +905,7 @@ function goal(kit) {
   if (x0 > x1) [x0, x1, z1] = [-0.6, 0.6, 0.3];
   const hh = Math.max(tall / 1.36, ((x1 - x0) / 2 / th) * tv * (port ? 1.06 : 1.17), port ? 1.75 : 1.28),
     d = hh / tv,
-    y = (stage === 'show' ? 2 * (footOf(kit) - (port ? 0.1 : 0.07)) - 1 : port ? 0.42 : 0.5) * hh, // in the show the feet stay above the audience
+    y = (onStage(kit) ? 2 * (footOf(kit) - (port ? 0.1 : 0.07)) - 1 : port ? 0.42 : 0.5) * hh, // in the show the feet stay above the audience
     cx = (x0 + x1) / 2;
   return [cx, y + d * 0.1, z1 + d, cx, y, z1];
 }
@@ -1075,10 +1078,8 @@ const KINDS = {
         ],
       },
     },
-    make(t, kit) {
-      const b = kit.standing(t.art, 0.6, { thick: 0.22 });
-      return { ...b, tap: () => (kit.jump(t), kit.play('squeak')) };
-    },
+    make: pieceBody,
+    tools: pieceTools,
     spot: (t, kit) => [kit.port ? (Math.random() < 0.5 ? -0.8 : 0.8) : Math.random() < 0.5 ? -1.7 : 1.7, -1.1],
   },
 };
@@ -1214,7 +1215,8 @@ export const dressWorld = makeWorld({
   *place(kit) {
     return yield* buildStage(kit, SETS.includes(kit.state.set) ? kit.state.set : 'castle');
   },
-  samples: () => clothSamples(),
+  samples: () => [...clothSamples(), ...pieceSamples()],
+  hands: (type, id, p, kit) => !!S && S.plays.touch(type, id, p),
   kinds: KINDS,
   helpShape: HELPSHAPES,
   helpText: "Dotted: the child's line. Coloured: what it becomes. All clothes change when you close this.",
@@ -1244,6 +1246,8 @@ export const dressWorld = makeWorld({
       },
     };
     kit.state.set = kit.state.set || 'castle';
+    S.plays = createPlays(kit, { kids, figure, wall, bring: (k) => bringKid(k, 'a') });
+    if (kit.stage !== 'show') S.plays.wake();
     if (!kids(kit).length && !clothes(kit).length && !kit.bin.length) {
       bringKid(kit, 'a');
       S.first = true;
@@ -1258,9 +1262,11 @@ export const dressWorld = makeWorld({
   ready(kit) {
     S.ready = true;
     if (kit.stage === 'show') kit.place.show(true);
+    S.plays.ready();
     kids(kit).forEach((t) => figure(kit, t.id) && figure(kit, t.id).mover.play('wave'));
   },
   turned(port, kit) {
+    if (S.plays.on) return S.plays.turned();
     if (kit.stage === 'show') {
       const F = cast(kit),
         L = lineUp(kit, F);
@@ -1333,8 +1339,9 @@ export const dressWorld = makeWorld({
         q.next();
       } else if (q.next(dt).done && S.play === q) S.play = null;
     }
+    S.plays.step(dt);
     shoot(kit, dt);
-    P.frame(kit.cam, sewing, kit.stage === 'show' ? footOf(kit) : 0.8);
+    P.frame(kit.cam, sewing, onStage(kit) ? footOf(kit) : 0.8);
   },
   drop(t, p, kit) {
     if (t.kind !== 'cloth') return false;
@@ -1398,6 +1405,7 @@ export const dressWorld = makeWorld({
     return true;
   },
   buttons(kit) {
+    if (MODES[kit.stage]) return S.plays.on ? S.plays.buttons() : [];
     if (kit.stage === 'show')
       return [
         { id: 'stop', name: 'Back', pic: PIC.back, tap: () => closeShow(kit) },
@@ -1434,6 +1442,7 @@ export const dressWorld = makeWorld({
       ...(all.length ? [{ id: 'wardrobe', name: 'Wardrobe', pic: ART.wardrobe, tap: () => wardrobe(kit) }] : []),
       { id: 'places', name: 'Another place', pic: setPic(kit.state.set || 'castle'), tap: () => placeTray(kit) },
       ...(all.length ? [{ id: 'show', name: 'Start the show', pic: ART.show, bg: '#fff1c4', tap: () => openShow(kit) }] : []),
+      S.plays.button(),
     ];
   },
   left: (kit) =>
