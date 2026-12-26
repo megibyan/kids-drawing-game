@@ -1,4 +1,4 @@
-// The way a child takes through the dress-up world. node t_dress.mjs <what> <size>   what: first, all, show, sets, tidy
+// The way a child takes through the dress-up world. node t_dress.mjs <what> <size>   what: first, all, show, sets, tidy, tuck
 import { open } from './kit_test.mjs';
 const [what = 'first', size = '402x874', hash = 'en'] = process.argv.slice(2);
 export const P = {
@@ -383,6 +383,108 @@ if (what === 'calm') {
   for (let i = 0; i < 6; i++) {
     await z(2000);
     await T.pic('calm' + i);
+  }
+}
+if (what === 'tuck') {
+  // what is worn underneath stays inside what covers it, seen from all round, standing and in motion
+  const scale = (p, kx, ky = 1, cy = -0.2) => p.map(([x, y]) => [x * kx, cy + (y - cy) * ky]),
+    box = (x, y1, y0) => [[-x, y1], [x, y1], [x, y0], [-x, y0], [-x, y1]],
+    narrow = [[-0.1, 0.07], [-0.2, 0.03], [-0.2, -0.04], [-0.13, -0.06], [-0.11, -0.2], [-0.24, -0.62], [0.24, -0.62], [0.11, -0.2], [0.13, -0.06], [0.2, -0.04], [0.2, 0.03], [0.1, 0.07], [-0.1, 0.07]],
+    loose = [[-0.27, -0.1], [-0.38, -0.76], [-0.05, -0.76], [0, -0.45], [0.05, -0.76], [0.38, -0.76], [0.27, -0.1], [-0.27, -0.1]],
+    coat = [[0.05, 0.08], [0.3, 0.02], [0.32, -0.12], [0.2, -0.1], [0.22, -0.6], [0.06, -0.6], [0.05, -0.05], [-0.05, -0.05], [-0.06, -0.6], [-0.22, -0.6], [-0.2, -0.1], [-0.32, -0.12], [-0.3, 0.02], [-0.05, 0.08], [0.05, 0.08]];
+  // name: doll, inner, outer. A piece: [want, outline, view]
+  const SETS = {
+    'trousers+dress': ['c', ['trousers', P.trousers], ['dress', P.dress]],
+    'loose+narrow': ['a', ['trousers', loose], ['dress', narrow]],
+    'trousers+shirt': ['b', ['trousers', scale(P.trousers, 1.5)], ['top', P.top]],
+    'shirt+dress': ['d', ['top', P.top], ['dress', P.dress]],
+    'wideshirt+narrow': ['e', ['top', scale(P.top, 1.15, 1.2)], ['dress', narrow]],
+    'dress+dress': ['f', ['dress', P.dress], ['dress', narrow]],
+    'shirt+skirt': ['c', ['top', scale(P.top, 1.2, 1.3)], ['skirt', [[-0.15, -0.2], [-0.3, -0.56], [0.3, -0.56], [0.15, -0.2], [-0.15, -0.2]]]],
+    'trousers+coat': ['b', ['trousers', loose], ['dress', coat]],
+    'trousers+cape': ['a', ['trousers', loose], ['cape', P.cape, 'back']],
+  };
+  await face('c');
+  await T.act('back');
+  await sew('front', P.trousers, 7);
+  await sew('front', P.dress, 1);
+  await z(2600);
+  await T.pic('drawn');
+  // SEEN: which share of the inner piece shows where the outer one covers it. The outer one and the doll are laid down as pictures of depth from eight sides, in the pose of this moment.
+  await T.ev(`(()=>{const K=G.kit,V=new K.THREE.Vector3(),sum=(a)=>{let h=0;for(const v of a)h=(h*31+Math.round(v*1e5))|0;return h};
+    window.FIG=()=>K.body(K.find(K.state.cur)).fig;
+    window.PAIR=()=>{const L=K.things.filter(t=>t.kind==='cloth'&&t.data.on===K.state.cur),w=(t)=>FIG().worn.get(t.id);return L.map(w)};
+    window.LOOKS=()=>PAIR().map(w=>sum(w.mesh.geometry.attributes.position.array)+'/'+sum(w.mesh.geometry.attributes.skinWeight.array)+'/'+w.layer).sort().join(' ');
+    window.SUM=(w)=>sum(w.mesh.geometry.attributes.position.array)+'/'+sum(w.mesh.geometry.attributes.normal.array)+'/'+sum(w.mesh.geometry.attributes.skinWeight.array);
+    window.WEAR=(L)=>{for(const t of K.things.filter(t=>t.kind==='cloth'))K.remove(t);window.OLD=window.OLD||{};
+      return L.map(([want,p,view='front',c])=>{const x=document.createElement('canvas');x.width=x.height=512;const g=x.getContext('2d');g.fillStyle=c;g.fillRect(0,0,512,512);
+        const art={...window.ART,points:p,lines:[p],frame:{x:0,y:0,s:1},tex:x};return K.add('cloth',{x:0,z:0,art,data:{on:K.state.cur,view,want,slot:view==='back'?'back':'body',fixed:1}}).id})};
+    window.ART={...K.things.find(t=>t.kind==='cloth').art,relief:null};
+    window.SEEN=(a,b,drawn,low=0)=>{const g=.007,N=300,pos=(w)=>{const m=w.mesh,n=m.geometry.attributes.position.count,o=new Float32Array(n*3);m.skeleton.update();for(let i=0;i<n;i++){m.getVertexPosition(i,V);V.toArray(o,i*3)}return o},
+      A=pos(a),S=[b.mesh,FIG().body.mesh].map(mesh=>[pos({mesh}),mesh.geometry.index?mesh.geometry.index.array:Uint32Array.from({length:mesh.geometry.attributes.position.count},(_,i)=>i)]),R=drawn||a.mesh.geometry.attributes.position.array,si=a.mesh.geometry.attributes.skinIndex.array,sw=a.mesh.geometry.attributes.skinWeight.array,
+      B=b.info.box,back=b.info.slot==='back',lo=Math.max(low,B.y0+(b.info.kind==='dress'||b.info.kind==='skirt'?.1:.05)),hi=Math.min(.68,B.y1-.04);let all=0;const zone=[];
+      for(let i=0;i<R.length/3;i++){const y=R[i*3+1];let arm=0;for(let d=0;d<4;d++)if(si[i*4+d]>=3&&si[i*4+d]<=6)arm+=sw[i*4+d];if(y>lo&&y<hi&&arm<.3)zone.push(i)}
+      const J=a.mesh.geometry.index.array,is=new Set(zone);for(let t=3;t<J.length;t+=3)if(is.has(J[t])&&is.has(J[t+1])&&is.has(J[t+2]))zone.push(-t); // and the middle of every triangle
+      const by=[];for(let v=0;v<8;v++){if(back&&v!==4)continue;const c=Math.cos(v*Math.PI/4),s=Math.sin(v*Math.PI/4),D=new Float32Array(N*N).fill(-9),X=(P,i)=>[(P[i]*c-P[i+2]*s)/g+N/2,(P[i+1]+.3)/g,P[i]*s+P[i+2]*c];
+        for(const [Q,I] of S)for(let t=0;t<I.length;t+=3){const [ax,ay,az]=X(Q,I[t]*3),[bx,by,bz]=X(Q,I[t+1]*3),[cx,cy,cz]=X(Q,I[t+2]*3),det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<1e-9)continue;
+          for(let j=Math.max(0,Math.ceil(Math.min(ay,by,cy)));j<=Math.min(N-1,Math.max(ay,by,cy));j++)for(let i=Math.max(0,Math.ceil(Math.min(ax,bx,cx)));i<=Math.min(N-1,Math.max(ax,bx,cx));i++){const u=((by-cy)*(i-cx)+(cx-bx)*(j-cy))/det,w=((cy-ay)*(i-cx)+(ax-cx)*(j-cy))/det,q=1-u-w;if(u<-.01||w<-.01||q<-.01)continue;const z=u*az+w*bz+q*cz;if(z>D[j*N+i])D[j*N+i]=z}}
+        let n=0;for(const i of zone){const [x,y,z]=i<0?[0,1,2].map(d=>(X(A,J[-i]*3)[d]+X(A,J[1-i]*3)[d]+X(A,J[2-i]*3)[d])/3):X(A,i*3),k=Math.floor(y)*N+Math.floor(x);if(z>Math.max(D[k],D[k+1],D[k+N],D[k+N+1])+.0003){n++;if(window.WHERE)WHERE.push([v,...[0,1,2].map(d=>+a.mesh.geometry.attributes.position.array[(i<0?J[-i]:i)*3+d].toFixed(3))].join(' '))}}by.push(n);all+=n}
+      return {seen:+(all/Math.max(1,zone.length*by.length)).toFixed(4),zone:zone.length,by:by.join(' ')}};0})()`);
+  const alone = (i) => T.ev(`(()=>{const w=PAIR()[${i}];return SUM(w)})()`),
+    MOVES = { still: 'f.mover.yaw=0', side: 'f.mover.yaw=1.57', behind: 'f.mover.yaw=3.14' };
+  const see = async (n, most) => {
+    const r = await T.ev(`(()=>{const [a,b]=PAIR();window.WHERE=[];return SEEN(a,b,window.DRAWN)})()`);
+    if (r.seen > most) console.log('   at', await T.ev(`(()=>{const w=WHERE;return w.filter((_,i)=>i%Math.ceil(w.length/14)===0).join(' | ')})()`));
+    T.ok(`${n}: ${JSON.stringify(r)}`, r.zone > 100 && r.seen <= most);
+  };
+  for (const [n, [kid, a, b]] of Object.entries(SETS)) {
+    if (process.env.ONLY && !process.env.ONLY.split(',').includes(n)) continue;
+    await T.ev(`(()=>{const t=G.kit.find(G.kit.state.cur);t.data.k='${kid}';delete t.data.look;G.kit.remake(t);WEAR([${JSON.stringify([a[0], a[1], a[2] || 'front', '#2060ff'])}]);0})()`);
+    await z(500);
+    const was = await alone(0);
+    await T.ev(`(()=>{window.DRAWN=PAIR()[0].mesh.geometry.attributes.position.array.slice();WEAR([${[a, b].map((q, i) => JSON.stringify([q[0], q[1], q[2] || 'front', i ? '#ff3040' : '#2060ff']))}]);0})()`);
+    await z(700);
+    const cape = n === 'trousers+cape'; // it blows about, so it is only looked at from behind, and not while it flies
+    await see(n + ', standing', cape ? 0.03 : 0.002);
+    for (const [m, js] of Object.entries(MOVES)) {
+      await T.ev(`(()=>{const f=FIG();f.mover.play&&0;${js};0})()`);
+      await z(350);
+      await T.pic(n + '-' + m);
+    }
+    await T.ev(`(FIG().mover.yaw=0,FIG().mover.play('twirl'),0)`);
+    let worst = 0;
+    for (let i = 0; i < 9; i++) {
+      await z(170);
+      const r = await T.ev(`(()=>{const [a,b]=PAIR();return SEEN(a,b,window.DRAWN,b.info.skirt?.44:0).seen})()`);
+      worst = Math.max(worst, r);
+      if (i === 4) await T.pic(n + '-twirl');
+    }
+    T.ok(`${n}, turning: ${worst}`, cape || worst <= 0.002);
+    await z(1500);
+    const both = await T.ev('LOOKS()');
+    if (a[0] !== b[0]) {
+      await T.ev(`(WEAR([${[b, a].map((q) => JSON.stringify([q[0], q[1], q[2] || 'front', '#20c060']))}]),0)`);
+      await z(600);
+      const other = await T.ev('LOOKS()');
+      T.ok(`${n}: the same whichever was made first`, other === both);
+      if (other !== both) console.log(both, '|', other);
+    }
+    await T.ev(`(()=>{const L=G.kit.things.filter(t=>t.kind==='cloth'),o=L.find(t=>t.data.want==='${b[0]}'&&(${a[0] !== b[0]}||t===L.at(-1)));G.kit.remove(o);0})()`);
+    await z(500);
+    if (n === 'trousers+dress') T.ok('worked out in ' + (await T.ev(`(()=>{const f=FIG(),t=performance.now();for(let i=0;i<5;i++)f.lay();return ((performance.now()-t)/5).toFixed(1)})()`)) + ' ms, only when clothes change', !(await T.ev('FIG().relay')));
+    T.ok(`${n}: alone again it is as it was drawn`, (await alone(0)) === was);
+  }
+  if (!process.env.ONLY) {
+    await T.ev(`(WEAR([${[SETS['dress+dress'][1], SETS['dress+dress'][2], SETS['trousers+dress'][1]].map((q, i) => JSON.stringify([q[0], q[1], 'front', ['#ff3040', '#ffd040', '#2060ff'][i]]))}]),0)`);
+    await z(800);
+    const a = await T.ev('LOOKS()');
+    await T.reopen();
+    await z(1200);
+    await T.ev(`(()=>{const K=G.kit,sum=(a)=>{let h=0;for(const v of a)h=(h*31+Math.round(v*1e5))|0;return h},f=K.body(K.find(K.state.cur)).fig;window.LOOKS=()=>[...f.worn.values()].map(w=>sum(w.mesh.geometry.attributes.position.array)+'/'+sum(w.mesh.geometry.attributes.skinWeight.array)+'/'+w.layer).sort().join(' ');0})()`);
+    const b = await T.ev('LOOKS()');
+    T.ok('three pieces are the same after opening again', a === b);
+    if (a !== b) console.log(a, '|', b);
+    await T.pic('reopened');
   }
 }
 await T.clean();

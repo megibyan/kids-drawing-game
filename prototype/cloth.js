@@ -1018,6 +1018,194 @@ function bodyCloth(pts, M, info, layer = 0) {
   let under = 0;
   for (const s of [1, -1]) if (ins(s * 0.3, 0.48)) under++;
   info.tent = under;
+  info.legs = shoes ? 0.34 : cut;
+  info.bones = weights;
+}
+
+// ------------------------------------------------------------------ what is worn underneath is tucked in
+/** The room inside a garment in the rest pose. is(x, y, z, gap, outwards x, y): is this point inside, and not nearer to the cloth than gap? */
+function roomIn(geo) {
+  const g = 0.006,
+    P = geo.attributes.position.array,
+    I = geo.index.array;
+  let x0 = 9,
+    y0 = 9,
+    x1 = -9,
+    y1 = -9;
+  for (let i = 0; i < P.length; i += 3) {
+    x0 = Math.min(x0, P[i]);
+    x1 = Math.max(x1, P[i]);
+    y0 = Math.min(y0, P[i + 1]);
+    y1 = Math.max(y1, P[i + 1]);
+  }
+  const nx = Math.ceil((x1 - x0) / g) + 2,
+    ny = Math.ceil((y1 - y0) / g) + 2,
+    F = new Float32Array(nx * ny).fill(-9),
+    K = new Float32Array(nx * ny).fill(9),
+    near = new Uint32Array(nx * ny * 2); // the point of the cloth that is nearest there, in front and behind
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3,
+      b = I[t + 1] * 3,
+      c = I[t + 2] * 3,
+      ax = (P[a] - x0) / g,
+      ay = (P[a + 1] - y0) / g,
+      bx = (P[b] - x0) / g,
+      by = (P[b + 1] - y0) / g,
+      cx = (P[c] - x0) / g,
+      cy = (P[c + 1] - y0) / g,
+      det = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+    if (Math.abs(det) < 1e-9) continue;
+    for (let j = Math.ceil(Math.min(ay, by, cy)); j <= Math.max(ay, by, cy); j++)
+      for (let i = Math.ceil(Math.min(ax, bx, cx)); i <= Math.max(ax, bx, cx); i++) {
+        const u = ((by - cy) * (i - cx) + (cx - bx) * (j - cy)) / det,
+          v = ((cy - ay) * (i - cx) + (ax - cx) * (j - cy)) / det,
+          w = 1 - u - v;
+        if (u < -1e-3 || v < -1e-3 || w < -1e-3) continue;
+        const z = u * P[a + 2] + v * P[b + 2] + w * P[c + 2],
+          k = j * nx + i;
+        if (z > F[k]) {
+          F[k] = z;
+          near[k * 2] = I[t + (u > v && u > w ? 0 : v > w ? 1 : 2)];
+        }
+        if (z < K[k]) {
+          K[k] = z;
+          near[k * 2 + 1] = I[t + (u > v && u > w ? 0 : v > w ? 1 : 2)];
+        }
+      }
+  }
+  const at = (x, y) => {
+    const i = Math.round((x - x0) / g),
+      j = Math.round((y - y0) / g);
+    return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i;
+  };
+  const si = geo.attributes.skinIndex.array,
+    sw = geo.attributes.skinWeight.array;
+  return {
+    is(x, y, z, gap, ox, oy) {
+      const k = at(x, y);
+      if (k < 0 || F[k] - gap < z || K[k] + gap > z) return false;
+      const q = at(x + ox * gap, y + oy * gap);
+      return q >= 0 && F[q] > -9;
+    },
+    front(x, y) {
+      const k = at(x, y);
+      return k < 0 ? -9 : F[k];
+    },
+    /** The bones of the cloth right over this point, or null where a skirt swings of its own. */
+    bones(x, y, z) {
+      const k = at(x, y);
+      if (k < 0 || F[k] < -8) return null;
+      const n = near[k * 2 + (F[k] - z < z - K[k] ? 0 : 1)] * 4,
+        w = [];
+      for (let d = 0; d < 4; d++) {
+        if (sw[n + d] > 0 && si[n + d] >= BONES.length) return null;
+        w.push(si[n + d], sw[n + d]);
+      }
+      return w;
+    },
+  };
+}
+/** Clothes of the body from the innermost to the outermost (a cape last), as wearCloth made them. Where an outer one goes round the same part of the child, the inner one is
+    drawn in until it lies inside; everywhere else it stays as it was drawn. Always worked out from the drawn form, so the way here does not matter. */
+export function tuckIn(list) {
+  const rooms = [];
+  for (let n = list.length - 1; n >= 0; n--) {
+    const { mesh, info } = list[n],
+      geo = mesh.geometry,
+      A = geo.attributes,
+      P = A.position.array,
+      N = A.normal.array,
+      si = A.skinIndex.array,
+      sw = A.skinWeight.array,
+      raw = geo.userData.drawn;
+    if (raw) {
+      P.set(raw.P);
+      N.set(raw.N);
+      si.set(raw.si);
+      sw.set(raw.sw);
+    }
+    const kept = raw || { P: P.slice(), N: N.slice(), si: si.slice(), sw: sw.slice() },
+      moved = new Uint8Array(P.length / 3),
+      by = [],
+      sleeves = info.box.y1 > 0.68; // wide trousers touch the hands, but they are not worn on the arms
+    let some = false;
+    for (const o of rooms)
+      for (let i = 0; i < moved.length; i++) {
+        const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+        let arm = 0;
+        if (sleeves) for (let d = 0; d < 4; d++) if (kept.si[i * 4 + d] >= B.armL && kept.si[i * 4 + d] <= B.foreR) arm += kept.sw[i * 4 + d];
+        const q = drawnIn(p, o, arm > 0.5, info);
+        if (!q) continue;
+        P.set(q, i * 3);
+        moved[i] = 1;
+        by[i] = o;
+        some = true;
+      }
+    if (some) {
+      geo.userData.drawn = kept;
+      for (let i = 0; i < moved.length; i++) {
+        if (!moved[i]) continue;
+        const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]],
+          w = by[i].bones(...p) || info.bones(...p); // it has moved: it goes with what lies over it now
+        for (let d = 0; d < 4; d++) {
+          si[i * 4 + d] = w[d * 2];
+          sw[i * 4 + d] = w[d * 2 + 1];
+        }
+      }
+      geo.computeVertexNormals();
+      for (let i = 0; i < moved.length; i++) if (!moved[i]) for (let d = 0; d < 3; d++) N[i * 3 + d] = kept.N[i * 3 + d];
+    }
+    if (some || raw) for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) A[k].needsUpdate = true;
+    if (!some) delete geo.userData.drawn;
+    if (n) rooms.push({ ...roomIn(geo), info });
+  }
+}
+/** Where a point has to go to lie inside the garment o, or null: it does already, or nothing covers it there. */
+function drawnIn([x, y, z], o, arm, info) {
+  if (o.info.cape) {
+    // a cape covers the back only: what stands out behind is pressed flat under it. For a skirt the cape makes room by itself.
+    if (arm || o.front(x, y) < -8 || (info.skirt && y < 0.53)) return null;
+    const q = Math.min(o.info.cape.depth(x, y) + 0.018, -bodyDepth(x, y, -1) - 0.009);
+    return z < q ? [x, y, q] : null;
+  }
+  const ways = [];
+  if (arm) {
+    const s = Math.sign(x) || 1,
+      t = Math.max(0, armDist(x, y)[1]);
+    ways.push([armPoint(s, t), D.armDir[0] * s, D.armDir[1]]);
+  } else {
+    if (y < 0.36 && (info.legs !== null || o.info.legs !== null)) ways.push([[(Math.sign(x) || 1) * D.legX, y, 0], 0, 1]);
+    ways.push([[0, y, 0], 0, 1]);
+  }
+  // Deep inside it may even sink into the doll. Near an edge of what is worn on top, and where legs show when a skirt flies up, it stays outside of the skin.
+  const deep = !arm && y > 0.42 && o.is(0, y + 0.05, 0, 0, 0, 0) && o.is(0, y - 0.05, 0, 0, 0, 0),
+    // a skirt swings: further down there is more air between it and what is worn below
+    gap = (deep ? 0.02 : 0.008) + (o.info.skirt && !arm ? clamp((0.5 - y) * 0.12, 0, 0.045) : 0);
+  for (const [c, ax, ay] of ways) {
+    const dx = x - c[0],
+      dy = y - c[1],
+      r = Math.hypot(dx, dy, z),
+      f = Math.hypot(dx, dy) || 1,
+      ox = dx / f,
+      oy = dy / f;
+    // the hem of what is worn on top is a line, the points are not: what lies just beyond it is drawn in with the rest
+    for (const by of [0, 0.012, -0.012]) {
+      for (let d = 0; d < r; d += 0.003) {
+        const k = 1 - d / r,
+          px = c[0] + dx * k,
+          py = c[1] + dy * k,
+          pz = z * k,
+          qx = px + ax * by,
+          qy = py + ay * by;
+        if (o.is(qx, qy, pz, gap, ox, oy)) return d ? [px, py, pz] : null;
+        if (deep) continue;
+        const off = footed(px, py, pz);
+        if ((off < 0.017 && y < 0.28 && o.is(qx, qy, pz, 0.026, ox, oy)) || (off < (y < 0.42 ? 0.005 : 0.011) && o.is(qx, qy, pz, 0.005, ox, oy))) return d ? [px, py, pz] : null;
+        if (off < 0.003 && y < 0.3) break; // the skin comes first: here nothing goes round it
+      }
+    }
+  }
+  return null;
 }
 
 // ------------------------------------------------------------------ a sign: lies on whatever is outermost there and goes with it
