@@ -105,11 +105,13 @@ const PARTS = {
       const t0 = Date.now();
       ok(k + ' is used by itself', await on(k, 20000));
       console.log('   after', ((Date.now() - t0) / 1000).toFixed(1), 's');
+      const first = ((await play()).find((v) => v.t === id && ['on', 'play'].includes(v.phase)) || {}).pet;
       for (let i = 0; i < 4; i++) {
         await z(k === 'slide' ? 700 : 1100);
         await T.pic(k + i);
       }
-      ok('and comes off again', await T.until(async () => !(await play()).some((v) => v.t === id && v.phase === 'on' && v.a > 26), 100) && (k === 'ball' || k === 'slide' ? await T.until(async () => !(await play()).some((v) => v.t === id), 25000) : true));
+      // the one that got on gets off by itself; another one may take its place at once
+      ok('and comes off again', !!first && (await T.until(async () => !(await play()).some((v) => v.t === id && v.pet === first), 45000)));
       await bare();
       await z(700);
       ok('nobody hangs in the air', await T.ev(`G.kit.things.filter((t) => t.kind === 'animal').every((t) => { const b = G.kit.body(t); return !b.ride && b.c.air < 0.9 && Math.abs(b.c.size - b.full()) < 0.05 * b.full(); })`));
