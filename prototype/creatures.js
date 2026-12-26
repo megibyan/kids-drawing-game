@@ -2011,7 +2011,11 @@ export function makeCreature(plan, o = {}) {
     const low = B.hipH + B.oy,
       ty = lerp(low, bx.y1, plan.neck || B.neck ? 0.25 : 0.38);
     let tx = side ? (dir > 0 ? bx.x0 : bx.x1) : plan.c[0];
+    let tailY = ty;
     if (side) for (let t = 0; t < 60 && sample(D, tx, ty) < 0.05; t++) tx += dir * 0.03;
+    // a drawn tail goes away for the new one, so the new one grows where that one grew
+    const own9 = limb.find((l) => l.kind === 'tail' && l.base);
+    if (own9) [tx, tailY] = [own9.base[0] + dir * 0.05, own9.base[1]];
     const line = [];
     for (let i = 0; i < 6; i++) {
       const t = i / 5,
@@ -2023,7 +2027,7 @@ export function makeCreature(plan, o = {}) {
       s,
       ears,
       earSize: es,
-      tail: { at: [tx - B.ox, ty - B.oy, side ? 0 : -B.height(tx, ty) * 0.8], back: side ? [-dir, 0] : [0.4, -0.92], s: 0.36 * s, host: side ? 0 : topW(tx, ty) },
+      tail: { at: [tx - B.ox, tailY - B.oy, side ? 0 : -B.height(tx, tailY) * 0.8], back: side ? [-dir, 0] : [0.4, -0.92], s: 0.36 * s, host: side ? 0 : topW(tx, tailY) },
       mane: {
         line,
         s: s * 0.85,
@@ -2114,7 +2118,7 @@ export function makeCreature(plan, o = {}) {
         },
       });
     }
-    if (an) B.more(bag, hair);
+    if (an) B.more(bag, hair, tailName);
     const old = mesh.geometry,
       g = bag.geometry(B.base),
       I = g.index.array;
@@ -2889,9 +2893,23 @@ export function makeCreature(plan, o = {}) {
     if (on && !C.stay) C.go = null;
     C.stay = on;
   };
-  /** watch(f): it stays and shows itself as long as f() says so, for a row of buttons that changes it. */
+  /** watch(f): as long as f() says so it stays, comes a bit nearer (bigger) and turns its face to the child, for a row of buttons that changes it. */
   let watched = null;
-  C.watch = (f) => (watched = f);
+  C.watch = (f) => {
+    watched = f;
+    asideIn = 0;
+  };
+  let asideIn = 0;
+  /** Who stands before the one that is being changed goes round behind it. */
+  function aside(dt) {
+    if ((asideIn -= dt) > 0) return;
+    asideIn = 1.2;
+    for (const q of (C.world && C.world.others) || [])
+      if (q !== C && q.wish && !q.stay && !q.held && !q.go && !q.riding && q.z > C.z - 0.1 && Math.abs(q.x - C.x) < 1.5 * C.size + q.radius) {
+        const s = q.x >= C.x ? 1 : -1;
+        q.wish('go', keepIn(C.x + s * (1.9 * C.size + q.radius), C.z - 0.8));
+      }
+  }
   function idle(dt) {
     if ((idleIn -= dt) > 0 || C.hold || C.stay) return;
     const r = Math.random(),
@@ -3227,8 +3245,15 @@ export function makeCreature(plan, o = {}) {
     dt9 = dt;
     if (watched) {
       C.stay = !!watched();
-      if (C.stay) C.go = null;
-      else watched = null;
+      if (C.stay) {
+        C.go = null;
+        C.grow = 1.4;
+        aside(dt);
+        if (side && !C.act && !C.held) turn(Math.cos(C.heading) >= 0 ? 0.62 : PI - 0.62, dt, 0.7);
+      } else {
+        watched = null;
+        C.grow = 1;
+      }
     }
     C.world = world;
     clock += dt;

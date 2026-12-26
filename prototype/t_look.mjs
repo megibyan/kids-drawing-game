@@ -53,6 +53,16 @@ async function inWorld(world, size = '402x874', only) {
       await reach('look-' + k);
       await wait(120);
       if (id === list[0]) await T.pic('row-' + k);
+      if (id === list[0]) {
+        for (const o of ['mouth', 'ear', 'tail', 'coat', 'mark', 'mane']) {
+          await T.act('close-tray');
+          await reach('look-' + o);
+          await wait(250);
+          await T.pic('row-' + o);
+        }
+        await T.act('close-tray');
+        await reach('look-' + k);
+      }
       await reach(`look-${k}-3`);
       T.ok(`${id}: ${k} 3 is worn at once and kept`, await T.ev(`(()=>{const q=${of(id)};return q.t.data.look.${k}===3&&q.c.wears().${k}===3})()`));
       await T.act('close-tray');

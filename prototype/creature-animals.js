@@ -237,7 +237,8 @@ export const ANIMALS = {
     bend: [0.4, 0.45, 0.5],
     acts: ['swing', 'stomp', 'shake'],
     more(q) {
-      // the thorns at the end of the tail
+      // the thorns at the end of its own tail
+      if (q.tailName !== 'dino') return;
       for (const [u, z] of [
         [1.42, 1],
         [1.42, -1],
@@ -330,7 +331,7 @@ function whiskers(q, k = 1) {
   if (k === 1) q.nose(0.325, -0.05, 0.034, TONES.pink);
   for (const z of [-1, 1])
     for (const y of [-0.03, 0.03])
-      q.bag.tube([q.head(0.22, -0.045 + y * 0.6, z * 0.1, 0.009), q.head(0.13, -0.035 + y * 2.4, z * (0.3 * k + 0.05), 0.0055)], q.o({ n: 4, m: 2, round: 0, bone: q.headBone, col: () => TONES.white }));
+      q.bag.tube([q.head(0.25 * k, (-0.09 + y * 0.5) * k, z * 0.09, 0.009), q.head(0.17 * k, (-0.09 + y * 1.7) * k, z * (0.31 * k + 0.04), 0.0055)], q.o({ n: 4, m: 2, round: 0, bone: q.headBone, col: () => TONES.white }));
 }
 
 // ===================================================================== laying the animal over the drawing
@@ -338,7 +339,9 @@ const pill = (x, y, a, b, k = 1) => {
   const dx = b[0] - a[0],
     dy = b[1] - a[1],
     t = clamp(((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1e-9));
-  return lerp(a[2], b[2], t) * k - Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t);
+  const ex = x - a[0] - dx * t,
+    ey = y - a[1] - dy * t;
+  return (a[2] + (b[2] - a[2]) * t) * k - Math.sqrt(ex * ex + ey * ey); // hypot() is many times slower
 };
 const chain = (x, y, l, k = 1, m = -9) => {
   if (l.length === 1) return Math.max(m, l[0][2] * k - Math.hypot(x - l[0][0], y - l[0][1]));
@@ -381,7 +384,7 @@ export function fit(plan, id) {
     all = parts.flat(),
     neck0 = S.neck[0],
     nl = S.neck.length;
-  const n = 34,
+  const n = 30,
     cells = [];
   let area = 0;
   const pad = 0.12;
@@ -757,8 +760,9 @@ export function animalBody(plan, K, { puff, UV }) {
       ];
     };
   /** Everything only this animal has, again and again with other colours: more(bag, hair). */
-  function more(target, hair) {
+  function more(target, hair, tailName) {
     const q = {
+      tailName,
       bag: target,
       s,
       dir,
@@ -850,7 +854,7 @@ export function animalBody(plan, K, { puff, UV }) {
             },
           };
         if (S.wings.kind === 'feather') featherWing(target, { ...o9, col: (row, t) => (row === 1 ? [0.96, 0.95, 1, 0.5] : row === 2 ? [1, 1, 1, 1] : hair(t * 0.8)) });
-        else skinWing(target, { ...o9, col: (row, t) => (row === 1 ? (t < 0.12 ? [0.9, 0.9, 0.9, 1] : hair(0.9)) : [0.92, 0.92, 0.92, 1]) });
+        else skinWing(target, { ...o9, col: (row, t) => (row === 1 ? hair(0.9) : [0.92, 0.92, 0.92, 1]) });
       }
   }
 

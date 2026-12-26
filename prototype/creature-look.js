@@ -100,11 +100,10 @@ function manePic(n, h) {
   ][n || 0]();
 }
 const tuftPic = (h) => `<path d="M17 13c-3-6-1-9 1-10 0 3 2 4 3 4-1-4 2-7 5-7-1 3 0 4 1 5 2-3 5-3 6-1-3 1-4 4-3 9z" fill="${h}" ${line()}/>`;
-/** The face of an animal with this look. close: only the part that is chosen there, big. */
-function faceSvg(l, c, close = '') {
-  const h = darker(c),
-    zoom = { eye: 'translate(-24 -27) scale(2)', mouth: 'translate(-31 -51) scale(2.300)' }[close] || '';
-  return `<g transform="${zoom}">${manePic(l.mane, h)}${earPic(l.ear, c)}<path d="M24 11C12 11 8 20 8 29c0 10 7 16 16 16s16-6 16-16c0-9-4-18-16-18z" fill="${c}" ${line(close ? 1.3 : 2.4)}/>${l.mane === 5 ? tuftPic(h) : ''}${eyePic(l.eye, 17.5, 25, 5, c)}${eyePic(l.eye, 30.5, 25, 5, c)}${mouthPic(l.mouth, 24, 36, 0.95)}</g>`;
+/** The face of an animal with this look. */
+function faceSvg(l, c) {
+  const h = darker(c);
+  return `<g>${manePic(l.mane, h)}${earPic(l.ear, c)}<path d="M24 11C12 11 8 20 8 29c0 10 7 16 16 16s16-6 16-16c0-9-4-18-16-18z" fill="${c}" ${line(2.4)}/>${l.mane === 5 ? tuftPic(h) : ''}${eyePic(l.eye, 17.5, 25, 5, c)}${eyePic(l.eye, 30.5, 25, 5, c)}${mouthPic(l.mouth, 24, 36, 0.95)}</g>`;
 }
 function tailPic(n, c) {
   const h = darker(c),
@@ -152,7 +151,10 @@ function skinPic(l, c, row) {
   }
   return `<clipPath id="${id}"><path d="${shape}"/></clipPath><path d="${shape}" fill="${c}"/><g clip-path="url(#${id})">${P.join('')}</g><path d="${shape}" ${line(2.4)}/>`;
 }
-const picOf = (row, l, c) => (row === 'tail' ? tailPic(l.tail, c) : row === 'coat' || row === 'mark' ? skinPic(l, c, row) : faceSvg(l, c, row));
+/** Only the eyes or only the mouth, big, on a round piece of the animal. */
+const bitPic = (l, c, row) =>
+  `<circle cx="24" cy="24" r="21" fill="${c}" ${line(2.2)}/>${row === 'eye' ? eyePic(l.eye, 14, 25, 8, c) + eyePic(l.eye, 34, 25, 8, c) : mouthPic(l.mouth, 24, 23, 2.3)}`;
+const picOf = (row, l, c) => (row === 'eye' || row === 'mouth' ? bitPic(l, c, row) : row === 'tail' ? tailPic(l.tail, c) : row === 'coat' || row === 'mark' ? skinPic(l, c, row) : faceSvg(l, c));
 const DICE = `<g transform="rotate(-12 24 24)"><rect x="8" y="8" width="32" height="32" rx="8" fill="#fff" ${line(2.6)}/>${[[16, 16, '#e8404f'], [32, 16, '#2b78f0'], [24, 24, '#ffb31f'], [16, 32, '#1f9d57'], [32, 32, '#9258e2']].map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="3.600" fill="${c}"/>`).join('')}</g>`,
   MORE = `<circle cx="10" cy="24" r="5" fill="#e8404f"/><circle cx="24" cy="24" r="5" fill="#ffb31f"/><circle cx="38" cy="24" r="5" fill="#2b78f0"/>`,
   BACK = `<path d="M15 8L5 17l10 8M6 17h20c22 1 20 25 1 25" fill="none" stroke="${INK}" stroke-width="4.600"/>`,
