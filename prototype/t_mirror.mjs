@@ -170,6 +170,7 @@ const EXTRA = {
     await T.act('noseBig-less');
     await z(500);
     await T.pic('nose');
+    T.ok('the nose is seen whole on the doll', (await M('cmp')) < -0.3);
     T.ok('corrected on the doll', (await T.ev(`${FIG}.body.K.f.noseBig||0`)) < l.f.noseBig);
     await T.act('tune-back');
     await T.act('tune-back');

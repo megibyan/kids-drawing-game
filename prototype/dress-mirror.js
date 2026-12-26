@@ -210,6 +210,7 @@ export function createMirror(kit, help) {
     jumps = [], // the face was suddenly somewhere else: there are two
     page = null, // the open row of choices
     cmp = null, // where the picture and the doll meet, -1..1; null: only the doll
+    auto = 0, // where the border was put by itself
     idle = 0, // s since a finger was in the glass
     pass = -1, // the hand that shows how: 0..1
     passes = 0,
@@ -668,8 +669,12 @@ export function createMirror(kit, help) {
   const open = (p) => {
     page = p;
     kit.ding(p ? 4 : 2);
-    if (p && cmp === null) compare(0);
     if (!p) compare(null);
+    else {
+      // what lies in the middle of the face must be seen whole on the doll; a border that a finger has moved stays
+      const v = ['nose', 'nose2', 'mouth', 'beard'].includes(p) ? -0.42 : 0;
+      if (cmp === null || (cmp === auto && v !== auto)) compare((auto = v));
+    }
     help.say();
   };
   function buttons() {
