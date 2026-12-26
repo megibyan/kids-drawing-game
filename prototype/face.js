@@ -1,0 +1,99 @@
+// The camera for the magic mirror (dress-mirror.js). It exists only in the app: ios/App/Face.swift looks at the child and tells where the face is.
+// Off until a grown-up switches it on. Pictures are shown and forgotten: they are in no save, no cookie and no message to anybody.
+//
+//   faceCan()        this app has the camera part             faceStart(f)   f({ img, f }) for every picture; -> true when the camera runs
+//   faceOn()         a grown-up allowed it                    faceStop()     camera off
+//   faceSwitch(v)    from a grown-up's hand -> real state     faceLook()     -> what the child looks like, or null
+//   faceLive()       the camera runs now
+//
+// f = null (nobody there) or { x, y, w, h, roll, yaw, pitch, smile, open, pucker, blinkL, blinkR, brow }: see Face.swift. Every promise settles.
+const KEY = 'face-on',
+  WAIT = 9000,
+  BEAT = 2000;
+const store = (v) => {
+  try {
+    if (v === undefined) return localStorage.getItem(KEY) === '1';
+    if (v) localStorage.setItem(KEY, '1');
+    else localStorage.removeItem(KEY);
+  } catch (e) {
+    /* then it holds until the game is closed */
+  }
+  return !!v;
+};
+const port = () => {
+  const h = window.webkit && window.webkit.messageHandlers;
+  return (h && h.face) || null;
+};
+const ask = (go, more, wait = WAIT) =>
+  new Promise((done) => {
+    const p = port(),
+      t = setTimeout(() => done(null), wait);
+    if (!p) return done(null);
+    let q = null;
+    try {
+      q = p.postMessage({ go, ...more }); // at once: when the page is being hidden there is no later
+    } catch (e) {
+      /* no camera */
+    }
+    Promise.resolve(q)
+      .catch(() => null)
+      .then((v) => {
+        clearTimeout(t);
+        done(v);
+      });
+  });
+let on = store(),
+  live = null, // { f, beat, busy }
+  turn = 0;
+
+export const faceCan = () => !!port();
+export const faceOn = () => on && window.FACE !== false && faceCan();
+export const faceLive = () => !!live;
+export async function faceSwitch(v) {
+  if (!v) {
+    faceStop();
+    return (on = store(false));
+  }
+  // the question of the system may stay open as long as the grown-up reads it
+  const ok = (await ask('allow', {}, 120000)) === true;
+  window.FACE = ok;
+  return (on = store(ok));
+}
+export async function faceStart(f) {
+  if (!faceOn() || live || document.hidden) return false;
+  const my = ++turn,
+    me = (live = { f, busy: false, beat: setInterval(() => ask('beat', {}, BEAT), BEAT) });
+  window.faceIn = (m) => {
+    if (live !== me || me.busy || !m || typeof m.j !== 'string') return;
+    me.busy = true;
+    const img = new Image();
+    img.src = 'data:image/jpeg;base64,' + m.j;
+    img
+      .decode()
+      .then(() => live === me && me.f({ img, f: sound(m.f) }))
+      .catch(() => {})
+      .then(() => (me.busy = false));
+  };
+  const ok = (await ask('start', { size: 384 })) === true;
+  if (my !== turn) return false; // it was left meanwhile
+  if (!ok) faceStop();
+  return ok;
+}
+export function faceStop() {
+  turn++;
+  if (!live) return;
+  clearInterval(live.beat);
+  live = null;
+  window.faceIn = () => {};
+  ask('stop');
+}
+export async function faceLook() {
+  const m = live && (await ask('look', {}, 4000));
+  return m && typeof m === 'object' ? m : null;
+}
+const NEED = ['x', 'y', 'w', 'h', 'roll', 'yaw', 'pitch', 'smile', 'open', 'pucker', 'blinkL', 'blinkR', 'brow'];
+const sound = (f) => (f && NEED.every((k) => Number.isFinite(f[k])) && f.w > 0.03 ? f : null);
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) faceStop();
+  });

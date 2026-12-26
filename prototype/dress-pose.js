@@ -246,6 +246,7 @@ export class Mover {
     const k = this.blinkT < 0.15 ? Math.sin((PI * this.blinkT) / 0.15) : 0;
     P[C.lidL] = Math.max(P[C.lidL], k);
     P[C.lidR] = Math.max(P[C.lidR], k);
+    if (this.mirror) this.copy(P);
     const S = this.shown,
       O = this.off;
     if (this.fresh) {
@@ -268,6 +269,26 @@ export class Mover {
       S[i] = Number.isFinite(v) ? v : 0;
     }
     this.apply(S, dt);
+  }
+  /** The face and the head do what the child before the camera does: mirror = { x, y, roll, yaw, ... } as in face.js. */
+  copy(P) {
+    const m = this.mirror;
+    P[C.bx] = m.x * 0.1;
+    P[C.crz] = -m.roll * 0.3;
+    P[C.cry] = m.yaw * 0.25;
+    P[C.hz] = clamp(-m.roll * 0.75, -0.55, 0.55);
+    P[C.hy] = clamp(m.yaw * 0.85, -0.8, 0.8);
+    P[C.hx] = clamp(m.pitch * 0.8, -0.45, 0.45);
+    P[C.lidR] = smooth((m.blinkL - 0.35) / 0.4);
+    P[C.lidL] = smooth((m.blinkR - 0.35) / 0.4);
+    P[C.open] = clamp(m.open * 1.25);
+    P[C.round] = smooth((m.pucker - 0.3) / 0.4);
+    P[C.smile] = lerp(0.35, 1.45, clamp(m.smile * 1.3));
+    P[C.brow] = clamp(m.brow, -0.6, 1);
+    P[C.wide] = clamp(m.brow * 0.8 - 0.2);
+    P[C.joy] = 0;
+    this.sx *= 0.3; // the eyes look into the glass
+    this.sy *= 0.3;
   }
   look(dt) {
     let yaw = 0,

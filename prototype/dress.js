@@ -13,7 +13,9 @@ import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
 import { neat } from './help.js';
 import { createPlays, MODES, pieceBody, pieceTools, pieceSamples, FRIEND_PIC } from './dress-play.js';
 import { starArt, starTable, turned } from './star.js';
-import { STAGE, kidOf, kidNamed, dataFor, editorButton, editorButtons, editorView, stepEditor, leaveEditor } from './dress-avatar.js';
+import { mirrorSamples } from './dress-mirror.js';
+import { faceCan } from './face.js';
+import { STAGE, kidOf, kidNamed, dataFor, editorButton, editorButtons, editorView, stepEditor, leaveEditor, restEditor, mirrorButton, theMirror } from './dress-avatar.js';
 
 const PI = Math.PI,
   UNIT = 0.8,
@@ -571,6 +573,7 @@ const hello = (kit, t) => {
 const kidsTray = (kit) =>
   kit.tray([
     ...CAST.map((c) => ({ id: 'kid-' + c.id, name: 'This child', pic: faceOf(kidNamed(kit, c.id)), on: kids(kit).some((t) => t.data.k === c.id), tap: () => pickKid(kit, c.id) })),
+    ...(who(kit) && faceCan() ? [mirrorButton(kit, who(kit))] : []),
     ...(who(kit) ? [editorButton(kit, who(kit))] : []),
   ]);
 
@@ -1193,6 +1196,7 @@ export const dressWorld = makeWorld({
     ),
   colours: ['#6a4a86', '#d8a8b8', '#c98d58'],
   max: 40,
+  face: true, // and the one for the camera of the magic mirror
   voice: true, // the grown-ups' panel has the switch for recording voices
   light: {
     studio: 'room',
@@ -1222,7 +1226,7 @@ export const dressWorld = makeWorld({
   *place(kit) {
     return yield* buildStage(kit, SETS.includes(kit.state.set) ? kit.state.set : 'castle');
   },
-  samples: () => [...clothSamples(), ...pieceSamples()],
+  samples: () => [...clothSamples(), ...pieceSamples(), ...(faceCan() ? mirrorSamples() : [])],
   hands: (type, id, p, kit) => !!S && S.plays.touch(type, id, p),
   kinds: KINDS,
   helpShape: HELPSHAPES,
@@ -1253,6 +1257,7 @@ export const dressWorld = makeWorld({
         window.removeEventListener('pointerdown', look, true);
       },
     };
+    kit.mirror9 = theMirror; // for tests
     kit.state.set = kit.state.set || 'castle';
     S.plays = createPlays(kit, { kids, figure, wall, bring: (k) => bringKid(k, 'a') });
     if (kit.stage !== 'show') S.plays.wake();
@@ -1263,7 +1268,11 @@ export const dressWorld = makeWorld({
     }
     if (kit.stage === 'show') kids(kit).forEach((t) => (t.data.home = t.data.home || [t.x, t.z]));
   },
-  rest: () => S && S.plays && S.plays.rest(),
+  bare: () => !!theMirror() && !theMirror().out,
+  rest: () => {
+    restEditor();
+    if (S && S.plays) S.plays.rest();
+  },
   stop() {
     leaveEditor();
     if (S && S.plays) S.plays.close();

@@ -365,6 +365,16 @@ const comb = `<g transform="translate(35 35) rotate(-38)"><rect x="-10" y="-5" w
 const drop = (x, y, c, k = 1) =>
   `<path transform="translate(${x} ${y}) scale(${k})" d="M0-8c4 5 6 7.500 6 10.500a6 6 0 0 1-12 0C-6-.500-4-3 0-8z" fill="${c}" stroke="#fff" stroke-width="1.600"/>`;
 export const EDIT = {
+  mirror: (K) =>
+    pic(
+      `<ellipse cx="23" cy="25" rx="19" ry="21" fill="#dff0ff" stroke="#f0ad2e" stroke-width="4.600"/>` +
+        at(faceIn(K), 6, 8.500, 0.72) +
+        `<path d="M10 20c1-6 4-10 8-12" stroke="#fff" stroke-width="2.600"/>` +
+        star(23, 4, 6, '#ffc31f') +
+        star(41, 38, 7.500, '#ff6fae') +
+        star(43, 25, 4, '#6fd0ff'),
+    ),
+  wand: pic(`<path d="M8 41L27 21" stroke="#fff" stroke-width="9"/><path d="M8 41L27 21" stroke="#8a4be6" stroke-width="5.500"/>` + star(31, 16, 14, '#ffc31f') + star(9, 14, 5, '#ff6fae') + star(41, 36, 5, '#6fd0ff')),
   open: (K) => pic(at(faceIn(K), -3, -3, 0.94) + comb + star(41, 9, 7, '#ffc31f')),
   hair: (K) => pic(at(hairOnly(K, hex(K.hairC)), -2, -1, 0.94) + comb),
   len: (K) =>

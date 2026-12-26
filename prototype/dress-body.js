@@ -1264,6 +1264,9 @@ const near = (list, c) => {
   });
   return best;
 };
+/** A look from the magic mirror lies between the places: a skin as 3.4, hair and eyes as '#rrggbb'. Older versions do not know that and keep their own. */
+const between = (v, n) => typeof v === 'number' && v > 0 && v < n - 1 && !Number.isInteger(v),
+  free = (v) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 const whole = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
 /** A child of CAST with a look on top. What is missing or not known here stays as it is in CAST, so an old save looks the same. */
 export function withLook(K, look) {
@@ -1273,11 +1276,16 @@ export function withLook(K, look) {
   if (whole(l.len, 3)) o.len = l.len;
   if (whole(l.hairC, HAIRS.length)) {
     [o.hairC, o.endC] = HAIRS[l.hairC];
-    o.brow = new THREE.Color(o.hairC).multiplyScalar(0.55).lerp(new THREE.Color(0x3a2016), 0.35).getHex();
-  }
+  } else if (free(l.hairC)) [o.hairC, o.endC] = [parseInt(l.hairC.slice(1), 16), undefined];
+  if (whole(l.hairC, HAIRS.length) || free(l.hairC)) o.brow = new THREE.Color(o.hairC).multiplyScalar(0.55).lerp(new THREE.Color(0x3a2016), 0.35).getHex();
   if (Object.keys(EYES).includes(l.eye)) o.eye = l.eye;
   if (whole(l.iris, IRISES.length)) o.iris = IRISES[l.iris];
+  else if (free(l.iris)) o.iris = parseInt(l.iris.slice(1), 16);
   if (whole(l.skin, SKINS.length)) [o.skin, o.blush] = SKINS[l.skin];
+  else if (between(l.skin, SKINS.length)) {
+    const i = Math.floor(l.skin);
+    [o.skin, o.blush] = [0, 1].map((k) => new THREE.Color(SKINS[i][k]).lerp(new THREE.Color(SKINS[i + 1][k]), l.skin - i).getHex());
+  }
   if (whole(l.extra, 16)) o.extra = l.extra;
   return o;
 }

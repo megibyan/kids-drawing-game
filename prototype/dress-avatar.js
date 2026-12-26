@@ -4,6 +4,8 @@
 import { PIC, clamp } from './worldkit.js';
 import { CAST, STYLES, EYES, HAIRS, IRISES, SKINS, X, withLook, lookOf } from './dress-body.js';
 import { faceOf, EDIT } from './dress-pics.js';
+import { faceCan, faceOn } from './face.js';
+import { createMirror } from './dress-mirror.js';
 
 export const STAGE = 'avatar';
 const PI = Math.PI,
@@ -173,11 +175,51 @@ function closeEditor(kit) {
 }
 /** Also when the world is left in the middle: the look is saved with every tap, so there is nothing else to do. */
 export function leaveEditor(kit) {
+  if (E && E.mirror) E.mirror.close();
   if (E && E.pane) E.pane.remove();
   const f = kit && figOf(kit, kidIn(kit));
   if (f) f.mover.yaw = 0;
   E = null;
 }
+// ---------------------------------------------------------------- the magic mirror
+/** From the editor or straight from the tray. Without the word of a grown-up there is first a card that asks for it. */
+export function openMirror(kit, t) {
+  if (!faceOn()) {
+    kit.askFace(() => openMirror(kit, t));
+    return;
+  }
+  const q = t || kidIn(kit);
+  if (!q) return;
+  if (kit.stage !== STAGE) openEditor(kit, q);
+  if (!E || E.mirror || kit.stage !== STAGE) return;
+  E.page = null;
+  E.yaw = 0;
+  E.shake = 9;
+  const id = q.id,
+    me = () => kit.find(id);
+  E.mirror = createMirror(kit, {
+    begin: copy(q.data.look),
+    fig: () => figOf(kit, me()),
+    kid: () => kidOf(me()),
+    cast: () => castOf(me().data.k),
+    put: (look) => me() && put(kit, me(), look),
+    say: () => kit.say(),
+    away: () => {
+      if (E && E.mirror) {
+        E.mirror.close();
+        E.mirror = null;
+      }
+      kit.say();
+    },
+  });
+  kit.play('whoosh');
+  kit.ding(3);
+  kit.say();
+}
+export const mirrorButton = (kit, t) => ({ id: 'mirror', name: 'The magic mirror', pic: EDIT.mirror(kidOf(t)), bg: '#fff1c4', tap: () => openMirror(kit, t) });
+/** The place stands still: nobody looks into the camera now. */
+export const restEditor = () => E && E.mirror && E.mirror.rest();
+export const theMirror = () => (E && E.mirror) || null; // for tests
 /** The button in the tray of the children. */
 export const editorButton = (kit, t) => ({
   id: 'avatar',
@@ -191,6 +233,8 @@ export function editorButtons(kit) {
   if (!E) wake(kit);
   const t = kidIn(kit);
   if (!t) return [{ id: 'look-done', name: 'Ready', pic: PIC.check, bg: '#1f9d57', tap: () => closeEditor(kit) }];
+  const glass = E.mirror && E.mirror.buttons();
+  if (glass) return glass;
   const K = { ...kidOf(t), eyed: 1 },
     turn = (page) => () => {
       E.page = page;
@@ -213,6 +257,7 @@ export function editorButtons(kit) {
   }
   const w = wayBack(t);
   return [
+    ...(faceCan() ? [mirrorButton(kit, t)] : []),
     ...Object.keys(ROWS).map((id) => ({ id: 'look-' + id, name: ROWS[id].name, pic: EDIT[id](K), tap: turn(id) })),
     { id: 'look-dice', name: 'A surprise', pic: EDIT.dice, bg: '#fff1c4', tap: () => surprise(kit) },
     {
@@ -250,8 +295,15 @@ function pane(kit) {
     f.mover.play('giggle');
     kit.play('giggle');
   };
+  const glass = (type) => (e) => {
+    if (!E || !E.mirror) return;
+    const r = p.getBoundingClientRect();
+    if (type === 'down') p.setPointerCapture(e.pointerId);
+    E.mirror.touch(type, e.pointerId, [((e.clientX - r.left) / r.width) * kit.W, ((e.clientY - r.top) / r.height) * kit.H]);
+  };
+  for (const [n, type] of Object.entries({ pointerdown: 'down', pointermove: 'move', pointerup: 'up', pointercancel: 'cancel' })) p.addEventListener(n, glass(type));
   p.addEventListener('pointerdown', (e) => {
-    if (!E || E.hold) return;
+    if (!E || E.hold || E.mirror) return;
     p.setPointerCapture(e.pointerId);
     E.hold = { id: e.pointerId, x: e.clientX, yaw: E.yaw, moved: false };
     E.shake = 9;
@@ -287,6 +339,10 @@ export function stepEditor(kit, dt) {
   }
   const f = figOf(kit, t);
   if (!f) return;
+  if (E.mirror) {
+    E.hold = null;
+    return E.mirror.step(dt);
+  }
   if (!E.hold && (E.rest = (E.rest || 0) - dt) < 0) {
     E.yaw = Math.atan2(Math.sin(E.yaw), Math.cos(E.yaw)) * Math.exp(-dt * 3.5); // the face comes back by itself
   }
@@ -296,6 +352,7 @@ export function stepEditor(kit, dt) {
 }
 /** Eye and aim of the camera: head and shoulders big in the room above the buttons. `foot` = where they begin, 0 top to 1. */
 export function editorView(kit, foot, tv) {
+  if (E && E.mirror && !E.mirror.out) return E.mirror.view(foot, tv);
   const t = kidIn(kit) || { x: 0, z: 0 },
     port = kit.port,
     y0 = port ? 0.42 : 0.56,

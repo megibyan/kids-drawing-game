@@ -452,7 +452,7 @@ export function createScreen(host, on) {
       if (was.panel === h) return;
       was.panel = h;
       for (const [k, v] of taps) if (v.key === 'panel') taps.delete(k);
-      list.forEach((b) => taps.set(b.id, { key: 'panel', tap: b.tap }));
+      list.forEach((b) => taps.set(b.id, { key: 'panel', tap: b.tap, hold: b.hold }));
       top.innerHTML = h || '';
     },
     button: (b) => html(b, 'b'),
