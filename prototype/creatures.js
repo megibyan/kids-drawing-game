@@ -4,6 +4,10 @@
 // Headings are angles in the floor plane: 0 = to the right (+x), PI/2 = towards the viewer (+z).
 import * as THREE from 'three';
 import { soft } from './look-kit.js';
+import { LOOKS, makeBag, ballOf, lidOf, mouthOf, droop, ear as putEar, tail as putTail, mane as putMane, hairOf, foot } from './creature-parts.js';
+import { ANIMALS, isAnimal, animalPlan, animalBody } from './creature-animals.js';
+export { LOOKS } from './creature-parts.js';
+export { ANIMALS, isAnimal, animalLine } from './creature-animals.js';
 
 const TAU = Math.PI * 2,
   PI = Math.PI;
@@ -416,7 +420,56 @@ const circle = (r = 0.8) => Array.from({ length: 49 }, (_, i) => [Math.cos((i / 
  * Never fails: a dot becomes a round one, a line a snake.
  * Returns { view: 'side'|'front'|'snake', gait: 'walk'|'biped'|'waddle'|'hop'|'slither'|'swim'|'flutter', dir, legs, limbs, eyes, mouth, ... }.
  */
-export function readCreature(outline, inside = null, texture = null, { view: wanted = null } = {}) {
+export function readCreature(outline, inside = null, texture = null, { view = null, want = null } = {}) {
+  return want && isAnimal(want) ? animalOf(readDrawing(outline, inside, texture, 'side'), want) : readDrawing(outline, inside, texture, view);
+}
+const herds = new WeakMap(); // the plans of animals, by the plan of the drawing
+/** The same drawing as the animal the child has picked (data.want). */
+export function animalOf(plan, want) {
+  const free = plan.free || plan;
+  if (!isAnimal(want)) return plan;
+  if (!herds.has(free)) herds.set(free, {});
+  const all = herds.get(free);
+  if (!all[want]) {
+    free.at = (x, y) => sample(free.D, x, y);
+    free.grid = (f) => {
+      const d = new Float32Array(N * N);
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) d[j * N + i] = f(at(i), at(j));
+      return d;
+    };
+    free.seat = seats(free.D);
+    all[want] = animalPlan(free, want);
+  }
+  return all[want];
+}
+/** (x, y) -> the nearest place well inside the drawing: there is always paint of the child. */
+function seats(D) {
+  const of = new Int32Array(N * N).fill(-1);
+  let deep = 0;
+  for (let k = 0; k < N * N; k++) deep = Math.max(deep, D[k]);
+  const edge = Math.min(0.055, deep * 0.5),
+    q = [];
+  for (let k = 0; k < N * N; k++)
+    if (D[k] > edge) {
+      of[k] = k;
+      q.push(k);
+    }
+  for (let h = 0; h < q.length; h++) {
+    const k = q[h],
+      i = k % N;
+    for (const o of [i ? k - 1 : -1, i < N - 1 ? k + 1 : -1, k - N, k + N])
+      if (o >= 0 && o < N * N && of[o] < 0) {
+        of[o] = of[k];
+        q.push(o);
+      }
+  }
+  return (x, y) => {
+    if (sample(D, x, y) > edge) return [x, y];
+    const k = of[idx(y) * N + idx(x)];
+    return k < 0 ? [x, y] : [at(k % N), at((k / N) | 0)];
+  };
+}
+function readDrawing(outline, inside, texture, wanted) {
   let pts = (outline || []).filter((p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]),
     fit = { k: 1, x: 0, y: 0 };
   let b = pts.length ? box(pts) : { w: 0, h: 0 };
@@ -1078,18 +1131,47 @@ export function puffShape(points, { deep = 1, cell = 0.034, fat = 0 } = {}) {
 // ===================================================================== materials: one program for all bodies, one for all small parts
 const FUR = {
   '#include <common>': `#include <common>
-varying vec3 vFur; uniform vec4 uFur;
+varying vec3 vFur; uniform vec4 uFur, uLook; uniform vec3 uMark;
 float fh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float fn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),
-  
   mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float furK;`,
-  '#include <color_fragment>': `#include <color_fragment>
-  { vec3 q=vFur*vec3(74.,17.,74.); q.x+=sin(vFur.y*9.)*2.; float tuft=fn(vFur*9.), far=clamp(1.6-length(fwidth(q))*.9,0.,1.);
-    furK=mix(.5,fn(q)*.65+fn(q*vec3(2.1,1.3,2.1)+7.)*.35,far); diffuseColor.rgb*=1.+uFur.x*((furK-.5)*.75+(tuft-.5)*.22); }`,
+float furK, own, gloss; vec2 bumpK;
+float marks(vec3 p){
+  if(uLook.y<.5)return 0.;
+  vec2 q=vec2(p.x+p.z*.55,p.y);
+  if(uLook.y<1.5||uLook.y>4.5){ bool star=uLook.y>4.5; vec2 g=q*(star?3.6:4.4), c=floor(g), f=fract(g)-.5; float a=fh(vec3(c,3.)), b=fh(vec3(c,9.));
+    f-=(vec2(a,b)-.5)*.36; float r=(star?.24:.17)+.15*b, d=length(f);
+    if(star){ float t=atan(f.x,f.y)+a*2., w=abs(fract(t*.79577+.5)-.5)*2.; r*=mix(.46,1.25,w*w); }
+    return a<.14?0.:smoothstep(r+.03,r-.03,d); }
+  if(uLook.y<2.5) return smoothstep(.1,.32,sin(p.x*19.+fn(p*vec3(5.,3.5,5.))*3.4+p.y*1.5)-.75+1.15*smoothstep(uLook.z*.28,uLook.z*.8,p.y));
+  if(uLook.y<3.5) return smoothstep(.55,.585,fn(p*vec3(2.9,2.9,2.2)+vec3(4.2,1.,uLook.w)));
+  return smoothstep(uLook.z*.2+.02,uLook.z*.2-.02,p.y+.02*sin(p.x*60.));
+}`,
+  '#include <color_fragment>': `own=0.; gloss=0.; bumpK=vec2(0.);
+#ifdef USE_COLOR_ALPHA
+  own=1.-step(.75,vColor.a); gloss=1.-step(.25,vColor.a);
+  diffuseColor.rgb=mix(mix(diffuseColor.rgb,uMark,marks(vFur))*vColor.rgb,vColor.rgb,own);
+#else
+  #include <color_fragment>
+#endif
+  float coat=uLook.x; vec3 q9=vFur*vec3(74.,17.,74.); q9.x+=sin(vFur.y*9.)*2.;
+  float far=clamp(1.6-length(fwidth(q9))*.9,0.,1.), hair9=uFur.x*(1.-gloss); furK=.5;
+  if(hair9>.01){ furK=mix(.5,fn(q9)*.65+fn(q9*vec3(2.1,1.3,2.1)+7.)*.35,far); diffuseColor.rgb*=1.+hair9*((furK-.5)*.75+(fn(vFur*9.)-.5)*.22); }
+  if(coat>1.5&&own<.5){
+    if(coat<2.5||(coat>3.5&&coat<4.5)){ // scales, feathers: rows that lie over each other
+      vec2 g=vec2(vFur.x+vFur.z*.8,vFur.y)*(coat<2.5?vec2(12.,14.):vec2(8.,8.5)); float w=length(fwidth(g)), row=floor(g.y); g.x+=.5*mod(row,2.);
+      vec2 f=vec2(fract(g.x)-.5,1.-fract(g.y)); float d=length(f*vec2(1.15,.86)), k=(1.-smoothstep(.35,.9,w));
+      float edge=smoothstep(.44,.6,d); if(coat>3.5)k*=.6; diffuseColor.rgb*=1.+k*(-.3*edge+.13*(1.-d*1.6)+.07*(fh(vec3(floor(g),5.))-.5)); bumpK=k*f*(1.-edge)*(coat<2.5?1.15:.6);
+      if(coat>3.5) diffuseColor.rgb*=1.-k*.12*smoothstep(.07,.0,abs(f.x))*(1.-edge); }
+    else if(coat<3.5){ float b=fn(vFur*17.); diffuseColor.rgb*=.8+.42*b; bumpK=vec2(b-.5,fn(vFur*17.+5.)-.5)*1.6; }
+    else { vec3 c=floor(vFur*62.); float k=fh(c), s=step(.9,k)*clamp(1.5-length(fwidth(vFur*62.)),0.,1.); diffuseColor.rgb+=s*(.35+.65*sin(k*900.+vViewPosition.x*9.+vViewPosition.y*7.))*vec3(1.,.9,.7)*.9; }
+  }`,
+  '#include <roughnessmap_fragment>': `#include <roughnessmap_fragment>
+  roughnessFactor=mix(roughnessFactor,.22,gloss);`,
   '#include <normal_fragment_maps>': `#include <normal_fragment_maps>
-  normal=normalize(normal+uFur.x*.55*vec3(furK-.5,(fn(vFur*vec3(61.,21.,61.)+3.)-.5)*.6,0.));`,
-  '#include <opaque_fragment>': `{ float fz=1.-saturate(dot(normalize(vViewPosition),normal)), rim=pow(fz,2.4);
+  if(hair9>.01) normal=normalize(normal+hair9*.55*vec3(furK-.5,(fn(vFur*vec3(61.,21.,61.)+3.)-.5)*.6,0.));
+  normal=normalize(normal+vec3(bumpK,0.));`,
+  '#include <opaque_fragment>': `if(gloss<.5){ float fz=1.-saturate(dot(normalize(vViewPosition),normal)), rim=pow(fz,2.4);
     vec3 amb=reflectedLight.indirectDiffuse/max(diffuseColor.rgb,vec3(.04))+reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.04))*.4;
     outgoingLight+=rim*uFur.y*(diffuseColor.rgb*.8+.08)*amb;
     outgoingLight+=uFur.z*rim*(.5+.5*cos(6.2832*(fz*1.1+vFur.y*.45+vec3(0.,.33,.67))))*amb*.55;
@@ -1100,16 +1182,25 @@ float furK;`,
 export const SKINS = { pet: [1, 0.75, 0, 0.06], dino: [0.42, 0.5, 0, 0.06], unicorn: [0.55, 0.7, 0.55, 0.08], plain: [0.7, 0.6, 0, 0.06] };
 function skinMaterial(map, skin) {
   const m = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.92, metalness: 0 }),
-    U = { uFur: { value: new THREE.Vector4(...skin) } };
+    U = { uFur: { value: new THREE.Vector4(...skin) }, uLook: { value: new THREE.Vector4(0, 0, 1, 0) }, uMark: { value: new THREE.Color(1, 1, 1) } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFur;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFur=position;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFur; uniform vec4 uLook;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vFur=position;
+#ifdef USE_COLOR_ALPHA
+if(uLook.x>2.5&&uLook.x<3.5&&color.a>.95) transformed+=normal*(.03*sin(position.x*34.)*sin(position.y*34.+1.)*sin(position.z*34.+2.)+.016);
+#endif`,
+      );
     for (const k in FUR) s.fragmentShader = s.fragmentShader.replace(k, FUR[k]);
   };
   m.customProgramCacheKey = () => 'creature-skin';
   m.userData.fur = U.uFur.value;
+  m.userData.look = U.uLook.value;
+  m.userData.mark = U.uMark.value;
   return m;
 }
 let white = null;
@@ -1159,8 +1250,6 @@ export function creatureSamples() {
 }
 function commons() {
   if (shared) return shared;
-  const face = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22 }),
-    ink = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide });
   const under = soft(
     64,
     64,
@@ -1186,174 +1275,11 @@ function commons() {
   });
   const flat = new THREE.PlaneGeometry(2, 2);
   flat.rotateX(-PI / 2);
-  return (shared = { face, ink, shade, flat, eye: eyeGeometry(), lid: lidGeometry(), smile: smileGeometry(), open: openGeometry() });
+  return (shared = { shade, flat });
 }
-function paintedGeometry(pos, col, tri) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(tri);
-  g.computeVertexNormals();
-  return g;
-}
-function eyeGeometry() {
-  // rings at the borders of the colours keep them crisp; front is +z
-  const pos = [],
-    col = [],
-    tri = [],
-    n = 28;
-  const ring = (t, r, c) => {
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * TAU;
-      pos.push(Math.cos(a) * Math.sin(t) * r, Math.sin(a) * Math.sin(t) * r, Math.cos(t) * r);
-      col.push(...c);
-    }
-    return pos.length / 3 - n - 1;
-  };
-  const join = (a, b) => {
-    for (let i = 0; i < n; i++) tri.push(a + i, b + i, b + i + 1, a + i, b + i + 1, a + i + 1);
-  };
-  const P = [0.012, 0.009, 0.02],
-    I0 = [0.075, 0.032, 0.012],
-    I1 = [0.33, 0.15, 0.045],
-    W = [0.98, 0.97, 0.95],
-    E = [0.2, 0.14, 0.16];
-  let a;
-  [
-    [0, P],
-    [0.35, P],
-    [0.66, P],
-    [0.66, I0],
-    [0.84, I1],
-    [0.93, I0],
-    [0.93, W],
-    [1.15, W],
-    [1.36, W],
-    [1.42, E],
-    [1.75, E],
-  ].forEach(([t, c], i) => {
-    const b = ring(t, 1, c);
-    if (i) join(a, b);
-    a = b;
-  });
-  for (const [x, y, s] of [
-    [-0.27, 0.36, 0.2],
-    [0.26, -0.2, 0.085],
-  ]) {
-    // two sparks of light
-    const o = pos.length / 3,
-      z = Math.sqrt(1 - x * x - y * y) * 1.012;
-    pos.push(x, y, z + 0.02);
-    col.push(1, 1, 1);
-    for (let i = 0; i <= 14; i++) {
-      const t = (i / 14) * TAU,
-        u = x + Math.cos(t) * s,
-        v = y + Math.sin(t) * s;
-      pos.push(u, v, Math.sqrt(Math.max(0, 1 - u * u - v * v)) * 1.012);
-      col.push(1, 1, 1);
-      if (i) tri.push(o, o + i, o + i + 1);
-    }
-  }
-  return paintedGeometry(pos, col, tri);
-}
-function lidGeometry() {
-  // half a shell over the eye with a dark lash along its front edge
-  const pos = [],
-    col = [],
-    tri = [],
-    n = 24,
-    m = 7,
-    R = 1.09;
-  for (let j = 0; j <= m; j++)
-    for (let i = 0; i <= n; i++) {
-      const t = ((j / m) * PI) / 2,
-        a = (i / n) * TAU;
-      pos.push(Math.sin(t) * Math.cos(a) * R, Math.cos(t) * R, Math.sin(t) * Math.sin(a) * R);
-      col.push(1, 1, 1);
-    }
-  for (let j = 0; j < m; j++)
-    for (let i = 0; i < n; i++) {
-      const p = j * (n + 1) + i,
-        q = p + n + 1;
-      tri.push(p, p + 1, q, p + 1, q + 1, q);
-    }
-  const o = pos.length / 3;
-  for (let i = 0; i <= 18; i++)
-    for (let k = 0; k < 6; k++) {
-      const a = PI * (i / 18),
-        b = (k / 6) * TAU,
-        w = 0.085 * Math.sin(PI * (0.12 + (0.76 * i) / 18)),
-        r = R + Math.cos(b) * w;
-      pos.push(Math.cos(a) * r, Math.sin(b) * w, Math.sin(a) * r);
-      col.push(0.035, 0.02, 0.03);
-    }
-  for (let i = 0; i < 18; i++)
-    for (let k = 0; k < 6; k++) {
-      const p = o + i * 6 + k,
-        q = o + i * 6 + ((k + 1) % 6);
-      tri.push(p, p + 6, q, q, p + 6, q + 6);
-    }
-  return paintedGeometry(pos, col, tri);
-}
-function smileGeometry() {
-  // half width 1, ends lifted
-  const pos = [],
-    col = [],
-    tri = [],
-    n = 16;
-  const mid = (t) => [Math.sin(t * 1.25) / Math.sin(1.25), (1 - Math.cos(t * 1.25)) * 0.95 - 0.3, 0];
-  for (let i = 0; i <= n; i++) {
-    const t = (i / n) * 2 - 1,
-      c = mid(t),
-      d = mid(t + 0.01),
-      a = Math.atan2(d[1] - c[1], d[0] - c[0]),
-      w = 0.15 * Math.sqrt(Math.max(0.02, 1 - (Math.abs(t) * 0.98) ** 6));
-    for (let k = 0; k < 6; k++) {
-      const b = (k / 6) * TAU,
-        u = Math.cos(b) * w;
-      pos.push(c[0] - Math.sin(a) * u, c[1] + Math.cos(a) * u, Math.sin(b) * w);
-      col.push(0.045, 0.02, 0.035);
-    }
-  }
-  for (let i = 0; i < n; i++)
-    for (let k = 0; k < 6; k++) {
-      const p = i * 6 + k,
-        q = i * 6 + ((k + 1) % 6);
-      tri.push(p, p + 6, q, q, p + 6, q + 6);
-    }
-  return paintedGeometry(pos, col, tri);
-}
-function openGeometry() {
-  // a happy open mouth: flat top, round below, with a tongue
-  const pos = [],
-    col = [],
-    tri = [],
-    fan = (list, z, c) => {
-      const o = pos.length / 3;
-      pos.push(0, -0.4, z + 0.05);
-      col.push(...c);
-      for (const [x, y] of list) {
-        pos.push(x, y, z);
-        col.push(...c);
-      }
-      for (let i = 1; i <= list.length; i++) tri.push(o, o + i, o + (i % list.length) + 1);
-    };
-  const lip = (s, d) =>
-    Array.from({ length: 28 }, (_, i) => {
-      const a = (i / 28) * TAU;
-      return [-Math.cos(a) * s, (Math.sin(a) > 0 ? Math.sin(a) * 0.18 : Math.sin(a) * 1.15) * s - d];
-    }).reverse();
-  fan(lip(1, 0.1), 0, [0.13, 0.012, 0.03]);
-  fan(
-    lip(0.62, 0.1).map(([x, y]) => [x, y * 0.62 - 0.52]),
-    0.03,
-    [0.86, 0.2, 0.24],
-  );
-  return paintedGeometry(pos, col, tri);
-}
-
 // ===================================================================== the body
 const M4 = () => new THREE.Matrix4();
+const [K1, K2, K3, K4, K5, K6, K7, R1, R2] = Array.from({ length: 9 }, () => new THREE.Vector3());
 const T1 = M4(),
   T2 = M4(),
   T3 = M4(),
@@ -1366,7 +1292,8 @@ const T1 = M4(),
   ONE = new THREE.Vector3(1, 1, 1),
   UP = new THREE.Vector3(0, 1, 0),
   DOWN = new THREE.Vector3(0, -1, 0),
-  Zed = new THREE.Vector3(0, 0, 1);
+  Zed = new THREE.Vector3(0, 0, 1),
+  E9 = new THREE.Euler();
 const kinds = {
   pet: { deep: 1.12, pace: 1, weight: 1 },
   dino: { deep: 1.18, pace: 0.78, weight: 1.5 },
@@ -1375,6 +1302,7 @@ const kinds = {
 };
 
 function buildBody(plan, K) {
+  if (plan.animal) return animalBody(plan, K, { puff, UV });
   const { D, box: b, view, dir, limbs, half } = plan,
     side = view === 'side',
     snake = view === 'snake',
@@ -1516,7 +1444,7 @@ function buildBody(plan, K) {
       nor.push(g.nor[i], g.nor[i + 1], g.nor[i + 2]);
       uv.push(x / UV + 0.5, y / UV + 0.5);
       const c = tone(x, y, z);
-      col.push(c, c, c);
+      col.push(c, c, c, 1);
       const w = w9(x, y)
           .filter((q) => q[1] > 0.004)
           .sort((p, q) => q[1] - p[1])
@@ -1618,7 +1546,7 @@ function buildBody(plan, K) {
             nor.push(V1.x, V1.y, V1.z);
             uv.push(cu / UV + 0.5, cv / UV + 0.5);
             const c = lerp(0.62, 0.88, clamp(Y * 0.5 + 0.6));
-            col.push(c, c, c);
+            col.push(c, c, c, 1);
             si.push(L.f, 0, 0, 0);
             sw.push(1, 0, 0, 0);
           }
@@ -1643,16 +1571,8 @@ function buildBody(plan, K) {
       .forEach((l, i) => {
         l.group = i % 2;
       });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
-  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
-  g.setIndex(tri);
   return {
-    geometry: g,
+    base: { pos, nor, uv, col, si, sw, tri },
     bones,
     legs,
     ox,
@@ -1691,6 +1611,39 @@ const paintColour = (tex, x, y, r = 6) => {
     return null;
   }
 };
+/** The colour most of the body has: of nine places the one that is most like the others, so that a scribble on the belly does not count. */
+function mostPaint(tex, plan) {
+  const im = tex && tex.image;
+  if (!im || !im.width) return null;
+  const b = plan.box,
+    free = plan.free || plan,
+    seat = free.seat || (free.seat = seats(free.D)),
+    P = [];
+  for (const u of [0.2, 0.5, 0.8]) for (const v of [0.3, 0.55, 0.8]) P.push(seat(lerp(b.x0, b.x1, u), lerp(b.y0, b.y1, v)));
+  try {
+    const c = document.createElement('canvas');
+    c.width = 9;
+    c.height = 1;
+    const g = c.getContext('2d', { willReadFrequently: true }),
+      s = (5 / 256) * im.width;
+    P.forEach(([x, y], i) => {
+      const u = clamp(x / UV + 0.5) * im.width,
+        v = clamp(tex.flipY === false ? y / UV + 0.5 : 0.5 - y / UV) * im.height;
+      g.drawImage(im, u - s, v - s, 2 * s, 2 * s, i, 0, 1, 1);
+    });
+    const d = g.getImageData(0, 0, 9, 1).data;
+    let best = null;
+    for (let i = 0; i < 9; i++) {
+      let q = 0;
+      if (d[i * 4 + 3] < 40) continue;
+      for (let j = 0; j < 9; j++) q += Math.min(90, Math.abs(d[i * 4] - d[j * 4]) + Math.abs(d[i * 4 + 1] - d[j * 4 + 1]) + Math.abs(d[i * 4 + 2] - d[j * 4 + 2]));
+      if (!best || q < best[0]) best = [q, i];
+    }
+    return best && new THREE.Color().setRGB(d[best[1] * 4] / 255, d[best[1] * 4 + 1] / 255, d[best[1] * 4 + 2] / 255, THREE.SRGBColorSpace);
+  } catch {
+    return null;
+  }
+}
 const asTexture = (t) => {
   if (!t) return null;
   if (t.isTexture) return t;
@@ -1701,9 +1654,20 @@ const asTexture = (t) => {
   return x;
 };
 
+const WHITE9 = new THREE.Color(1, 1, 1),
+  lists9 = (g, I) => {
+    const cut9 = ([a, n]) => Array.from(I.subarray(a, a + n)),
+      l = { full: cut9(g.userData.range.full), shadow: cut9(g.userData.range.shadow) };
+    Object.defineProperty(g.userData, 'lists', { value: l, writable: true });
+    return l;
+  };
 // ===================================================================== the living thing
 let count = 0;
-const none = () => {};
+// while it does one of these it does not walk
+const STANDING = new Set(['jump', 'roar', 'eat', 'giggle', 'stretch', 'greet', 'drop', 'rear', 'pounce', 'bow', 'shake', 'chasetail', 'stand', 'flap', 'tailwag', 'ball', 'reach', 'swing', 'stomp', 'puff']);
+const none = () => {},
+  noBone = new THREE.Bone(),
+  sameMatrix = new THREE.Matrix4();
 const quietWorld = { night: 0, finger: null, others: [], avoid: [], bounds: { x0: -2.4, x1: 2.4, z0: -1.2, z1: 1.6 } };
 
 /**
@@ -1712,6 +1676,7 @@ const quietWorld = { night: 0, finger: null, others: [], avoid: [], bounds: { x0
  * o.face: { eye: [x, y], mouth: [x, y] } moved by the child; o.shadow: false without a soft spot on the floor.
  */
 export function makeCreature(plan, o = {}) {
+  if (o.want) plan = animalOf(plan, o.want);
   const K = kinds[o.kind] || kinds.pet,
     size0 = o.size || 0.5,
     id = ++count,
@@ -1722,7 +1687,7 @@ export function makeCreature(plan, o = {}) {
     { view, dir, gait, box: bx } = plan,
     side = view === 'side',
     snake = view === 'snake',
-    floats = gait === 'swim' || gait === 'flutter';
+    floats = gait === 'swim' || gait === 'flutter' || gait === 'fly';
   const object = new THREE.Group(),
     root = new THREE.Group();
   object.name = 'creature';
@@ -1730,28 +1695,39 @@ export function makeCreature(plan, o = {}) {
   let map = asTexture(o.texture === undefined ? plan.texture : o.texture);
   const skin = skinMaterial(map || whiteMap(), SKINS[o.kind] || SKINS.pet);
   if (!map) skin.color.set(o.color || 0xffc27a);
-  const bones = B.bones.map(() => {
-    const b = new THREE.Bone();
-    b.matrixAutoUpdate = false;
-    root.add(b);
-    return b;
-  });
-  const mesh = new THREE.SkinnedMesh(B.geometry, skin);
+  const an = B.animal || null,
+    weight = an ? an.weight || 1 : K.weight,
+    J = B.bones.length, // joints of the face and of what is put on come after those of the body: 4 eyes, 2 mouths, 2 ears, a tail, the ends of a mane
+    JM = J + 8,
+    JE = JM + 4,
+    JT = JE + 4,
+    JW = JT + 2,
+    COUNT = JW + 2,
+    M = Array.from({ length: COUNT }, () => new THREE.Matrix4());
+  const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), skin);
   mesh.castShadow = o.castShadow !== false;
   mesh.receiveShadow = true;
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, B.top / 2, 0), 2.2);
   mesh.boundingBox = new THREE.Box3(new THREE.Vector3(bx.x0 - B.ox, 0, -plan.half), new THREE.Vector3(bx.x1 - B.ox, B.top, plan.half));
   if (o.anchor) object.matrixAutoUpdate = false; // the anchor is moved by somebody else; the body stays in scene units
   root.add(mesh);
-  mesh.bind(
-    new THREE.Skeleton(
-      bones,
-      bones.map(() => new THREE.Matrix4()),
-    ),
-    new THREE.Matrix4(),
-  );
-  const lidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }),
-    P0 = (x, y) => [x - B.ox, y - B.oy];
+  // the joints are no objects of the scene: their matrices are written straight into the list the shader reads
+  const skeleton = new THREE.Skeleton(Array(COUNT).fill(noBone), Array(COUNT).fill(sameMatrix));
+  skeleton.update = none;
+  mesh.bindMode = THREE.DetachedBindMode;
+  mesh.bind(skeleton, sameMatrix);
+  const hosts = new Map(),
+    hostOf = (i) => {
+      if (!hosts.has(i)) {
+        const h = new THREE.Group();
+        h.matrixAutoUpdate = false;
+        h.matrix.copy(M[i]);
+        root.add(h);
+        hosts.set(i, h);
+      }
+      return hosts.get(i);
+    };
+  const P0 = (x, y) => [x - B.ox, y - B.oy];
   let blob = null;
   if (o.shadow !== false) {
     blob = new THREE.Mesh(S.flat, S.shade);
@@ -1800,13 +1776,15 @@ export function makeCreature(plan, o = {}) {
     mood: 0,
     grow: 1,
     legs: B.legs,
+    ox: B.ox,
     act: null,
     go: null,
     view,
     gait,
   };
   const grown = { x: 1, v: 0 };
-  let clock = rand(0, 20),
+  let dt9 = 0.016,
+    clock = rand(0, 20),
     turnV = 0,
     still = 0,
     idleIn = rand(0.6, 2),
@@ -1832,7 +1810,7 @@ export function makeCreature(plan, o = {}) {
   setRadius();
 
   // ---------- springs of the pose; acts only name targets, so nothing ever jumps
-  const NAMES = ['sq', 'lift', 'pitch', 'roll', 'yaw', 'cp', 'cy', 'hp', 'hy', 'hr', 'shut', 'joy', 'mouth', 'down', 'sit', 'ears', 'wing', 'shake'];
+  const NAMES = ['sq', 'lift', 'pitch', 'roll', 'yaw', 'cp', 'cy', 'hp', 'hy', 'hr', 'shut', 'joy', 'mouth', 'down', 'sit', 'ears', 'wing', 'shake', 'rear', 'tail'];
   const RATE = {
     sq: [0.32, 0.42],
     lift: [0.3, 0.8],
@@ -1852,6 +1830,8 @@ export function makeCreature(plan, o = {}) {
     ears: [0.3, 0.3],
     wing: [0.3, 0.6],
     shake: [0.12, 0.9],
+    rear: [0.42, 0.75],
+    tail: [0.4, 0.5],
   };
   const A = {},
     T = {};
@@ -1873,24 +1853,29 @@ export function makeCreature(plan, o = {}) {
     }
     return s.x;
   };
-  const limb = plan.limbs.map((l) => ({
+  const makeLimb = (l, parent) => ({
     ...l,
-    base3: [...P0(...l.base), 0],
-    mid3: [...P0(...l.mid), 0],
-    parent: coreW(...l.base),
+    base3: [...P0(...l.base), l.z || 0],
+    mid3: [...P0(...l.mid), l.z || 0],
+    parent,
     a1: { x: 0, v: 0 },
     a2: { x: 0, v: 0 },
     b1: { x: 0, v: 0 },
     b2: { x: 0, v: 0 },
     seed: rand(0, 9),
     sign: Math.sign(l.base[0] - plan.c[0]) || 1,
-  }));
+  });
+  const limb = plan.limbs.map((l) => makeLimb(l, an ? (l.kind === 'ear' ? 2 : 0) : coreW(...l.base)));
   const hipBone = B.legs.map((l) => (side && l.front ? 1 : 0));
   const pivot = {
     body: new THREE.Vector3(0, B.hipH, 0),
     chest: new THREE.Vector3(side ? B.mx : B.mx, side ? B.hipH + (B.top - B.hipH) * 0.3 : B.top * 0.3, 0),
     head: new THREE.Vector3(side ? B.mx + dir * bx.w * 0.22 : B.mx, side ? lerp(B.hipH, B.top, 0.45) : lerp(B.clear, B.top, 0.55), 0),
   };
+  if (an) {
+    pivot.chest.set(lerp(B.mx, B.joints.chest.x, 0.5), B.joints.chest.y, 0);
+    for (const k of ['n1', 'n2', 'head']) pivot[k] = new THREE.Vector3(B.joints[k].x, B.joints[k].y, 0);
+  }
   for (const l of B.legs) Object.assign(l, {});
   const feet = B.legs.map((l) => ({ l, x: 0, y: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fy: 0, up: 0 }));
 
@@ -1902,74 +1887,219 @@ export function makeCreature(plan, o = {}) {
       hy = (B.height(x, y + e) - B.height(x, y - e)) / (2 * e);
     return out.set(-clamp(hx, -2.2, 2.2), -clamp(hy, -2.2, 2.2), 1).normalize();
   };
+  /** Sockets of eyes and mouths: where they sit on the skin and which joint carries them. The points themselves are put into the one mesh by wear(). */
   function makeFace() {
-    for (const q of [...face.eyes, ...face.mouths]) q.socket.removeFromParent();
     face.eyes.length = face.mouths.length = 0;
-    const sides = side || snake ? [1, -1] : [1];
-    for (const e of face.e)
+    const sides = side || snake ? [1, -1] : [1],
+      socket = (V, p, z, k) => {
+        // it looks along its normal and stays upright
+        V2.crossVectors(UP, V).normalize();
+        V3.crossVectors(V, V2);
+        T1.makeBasis(V2, V3, V);
+        const S9 = T1.clone().scale(V4.set(...k));
+        S9.setPosition(p[0], p[1], z);
+        return { S: S9, inv: S9.clone().invert() };
+      };
+    for (const e of face.e.slice(0, side || snake ? 2 : 4))
       for (const s of sides) {
-        const socket = new THREE.Group(),
-          ball = new THREE.Mesh(S.eye, S.face),
-          lid = new THREE.Mesh(S.lid, lidMat),
-          z = B.height(e.x, e.y);
+        const z = B.height(e.x, e.y),
+          p = P0(e.x, e.y);
         normalAt(e.x, e.y, V1);
         if (snake) V1.set(V1.x * 0.3, V1.y * 0.3 + 0.35, 1);
         else if (side) V1.set(V1.x * 0.8 + dir * 0.62, V1.y * 0.6 + 0.1, V1.z);
         else V1.set(V1.x * 0.45, V1.y * 0.3 + 0.04, 1);
         V1.z *= s;
         V1.normalize();
-        const p = P0(e.x, e.y);
-        socket.position.set(p[0], p[1], (z - e.r * 0.22) * s);
-        // the socket looks along its normal and stays upright
-        V2.crossVectors(UP, V1).normalize();
-        V3.crossVectors(V1, V2);
-        T1.makeBasis(V2, V3, V1);
-        socket.quaternion.setFromRotationMatrix(T1);
-        socket.scale.set(e.r, e.r, e.r * 0.82);
-        ball.raycast = lid.raycast = none;
-        ball.userData.noShadow = lid.userData.noShadow = 1;
-        socket.add(ball, lid);
-        bones[topW(e.x, e.y)].add(socket);
-        face.eyes.push({ socket, ball, lid, s, r: e.r, out: s });
+        face.eyes.push({ ...socket(V1, p, (z - e.r * 0.22) * s, [e.r, e.r, e.r * 0.82]), host: topW(e.x, e.y), s, r: e.r, e });
       }
-    if (face.m)
+    if (face.m && !(an && an.noMouth))
       for (const s of sides) {
         const m = face.m,
-          socket = new THREE.Group(),
-          z = B.height(m.x, m.y);
+          z = B.height(m.x, m.y),
+          p = P0(m.x, m.y);
         normalAt(m.x, m.y, V1);
         if (side) V1.x += dir * 0.3;
         V1.z *= s;
         V1.normalize();
-        const p = P0(m.x, m.y);
-        V2.crossVectors(UP, V1).normalize();
-        V3.crossVectors(V1, V2);
-        T1.makeBasis(V2, V3, V1);
-        socket.quaternion.setFromRotationMatrix(T1);
-        socket.position.set(p[0], p[1], z * s).addScaledVector(V1, 0.006);
-        socket.scale.setScalar(m.w);
-        const smile = m.own ? null : new THREE.Mesh(S.smile, S.ink),
-          open = new THREE.Mesh(S.open, S.ink);
-        open.visible = false;
-        for (const q of [smile, open])
-          if (q) {
-            q.raycast = none;
-            q.userData.noShadow = 1;
-            socket.add(q);
-          }
-        bones[topW(m.x, m.y)].add(socket);
-        face.mouths.push({ socket, smile, open });
+        const lift = V1.clone().multiplyScalar(0.006);
+        face.mouths.push({ ...socket(V1, [p[0] + lift.x, p[1] + lift.y], z * s + lift.z, [m.w, m.w, m.w]), host: topW(m.x, m.y), own: !!m.own });
       }
     face.bone = topW(face.e[0].x, face.e[0].y);
-    tintLids();
   }
-  function tintLids() {
-    const e = face.e[0],
-      c = map && (paintColour(map, e.x, e.y + e.r * 1.7) || paintColour(map, ...plan.c));
-    lidMat.color.copy(c || skin.color);
-    lidMat.color.multiplyScalar(0.93);
+
+  // ---------- what it wears: the look, chosen by the child, else what is natural for it
+  let look = { ...(o.look || {}) };
+  const natural = an ? an.look : {},
+    has9 = (k) => Number.isInteger(look[k]) && look[k] >= 0 && look[k] < LOOKS[k].length,
+    worn = (k) => (has9(k) ? look[k] : natural[k]),
+    wornName = (k) => (worn(k) === undefined ? null : LOOKS[k][worn(k)]),
+    mean = [0.5, 0.5, 0.5];
+  const seat = plan.free ? plan.free.seat : (x, y) => [x, y],
+    paintAt = (X, Y) => {
+      const p = seat(X + B.ox, Y + B.oy);
+      return [p[0] / UV + 0.5, p[1] / UV + 0.5];
+    };
+  let drawnLimbs = limb.length,
+    anchors = null;
+  function skinLook() {
+    // coat and pattern are numbers of the shader: nothing is built for them
+    const base = SKINS[o.kind] || SKINS.pet,
+      c = has9('coat') || an ? worn('coat') : -1,
+      f = skin.userData.fur,
+      L9 = skin.userData.look;
+    f.fromArray(base);
+    if (c >= 0) {
+      f.x = [0.14, 1.15, 0.1, 0.35, 0.3, 0.1][c];
+      f.y = [0.5, 0.85, 0.45, 0.8, 0.6, 0.7][c];
+      if (c === 5) f.z = Math.max(f.z, 0.6);
+    }
+    skin.roughness = c === 5 ? 0.5 : c === 2 ? 0.7 : 0.92;
+    L9.set(Math.max(0, c), worn('mark') || 0, B.top, (id % 7) * 1.7);
+    const l = mean[0] * 0.3 + mean[1] * 0.59 + mean[2] * 0.11,
+      m = skin.userData.mark;
+    m.setRGB(...mean);
+    const name = wornName('mark');
+    if (name === 'socks') l > 0.6 ? m.multiplyScalar(0.3) : m.setRGB(0.94, 0.92, 0.88);
+    else if (name === 'stars') l > 0.5 ? m.setRGB(1, 0.5, 0.05) : m.setRGB(1, 0.86, 0.3);
+    else if (l > 0.12) m.multiplyScalar(0.34);
+    else m.lerp(WHITE9, 0.72);
+  }
+  /** Where ears, tail and mane belong on a free drawing. */
+  function places() {
+    if (B.anchors) return B.anchors;
+    const D = plan.D,
+      top = (x, from) => {
+        let y = bx.y1 + 0.02;
+        while (y > from && sample(D, x, y) <= 0.012) y -= 0.02;
+        return y;
+      },
+      E = face.e,
+      ex = E.reduce((a, e) => a + e.x, 0) / E.length,
+      ey = Math.max(...E.map((e) => e.y)),
+      er = Math.max(...E.map((e) => e.r)),
+      s = clamp(plan.half * 2.3, 0.45, 1),
+      es = 0.27 * s,
+      ears = [],
+      bone0 = topW(ex, ey);
+    if (snake) return { s, ears: [], earSize: es, tail: null, mane: null };
+    for (const z of [1, -1]) {
+      let x = side ? ex - dir * er * 0.9 : ex + z * Math.max(er * 1.5, 0.13 * s);
+      for (let t = 0; t < 8 && sample(D, x, ey) < 0.03; t++) x = lerp(x, ex, 0.25);
+      const y = top(x, ey);
+      ears.push({
+        at: [x - B.ox, y - B.oy - 0.03, side ? z * clamp(B.height(x, y - 0.1) * 0.62, 0.04, 0.16) : 0],
+        out: side ? [-dir * 0.15, 1, z * 0.36] : [z * 0.42, 1, 0],
+        look: side ? [dir * 0.72, 0.05, z * 0.7] : [0, 0.05, 1],
+        host: topW(x, y - 0.08),
+        sign: z,
+      });
+    }
+    const low = B.hipH + B.oy,
+      ty = lerp(low, bx.y1, plan.neck || B.neck ? 0.25 : 0.38);
+    let tx = side ? (dir > 0 ? bx.x0 : bx.x1) : plan.c[0];
+    if (side) for (let t = 0; t < 60 && sample(D, tx, ty) < 0.05; t++) tx += dir * 0.03;
+    const line = [];
+    for (let i = 0; i < 6; i++) {
+      const t = i / 5,
+        x = side ? lerp(ex - dir * er * 0.2, lerp(plan.c[0], tx, 0.35), t) : lerp(ex - 0.32 * s, ex + 0.32 * s, t),
+        y = top(x, side ? low : ey - 0.1);
+      line.push([x - B.ox, y - B.oy - 0.015, Math.max(0.05, B.height(x, y - 0.12) * 0.75), side ? 0 : (t - 0.5) * 0.9, 1]);
+    }
+    return (anchors = {
+      s,
+      ears,
+      earSize: es,
+      tail: { at: [tx - B.ox, ty - B.oy, side ? 0 : -B.height(tx, ty) * 0.8], back: side ? [-dir, 0] : [0.4, -0.92], s: 0.36 * s, host: side ? 0 : topW(tx, ty) },
+      mane: {
+        line,
+        s: s * 0.85,
+        size: 1,
+        head: [ex - B.ox, ey - B.oy, clamp(Math.min(sample(D, ex, ey) + 0.12, plan.half), 0.16, 0.42)],
+        bone: (t) => {
+          const p = line[Math.round(clamp(t) * 5)];
+          return [[topW(p[0] + B.ox, p[1] + B.oy - 0.05), 1]];
+        },
+        swap: !side,
+        host: bone0,
+      },
+    });
+  }
+  /** All points of this body as it is now: skin, face, ears, tail, mane. One mesh, about 2 ms. */
+  function wear() {
+    const bag = makeBag(),
+      q = places(),
+      eye = worn('eye') || 0,
+      mo = worn('mouth'),
+      e0 = face.e[0],
+      paint = (map && mostPaint(map, plan)) || skin.color;
+    mean[0] = paint.r;
+    mean[1] = paint.g;
+    mean[2] = paint.b;
+    skinLook();
+    const spot9 = paintAt(e0.x - B.ox, e0.y + e0.r * 1.7 - B.oy),
+      hair = hairOf(mean, (an && an.hair && worn('mane') === natural.mane && an.hair) || null);
+    face.lidded = droop(eye);
+    face.eyes.forEach((e, i) => {
+      bag.add(ballOf(eye), e.S, J + i * 2, 0);
+      bag.add(lidOf(eye), e.S, J + i * 2 + 1, 0.9, spot9, [0.93, 0.93, 0.93]);
+    });
+    face.mouths.forEach((m, i) => {
+      const g = mouthOf(mo || 0);
+      if (!m.own || mo !== undefined) bag.add(g.shut, m.S, JM + i * 2, 0.5);
+      bag.add(g.open, m.S, JM + i * 2 + 1, 0.5);
+    });
+    // ears and tail the child drew stay until others are chosen
+    limb.length = drawnLimbs;
+    for (const l of limb) l.hide = !an && ((l.kind === 'ear' && has9('ear')) || (l.kind === 'tail' && has9('tail')));
+    const earName = wornName('ear'),
+      tailName = wornName('tail');
+    if (earName)
+      q.ears.forEach((e, i) => {
+        const b = e.bone ?? JE + i * 2;
+        if (e.bone === undefined) {
+          const s = q.earSize;
+          limb.push({ ...makeLimb({ kind: 'ear', base: [e.at[0] + B.ox, e.at[1] + B.oy], mid: [e.at[0] + B.ox + e.out[0] * s, e.at[1] + B.oy + s * 0.6], z: e.at[2], bone: b }, e.host), sign: e.sign });
+        }
+        putEar(bag, earName, { ...e, s: q.earSize, paint: paintAt, bone: (t) => [[b, 1 - step(0.25, 0.7, t)], [b + 1, step(0.25, 0.7, t)]] });
+      });
+    if (tailName && q.tail) {
+      const t9 = q.tail;
+      if (!t9.bone) limb.push(makeLimb({ kind: 'tail', base: [t9.at[0] + B.ox, t9.at[1] + B.oy], mid: [t9.at[0] + B.ox + t9.back[0] * 0.8 * t9.s, t9.at[1] + B.oy], z: t9.at[2], bone: JT }, t9.host));
+      putTail(bag, tailName, { ...t9, paint: paintAt, hair, bone: t9.bone || ((t) => [[JT, 1 - step(0.36, 0.7, t)], [JT + 1, step(0.36, 0.7, t)]]) });
+    }
+    const maneName = wornName('mane');
+    if (maneName && q.mane) {
+      const m9 = q.mane;
+      putMane(bag, maneName, {
+        line: maneName === 'plates' || maneName === 'spikes' ? m9.line : m9.neck || m9.line,
+        s: m9.s * (maneName === 'plates' ? m9.size : 1),
+        hair,
+        paint: paintAt,
+        head: m9.head,
+        swap: m9.swap,
+        front: dir,
+        bone(t, tip = 0) {
+          const w = m9.bone(t);
+          if (!an || !tip) return w;
+          const k = 0.75 * tip * tip;
+          return [...w.map(([b, v]) => [b, v * (1 - k)]), [t < 0.3 ? JW : JW + 1, k]].sort((a, b) => b[1] - a[1]);
+        },
+      });
+    }
+    if (an) B.more(bag, hair);
+    const old = mesh.geometry,
+      g = bag.geometry(B.base),
+      I = g.index.array;
+    // for whoever wants fewer triangles far away (garden-slim.js)
+    Object.defineProperty(g.userData, 'lists', { get: () => lists9(g, I), set: none, configurable: true });
+    mesh.geometry = g;
+    old.dispose();
+    const range = g.userData.range;
+    mesh.onBeforeShadow = () => mesh.geometry === g && g.setDrawRange(...range.shadow);
+    mesh.onAfterShadow = () => mesh.geometry === g && g.setDrawRange(...range.full);
   }
   makeFace();
+  wear();
 
   // ---------- parts the child added: puffed where they were drawn, carried by the piece of body under them
   /** A part drawn beside the body slides onto it and sinks in a little; a row of spikes or a mane also follows the back. Returns point -> where it was drawn. */
@@ -2115,7 +2245,7 @@ export function makeCreature(plan, o = {}) {
       h.position.set(r3[0], r3[1], s * depth * 0.72);
       k.position.set(-r3[0], -r3[1], 0);
       h.add(k);
-      bones[host].add(h);
+      hostOf(host).add(h);
       out.meshes.push({ h, s });
     }
     if (type === 'mane')
@@ -2125,7 +2255,7 @@ export function makeCreature(plan, o = {}) {
         h.position.set(r3[0], r3[1], s * Math.max(0.05, depth * 0.35));
         k.position.set(-r3[0] - dir * 0.03, -r3[1] - 0.03, 0);
         h.add(k);
-        bones[host].add(h);
+        hostOf(host).add(h);
         out.meshes.push({ h, s });
       }
     out.reach = reach;
@@ -2141,7 +2271,7 @@ export function makeCreature(plan, o = {}) {
     q.material.dispose();
     if (q.texture && q.texture.userData.mine) q.texture.dispose();
   }
-  const winged = () => C.parts.some((p) => p.type === 'wings');
+  const winged = () => !!(an && B.wings.length) || C.parts.some((p) => p.type === 'wings');
   for (const p of o.parts || []) addPart(p);
 
   // ---------- acts
@@ -2197,7 +2327,7 @@ export function makeCreature(plan, o = {}) {
     };
   }
   const land = (k) => {
-    A.sq.v -= 4.6 * k * K.weight ** 0.5;
+    A.sq.v -= 4.6 * k * weight ** 0.5;
     A.ears.v += 5 * k;
     for (const l of limb) l.b1.v += 3 * k;
     for (const f of feet) {
@@ -2309,6 +2439,270 @@ export function makeCreature(plan, o = {}) {
       'dance',
     );
 
+  // ---------- what only some animals do: short, friendly, and always a thing to look at
+  const TRICKS = {
+    rear: () =>
+      wait(1.5, (f) => {
+        const k = step(0.05, 0.28, f) * (1 - step(0.72, 0.96, f));
+        T.rear = k;
+        T.pitch = 0.62 * k;
+        T.lift = 0.16 * k * B.hipH;
+        T.hp = -0.2 * k;
+        T.ears = -0.3 * k;
+        T.wing = k;
+        T.mouth = 0.5 * bell(f);
+      }, 'rear'),
+    pounce: () => {
+      // down in front, a wiggle behind, and off
+      let off = false;
+      const side9 = Math.cos(C.heading) >= 0 ? 1 : -1;
+      return wait(1.0, (f) => {
+        T.cp = -0.12;
+        T.sq = -0.2;
+        T.yaw = C.calm ? 0 : 0.1 * Math.sin(f * 40);
+        T.tail = 0.3;
+        T.ears = -0.4;
+        if (f >= 1 && !off) {
+          off = true;
+          queue.unshift(() => jump({ h: 0.5, to: C.stay || C.hold ? null : keepIn(C.x + side9 * 0.9 * C.size, C.z), crouch: 0.05 }));
+        }
+      }, 'pounce');
+    },
+    bow: () =>
+      wait(1.4, (f, t) => {
+        const k = step(0, 0.2, f) * (1 - step(0.8, 1, f));
+        T.pitch = -0.26 * k;
+        T.hp = 0.35 * k;
+        T.lift = -0.1 * k * B.hipH;
+        T.tail = 0.3 * k;
+        T.yaw = C.calm ? 0 : 0.07 * Math.sin(t * 17) * k;
+        T.joy = 1;
+      }, 'bow'),
+    shake: () =>
+      wait(0.9, (f, t) => {
+        const k = bell(f);
+        T.shake = C.calm ? 0 : 0.14 * k * Math.sin(t * 46);
+        T.hr = 0.3 * k * Math.sin(t * 46 + 1);
+        T.ears = 0.6 * Math.sin(t * 40) * k;
+        T.shut = k;
+        T.wing = k;
+      }, 'shake'),
+    chasetail: () => {
+      const h0 = C.heading;
+      return wait(1.9, (f) => {
+        C.heading = wrap(h0 + TAU * 2 * smooth(f));
+        T.cy = -0.3 * bell(f);
+        T.hy = -0.4 * bell(f);
+        T.joy = 1;
+        T.roll = 0.08 * bell(f);
+      }, 'chasetail');
+    },
+    binky: () => {
+      const j = jump({ h: 0.7, crouch: 0.12 }),
+        go = j.step;
+      j.step = (dt) => {
+        const e = go(dt);
+        T.yaw = C.calm ? 0 : 0.9 * Math.sin(clamp(C.air / (0.7 * C.size)) * PI);
+        T.roll = 0.25 * clamp(C.air / (0.7 * C.size));
+        return e;
+      };
+      return j;
+    },
+    stand: () =>
+      wait(1.8, (f) => {
+        const k = step(0.05, 0.25, f) * (1 - step(0.75, 0.95, f));
+        T.rear = k;
+        T.pitch = 0.75 * k;
+        T.lift = 0.1 * k;
+        T.hp = -0.45 * k;
+        T.ears = -0.4 * k;
+        T.hy = 0.35 * k * Math.sin(f * 14);
+      }, 'stand'),
+    flap: () =>
+      wait(1.3, (f) => {
+        T.wing = bell(f) > 0.25 ? 1 : 0;
+        T.sq = 0.1 * bell(f);
+        T.lift = 0.05 * bell(f);
+        T.hp = 0.25 * bell(f);
+        T.mouth = 0.6 * bell(f);
+      }, 'flap'),
+    tailwag: () =>
+      wait(1.1, (f, t) => {
+        T.yaw = C.calm ? 0 : 0.16 * Math.sin(t * 26) * bell(f);
+        T.tail = 0.35 * bell(f);
+      }, 'tailwag'),
+    ball: () =>
+      wait(2, (f) => {
+        const k = step(0, 0.2, f) * (1 - step(0.72, 0.95, f));
+        T.hp = -0.95 * k;
+        T.cp = -0.5 * k;
+        T.sq = 0.14 * k;
+        T.down = 0.9 * k;
+        T.shut = k;
+        T.roll = C.calm ? 0 : 0.2 * k * Math.sin(f * 16);
+      }, 'ball'),
+    reach: () =>
+      wait(2.2, (f) => {
+        const k = step(0, 0.3, f) * (1 - step(0.7, 1, f));
+        T.hp = 0.6 * k;
+        T.cp = 0.1 * k;
+        T.mouth = 0.5 * k;
+        T.hy = 0.3 * Math.sin(f * 9) * k;
+      }, 'reach'),
+    swing: () =>
+      wait(1.6, (f) => {
+        T.yaw = 0.16 * Math.sin(f * TAU * 2) * bell(f);
+        T.tail = 0.2 * bell(f);
+        T.cy = -0.2 * Math.sin(f * TAU * 2) * bell(f);
+        T.joy = 1;
+      }, 'swing'),
+    stomp: () => {
+      let n = 0;
+      return wait(1.6, (f) => {
+        const q = f * 3;
+        T.rear = f < 0.98 ? 0.75 * bell(q % 1) : 0;
+        T.pitch = 0.13 * bell(q % 1);
+        if (Math.floor(q) > n) {
+          n = Math.floor(q);
+          A.sq.v -= 2;
+          say('land', { v: 0.5 });
+        }
+      }, 'stomp');
+    },
+    charge: () => {
+      const s9 = Math.cos(C.heading) >= 0 ? 1 : -1;
+      return wait(1, (f) => {
+        T.hp = -0.45 * step(0, 0.3, f);
+        T.rear = 0.5 * bell((f * 2) % 1);
+        if (f >= 1 && !C.stay && !C.hold) goTo(C.x + s9 * 1.6 * C.size, C.z, { quick: true, run: true, soft: true });
+      }, 'charge');
+    },
+    gallop: () =>
+      wait(0.3, (f) => {
+        T.sq = -0.1;
+        if (f >= 1 && !C.stay && !C.hold) {
+          const s9 = C.x > 0 ? -1 : 1;
+          goTo(C.x + s9 * 3 * C.size, C.z + rand(-0.3, 0.3), { quick: true, run: true, soft: true });
+        }
+      }, 'gallop9'),
+    flight: () => {
+      say('fly');
+      return wait(3.2, (f) => {
+        C.flight = f < 0.8 ? 0.3 : 0;
+        T.wing = 1;
+        T.pitch = 0.12 * Math.sin(f * 9);
+        T.joy = 1;
+      }, 'flight');
+    },
+    loop: () => jump({ h: 0.9, spins: 1, sound: 'fly' }),
+    puff: () => {
+      let said = false;
+      return wait(1.3, (f) => {
+        T.hp = 0.4 * bell(clamp(f * 2)) - 0.15 * bell(clamp(f * 2 - 0.9));
+        T.sq = 0.14 * bell(clamp(f * 2));
+        T.mouth = f > 0.45 && f < 0.9 ? 1 : 0;
+        if (f > 0.45 && !said) {
+          said = true;
+          say('puff');
+        }
+      }, 'puff');
+    },
+    sparkle: () => {
+      say('sparkle');
+      return jump({ h: 0.4 });
+    },
+    roar: () => roar(),
+  };
+  let tricked = -1;
+  /** Something of its own kind; a free drawing stretches, hops or giggles. */
+  const trick = () => {
+    const l = an ? an.acts : null;
+    if (!l) return [stretch, () => jump({ h: 0.3 }), giggle][Math.floor(Math.random() * 3)]();
+    tricked = (tricked + 1) % l.length;
+    return TRICKS[l[tricked]]();
+  };
+
+  // ---------- riding: on the swing, down the slide, in the boat
+  /**
+   * wish('ride', { at: () => ({ x, y, z, tilt }), done }): hops on and stays there. at() is asked in every picture: y is the seat, tilt turns to the left (radians, seen by the viewer),
+   * heading (optional) where it looks. The ride ends when at() returns nothing, on wish('stop') or any other wish that moves it, or when the child takes it: then it hops down and done(C) is called once.
+   */
+  function rideOn(g) {
+    if (C.riding) rideOff();
+    C.go = null;
+    C.ball = null;
+    C.act = null;
+    queue.length = 0;
+    C.air = 0;
+    C.riding = { g, t: 0, from: { x: C.x, y: C.y + (C.alt || 0), z: C.z, h: C.heading }, tilt: 0 };
+    A.sq.v += 3;
+    say('hop', { v: 0.4 });
+  }
+  function rideOff() {
+    const q = C.riding;
+    if (!q) return;
+    C.riding = null;
+    C.speed = 0;
+    const y = ground(C.x, C.z);
+    // from where it sits down to the ground, in a small bow
+    if (!C.held) {
+      let t = 0;
+      const h = Math.max(0, C.y - y);
+      C.y = y;
+      C.air = h;
+      C.act = {
+        name: 'drop',
+        step(d) {
+          t += d;
+          C.air = Math.max(0, h + 1.6 * C.size * t - 7 * t * t);
+          T.ears = -0.4;
+          if (C.air > 0) return false;
+          land(0.7);
+          return true;
+        },
+      };
+    }
+    if (q.g.done) q.g.done(C);
+  }
+  function rideStep(dt) {
+    const q = C.riding,
+      p = q.g.at && q.g.at();
+    if (!p || C.held) {
+      rideOff();
+      return;
+    }
+    q.t += dt;
+    const f = smooth(clamp(q.t / 0.45)),
+      h = p.heading ?? rest(q.from.h);
+    C.speed = 0;
+    if (q.t < 0.45) {
+      C.x = lerp(q.from.x, p.x, f);
+      C.z = lerp(q.from.z, p.z, f);
+      C.y = lerp(q.from.y, p.y, f) + 0.45 * C.size * 4 * f * (1 - f);
+      T.ears = -0.4;
+    } else {
+      if (!q.on) {
+        q.on = true;
+        A.sq.v -= 2.6;
+        say('land', { v: 0.4 });
+      }
+      // it leans against the ride, the way one does on a swing
+      const v = (p.tilt || 0) - q.was || 0;
+      A.ears.v += clamp(v * 6, -0.4, 0.4);
+      T.hp += clamp(-v * 5 * dir, -0.25, 0.25);
+      C.x = p.x;
+      C.y = p.y;
+      C.z = p.z;
+      T.joy = 1;
+      T.tail = 0.2;
+      T.wing = 0.6;
+    }
+    q.was = p.tilt || 0;
+    C.heading = wrap(C.heading + wrap(h - C.heading) * Math.min(1, dt * 9));
+    q.tilt = (p.tilt || 0) * f;
+    T.sit = 0.8 * f;
+  }
+
   // ---------- wishes from outside
   const queue = [];
   const then = (...f) => queue.push(...f);
@@ -2344,11 +2738,18 @@ export function makeCreature(plan, o = {}) {
     return { x, z };
   }
   const reachOf = () => {
+    if (an) return (Math.abs(B.joints.n1.x) + clamp(B.neckLong * 0.75, 0.12, 0.8) + 0.12 * B.s) * C.size;
     const m = spot('mouth', V4);
     return clamp(Math.hypot(m.x - C.x, m.z - C.z), 0.15 * C.size, 1.3 * C.size);
   };
-  /** wish: come, go, look, stroke, play, eat, sit, sleep, wake, jump, spin, roar, sparkle, giggle, dance, stretch, run, fly, stop. Answers at once, even in the middle of something. */
+  /** wish: come, go, look, stroke, play, eat, sit, sleep, wake, jump, spin, roar, sparkle, giggle, dance, stretch, run, fly, trick (of its kind), ride, tag (run after another), stop. Answers at once, even in the middle of something. */
   function wish(what, g = null) {
+    if (what === 'ride') {
+      wakeUp();
+      rideOn(g);
+      return C;
+    }
+    if (C.riding && !['look', 'stroke', 'giggle', 'wake'].includes(what)) rideOff();
     if (what !== 'sleep' && what !== 'look') wakeUp();
     if (what === 'look') {
       lookAt = g;
@@ -2369,6 +2770,8 @@ export function makeCreature(plan, o = {}) {
     else if (what === 'stroke') {
       strokeT = 0.5;
       if (g) lookAt = g;
+    } else if (what === 'tag') {
+      tag(g);
     } else if (what === 'play') {
       C.ball = g;
     } else if (what === 'eat') {
@@ -2416,7 +2819,7 @@ export function makeCreature(plan, o = {}) {
       say('sparkle');
       then(() => jump({ h: 0.5, spins: 1 }));
     } else {
-      const f = { jump: () => jump({ h: g && g.h ? g.h : 0.55, to: g && g.to ? keepIn(g.to.x, g.to.z) : null }), spin, roar, giggle, dance: twirl, stretch }[
+      const f = { jump: () => jump({ h: g && g.h ? g.h : 0.55, to: g && g.to ? keepIn(g.to.x, g.to.z) : null }), spin, roar, giggle, dance: twirl, stretch, trick }[
         what
       ];
       if (f) {
@@ -2458,6 +2861,9 @@ export function makeCreature(plan, o = {}) {
     if (on && !C.stay) C.go = null;
     C.stay = on;
   };
+  /** watch(f): it stays and shows itself as long as f() says so, for a row of buttons that changes it. */
+  let watched = null;
+  C.watch = (f) => (watched = f);
   function idle(dt) {
     if ((idleIn -= dt) > 0 || C.hold || C.stay) return;
     const r = Math.random(),
@@ -2472,12 +2878,19 @@ export function makeCreature(plan, o = {}) {
       const q = O[Math.floor(Math.random() * O.length)];
       lookAt = q;
       lookFor = 2;
-    } else if (r < 0.74) then(stretch);
-    else if (r < 0.82) then(() => jump({ h: 0.16 }));
+    } else if (r < 0.7) then(stretch);
+    else if (r < 0.84) then(an ? trick : () => jump({ h: 0.16 }));
     else if (r < 0.87) then(giggle);
     else if (r < 0.93) {
       C.mode = 'sit';
       idleIn = rand(3, 6);
+    }
+    if (O.length && !C.calm && !C.home && Math.random() < 0.07) {
+      const q = O[Math.floor(Math.random() * O.length)];
+      if (!q.go && !q.act && !q.stay && !q.riding && !q.home) {
+        tag(q);
+        return;
+      }
     }
     if (O.length && !C.calm && (visitIn -= 3) < 0) {
       visitIn = rand(18, 40);
@@ -2513,6 +2926,26 @@ export function makeCreature(plan, o = {}) {
         },
       });
     }
+  }
+  /** Tag: the other one runs, this one after it; when it has got it, both are glad. */
+  function tag(q) {
+    if (!q || q === C || !q.wish) return;
+    const s = q.x > C.x ? 1 : -1,
+      B9 = (C.world || quietWorld).bounds,
+      x = q.x + s * 1.6 > B9.x1 || q.x + s * 1.6 < B9.x0 ? q.x - s * 1.8 : q.x + s * 1.5,
+      z = clamp(q.z + rand(-0.5, 0.5), B9.z0, B9.z1);
+    lookAt = q;
+    lookFor = 2;
+    then(() => jump({ h: 0.2 }));
+    q.wish('run', { x, z, done: () => q.wish('look', C) });
+    goTo(x - s * (q.radius + C.radius + 0.1), z, {
+      quick: true,
+      run: true,
+      done: () => {
+        then(() => jump({ h: 0.3 }), giggle);
+        if (q.meet) q.meet(C);
+      },
+    });
   }
   C.meet = (q) => {
     if (C.act || (C.go && !C.go.soft)) return;
@@ -2561,7 +2994,7 @@ export function makeCreature(plan, o = {}) {
   }
 
   // ---------- moving over the ground
-  const top = () => K.pace * C.size * clamp(legLen * 3.6, 0.75, 1.7) * quick();
+  const top = () => (an ? an.pace : K.pace) * C.size * clamp(legLen * 3.6, 0.75, 1.7) * quick();
   function steer(dt) {
     const g = C.go;
     if (!g) {
@@ -2647,8 +3080,7 @@ export function makeCreature(plan, o = {}) {
   }
 
   // ---------- one pose per frame
-  const M = B.bones.map(M4),
-    MB = M[0],
+  const MB = M[0],
     MC = M[1],
     MH = M[2],
     qPitch = new THREE.Quaternion(),
@@ -2686,7 +3118,7 @@ export function makeCreature(plan, o = {}) {
   function stepFeet(dt) {
     const k = root.scale.x,
       v = C.speed,
-      flying = C.air > 0 || C.held || C.alt > 0.02,
+      flying = C.air > 0 || C.held || C.riding || C.alt > 0.02,
       reach = Math.max(0.05, legLen * 0.62) * k,
       lag = v > 0.02 ? reach : 0.035 * k;
     let busy = [0, 0],
@@ -2710,8 +3142,13 @@ export function makeCreature(plan, o = {}) {
       if (f.t < 1) busy[f.l.group] = 1;
       else worst[f.l.group] = Math.max(worst[f.l.group], f.err);
     }
-    if (flying) return { sway: 0, bob: 0 };
-    const swing = clamp(v > 0.02 ? (0.92 * reach) / v : 0.22, 0.1, 0.26),
+    if (flying) return { sway: 0, bob: 0, rock: 0 };
+    const fast = an && an.run && v > top() * 1.15; // fore legs together, hind legs together: a gallop
+    if (an && an.run && !!C.fast !== fast) {
+      C.fast = fast;
+      for (const f of feet) f.l.group = fast ? (f.l.front ? 1 : 0) : ((f.l.front ? 1 : 0) + (f.l.side > 0 ? 1 : 0)) % 2;
+    }
+    const swing = clamp(v > 0.02 ? (0.92 * reach) / v : 0.22, 0.1, weight > 1.4 ? 0.36 : 0.26),
       g = worst[0] >= worst[1] ? 0 : 1;
     for (const q of [g, 1 - g])
       if (worst[q] > lag && !busy[q] && (!busy[1 - q] || worst[q] > lag * 1.9)) {
@@ -2726,7 +3163,9 @@ export function makeCreature(plan, o = {}) {
         busy[q] = 1;
       }
     let sway = 0,
-      bob = 0;
+      bob = 0,
+      fore = 0,
+      hind = 0;
     for (const f of feet) {
       if (f.t >= 1) {
         f.up = 0;
@@ -2745,16 +3184,24 @@ export function makeCreature(plan, o = {}) {
       f.up = Math.sin(PI * f.t);
       sway += f.up * (side ? f.l.side : Math.sign(f.l.rest[0]));
       bob = Math.max(bob, f.up);
+      if (f.l.front) fore = Math.max(fore, f.up);
+      else hind = Math.max(hind, f.up);
       if (f.t >= 1 && had < 1) {
         say('step', { x: f.x, z: f.z, heading: f.yaw, w: f.l.w * k, side: f.l.side, v });
-        if (K.weight > 1.2 && v > 0.05) A.sq.v -= 0.35;
+        if (weight > 1.2 && v > 0.05) A.sq.v -= 0.5;
       }
     }
-    return { sway: sway / Math.max(1, feet.length / 2), bob };
+    return { sway: C.fast ? 0 : sway / Math.max(1, feet.length / 2), bob, rock: C.fast ? fore - hind : 0 };
   }
 
   C.update = (dt, world = quietWorld) => {
     dt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0;
+    dt9 = dt;
+    if (watched) {
+      C.stay = !!watched();
+      if (C.stay) C.go = null;
+      else watched = null;
+    }
     C.world = world;
     clock += dt;
     sinceTouch += dt;
@@ -2779,7 +3226,15 @@ export function makeCreature(plan, o = {}) {
       strokeK = near(strokeK, 0, 4, dt);
       if (strokeK < 0.1) C.wasStroked = false;
     }
-    if (C.held) {
+    if (C.riding) rideStep(dt);
+    if (C.riding) {
+      if (C.act) {
+        if (C.act.step(dt)) C.act = null;
+      } else if (queue.length) {
+        const f = queue.shift()();
+        if (f.name !== 'jump') C.act = f;
+      }
+    } else if (C.held) {
       C.go = null;
       C.act = null;
       queue.length = 0;
@@ -2816,7 +3271,7 @@ export function makeCreature(plan, o = {}) {
         C.act = queue.shift()();
         C.act.step(0);
       }
-      if (strokeT <= 0 && (!C.act || !['jump', 'roar', 'eat', 'giggle', 'stretch', 'greet', 'drop'].includes(C.act.name))) steer(dt);
+      if (strokeT <= 0 && (!C.act || !STANDING.has(C.act.name))) steer(dt);
       else if (!C.act || C.act.name !== 'jump') C.speed = near(C.speed, 0, 10, dt);
       if (C.ball && C.mode === 'awake') chase();
       if (
@@ -2906,10 +3361,10 @@ export function makeCreature(plan, o = {}) {
     }
     blink = Math.max(0, blink - dt);
     // ---- the way it goes
-    const flightTo = C.held
+    const flightTo = C.held || C.riding
       ? 0
       : floats
-        ? ((asleep ? 0.1 : gait === 'swim' ? 0.34 : 0.62) * C.size) / 0.5 + 0.05 * Math.sin(clock * 1.7 + id)
+        ? ((asleep ? (an ? 0 : 0.1) : gait === 'swim' ? 0.34 : 0.62) * C.size) / 0.5 + 0.05 * Math.sin(clock * 1.7 + id)
         : (C.flight = Math.max(0, (C.flight || 0) - dt)) > 0
           ? (0.85 * C.size) / 0.5
           : 0;
@@ -2917,10 +3372,11 @@ export function makeCreature(plan, o = {}) {
     if (!floats && C.alt < 0.015) C.alt = 0;
     const s = C.size * clamp(spring(grown, C.grow, 0.5, 0.55, dt), 0.001, 2),
       gy0 = ground(C.x, C.z);
-    C.y = first ? gy0 : near(C.y, gy0, 14, dt);
+    if (!C.riding) C.y = first ? gy0 : near(C.y, gy0, 14, dt);
     root.position.set(C.x, C.y + C.air + C.alt, C.z);
     C.show = side || snake ? C.heading : PI / 2 + wrap(C.heading - PI / 2) * (C.act && C.act.name === 'jump' && C.act.spins ? 1 : 0.42);
     root.rotation.set(0, yaw0 - C.show, 0);
+    if (C.riding) root.quaternion.premultiply(Q1.setFromAxisAngle(Zed, C.riding.tilt));
     root.scale.setScalar(s);
     if (snake) {
       slither(dt);
@@ -2939,12 +3395,20 @@ export function makeCreature(plan, o = {}) {
       slope = Math.atan2(ground(C.x + c, C.z + n) - ground(C.x - c, C.z - n), 2 * e);
     }
     const small = C.speed > 0.03 ? 1 : 0,
-      waddle = gait === 'waddle' ? 0.15 : gait === 'biped' ? 0.1 : 0.045;
-    T.roll += -w.sway * waddle * small * slow * (side ? dir : -1) * (K.weight > 1.2 ? 1.5 : 1);
+      waddle = gait === 'waddle' ? (an ? 0.2 : 0.15) : gait === 'biped' ? 0.1 : 0.045;
+    T.roll += -w.sway * waddle * small * slow * (side ? dir : -1) * (weight > 1.2 ? 1.5 : 1);
     T.lift += (w.bob * 0.035 - 0.012) * small * (1 + fast);
+    if (an) {
+      T.pitch += 0.15 * w.rock * slow;
+      T.lift += Math.abs(w.rock) * 0.05 * slow;
+      T.tail += 0.35 * fast * small + (weight > 1.4 ? 0 : 0.05 * small);
+      T.hp += weight > 1.4 ? 0.05 * w.bob * small : 0;
+      T.ears += 0.25 * fast;
+    }
+    if (C.riding) slope = 0;
     T.pitch += slope * (side ? 0.8 : 0.5) + (gait === 'walk' && small ? 0.05 * fast * Math.sin(clock * 11) : 0) - C.speed * 0.03;
     T.hp += small * 0.05 * Math.sin(clock * 9) * slow;
-    if (C.air > 0 || (C.alt > 0.1 && !floats)) {
+    if ((C.air > 0 || (C.alt > 0.1 && !floats)) && !C.riding) {
       T.ears -= 0.2;
       T.wing = 1;
     }
@@ -2969,11 +3433,28 @@ export function makeCreature(plan, o = {}) {
     }
     const wig = floats && gait === 'swim' ? Math.sin(clock * (5 + 6 * run)) * (0.12 + 0.16 * run) * slow : 0;
     joint(MC, MB, pivot.chest, A.cp.x, A.cy.x - turnV * 0.04 + wig * 0.5, 0);
-    joint(MH, MC, pivot.head, A.hp.x, A.hy.x - turnV * 0.05, A.hr.x);
+    if (an) {
+      // up a little, down to the ground: a long neck bends in three places
+      const b = an.bend,
+        p = A.hp.x > 0 ? A.hp.x / (b[0] + b[1] + b[2]) : A.hp.x,
+        y = A.hy.x - turnV * 0.05;
+      joint(M[3], MC, pivot.n1, p * b[0], y * 0.3, A.hr.x * 0.25);
+      joint(M[4], M[3], pivot.n2, p * b[1], y * 0.3, A.hr.x * 0.25);
+      joint(MH, M[4], pivot.head, p * b[2], y * 0.45, A.hr.x * 0.7);
+      const w = spring(sway9, -turnV * 0.1 - C.speed * 0.25 + 0.05 * Math.sin(clock * 2.3), 0.5, 0.28, dt);
+      joint(M[JW], MH, pivot.head, w * 0.9, 0, 0.05 * Math.sin(clock * 3.1));
+      joint(M[JW + 1], M[3], pivot.n2, w, 0, 0.05 * Math.sin(clock * 2.7));
+      wingPose(dt);
+    } else joint(MH, MC, pivot.head, A.hp.x, A.hy.x - turnV * 0.05, A.hr.x);
     // ---- tail, neck, ears, arms swing behind the body
     for (const l of limb) {
       const parent = M[l.parent],
         i = l.bone;
+      if (l.hide) {
+        joint(M[i], parent, l.base3, 0, 0, 0, 0.02, 0.02);
+        M[i + 1].copy(M[i]);
+        continue;
+      }
       let y = 0,
         p = 0,
         y2 = 0,
@@ -2991,7 +3472,7 @@ export function makeCreature(plan, o = {}) {
         t = clock * lerp(2.1, 11, happy) * slow + l.seed;
       if (l.kind === 'tail') {
         y = (asleep ? 0.02 : 0.2 + 0.22 * happy) * Math.sin(t) * slow - turnV * 0.12;
-        p = -0.25 * A.sq.x + 0.05 * Math.sin(clock * 1.3) - low * 0.15;
+        p = -0.25 * A.sq.x + 0.05 * Math.sin(clock * 1.3) - low * 0.15 + A.tail.x;
       } else if (l.kind === 'ear') {
         p = side ? A.ears.x * -0.5 * dir : 0;
         y = 0;
@@ -3030,7 +3511,116 @@ export function makeCreature(plan, o = {}) {
     finish(dt, s, gy, gp);
     first = false;
   };
+  const sway9 = { x: 0, v: 0 };
+  let beat = 0;
+  /** Wings of an animal: folded up at the back, half open when it is glad, beating in the air. */
+  function wingPose(dt) {
+    if (!B.wings.length) return;
+    const up = C.air > 0 || C.alt > 0.05 || C.mode === 'flying' ? 1 : 0,
+      small = gait === 'waddle',
+      asleep = C.mode === 'sleep';
+    beat += dt * (up ? (C.calm ? 4 : small ? 26 : gait === 'fly' ? 6.5 + 4 * clamp(C.speed) : 9) : 1.8);
+    const w = clamp(A.wing.x),
+      b = Math.sin(beat);
+    for (const q of B.wings) {
+      let a, c;
+      if (small) {
+        a = 0.05 + w * (0.9 + 0.5 * Math.sin(clock * 24));
+        c = 0;
+      } else if (up && !asleep) {
+        a = 0.28 + 0.62 * b;
+        c = 0.34 * Math.sin(beat - 0.9);
+      } else {
+        a = (asleep ? 1.2 : 1.02 - w * 0.45) + 0.035 * b + w * 0.3 * Math.sin(clock * 10);
+        c = 0.22;
+      }
+      // the wing lies flat in its rest pose; a lifts it, side for side
+      if (small) joint(M[q.b], MB, q.base, -0.5 * w, a * q.z * WINGWAY, 0);
+      else joint(M[q.b], MB, q.base, 0, 0, -a * q.z * WINGWAY);
+      joint(M[q.b + 1], M[q.b], q.mid, 0, 0, -c * q.z * WINGWAY);
+    }
+  }
+  const WINGWAY = dir;
+  /** Two bones and a knee: where the knee is follows from hip and foot. */
+  function legBones(l, hip, ankle) {
+    const a = V1.set(l.knee[0] - l.hip[0], l.knee[1] - l.hip[1], l.knee[2] - l.hip[2]).length(),
+      b = V2.set(l.ankle[0] - l.knee[0], l.ankle[1] - l.knee[1], l.ankle[2] - l.knee[2]).length(),
+      u = V3.subVectors(ankle, hip);
+    let d = u.length();
+    const st = Math.max(1, d / ((a + b) * 0.998)),
+      A9 = a * st,
+      B9 = b * st;
+    d = Math.max(d, Math.abs(A9 - B9) + 0.01);
+    u.divideScalar(u.length() || 1);
+    const x = (A9 * A9 - B9 * B9 + d * d) / (2 * d),
+      h = Math.sqrt(Math.max(0, A9 * A9 - x * x));
+    // the way the knee points: forward or back, square to the leg
+    const n = K1.set(F[0] * l.bend, 0, F[1] * l.bend);
+    n.addScaledVector(u, -n.dot(u)).normalize();
+    const knee = K2.copy(hip).addScaledVector(u, x).addScaledVector(n, h);
+    const bone = (out, r0, r1, p0, p1, k) => {
+      K3.subVectors(r1, r0).normalize();
+      K4.subVectors(p1, p0).normalize();
+      Q1.setFromUnitVectors(K3, K4);
+      T1.compose(p0, Q1, K5.set(1, k, 1));
+      T2.makeTranslation(-r0.x, -r0.y, -r0.z);
+      out.multiplyMatrices(T1, T2);
+    };
+    bone(M[l.h], R1.fromArray(l.hip), R2.fromArray(l.knee), hip, knee, st);
+    bone(M[l.k], R1.fromArray(l.knee), R2.fromArray(l.ankle), knee, ankle, st);
+  }
+  function legsAnimal(low, sit) {
+    const air = C.air > 0 || C.held || C.alt > 0.02 || C.riding;
+    feet.forEach((f, i) => {
+      const l = f.l,
+        host = M[l.front || an.legs.two ? (l.front ? 1 : 0) : 0],
+        hip = K6.fromArray(l.hip).applyMatrix4(host),
+        rear = l.front ? clamp(A.rear.x) : 0;
+      let lean = 0;
+      V4.set(l.rest[0], 0, l.rest[1]);
+      if (air || rear > 0.02) {
+        // in the air the legs hang from the body: stretched when it leaps, folded when it sits or is carried
+        const sw = Math.sin(clock * (C.riding ? 4 : 9) + i * 2.1) * (C.calm ? 0.3 : 1),
+          fold = C.riding ? 0.5 : C.held ? 0.12 : gait === 'fly' ? 0.3 : 0.22,
+          K9 = B.hipH,
+          reach = air && !C.held && !C.riding && gait !== 'fly' ? (l.front ? 0.34 : -0.42) : 0;
+        K7.set(l.rest[0] + F[0] * K9 * (reach + (C.riding ? 0.5 : 0) + (gait === 'fly' ? -0.55 : 0) + 0.07 * sw), K9 * fold, l.rest[1]);
+        if (rear > 0.02 && !air) K7.set(l.rest[0] + dir * K9 * (0.24 + 0.1 * sw), K9 * 0.36, l.rest[1]);
+        K7.applyMatrix4(host);
+        lean = air ? -0.5 * (l.front ? -0.4 : 1) : -0.7 * rear;
+      }
+      if (!air) {
+        toLocal(f.x, f.y, f.z, V4);
+        V4.y += f.up * Math.max(0.05, legLen * 0.3) * (C.speed > top() * 1.1 ? 1.4 : 1);
+        const out = low * 0.2 + (sit && !l.front ? sit * 0.2 : 0);
+        V4.x += l.front ? dir * out * 1.1 : dir * out * (sit ? 1 : -0.4);
+        V4.z += Math.sign(l.rest[1]) * out * 0.35;
+        if (rear > 0.02) V4.lerp(K7, rear);
+        lean -= 0.55 * f.up * (l.front ? 1 : 0.7);
+        const k = first || C.speed > 0.02 || f.t < 1 || rear > 0.02 ? 1 : 0.55;
+        f.px = lerp(f.px ?? V4.x, V4.x, k);
+        f.py = lerp(f.py ?? V4.y, V4.y, k);
+        f.pz = lerp(f.pz ?? V4.z, V4.z, k);
+        V4.set(f.px, f.py, f.pz);
+      } else {
+        f.px = near(f.px ?? K7.x, K7.x, 16, dt9);
+        f.py = near(f.py ?? K7.y, K7.y, 16, dt9);
+        f.pz = near(f.pz ?? K7.z, K7.z, 16, dt9);
+        V4.set(f.px, f.py, f.pz);
+      }
+      Q2.setFromAxisAngle(UP, air ? 0 : -wrap(f.yaw - C.show)).multiply(Q1.setFromAxisAngle(axPitch, lean));
+      T1.compose(V4, Q2, ONE);
+      T2.makeTranslation(-l.rest[0], 0, -l.rest[1]);
+      M[l.f].multiplyMatrices(T1, T2);
+      K7.fromArray(l.ankle).applyMatrix4(M[l.f]);
+      legBones(l, hip, K7);
+    });
+  }
   function legsPose(low, sit) {
+    if (an) {
+      legsAnimal(low, sit);
+      return;
+    }
     feet.forEach((f, i) => {
       const l = f.l,
         H9 = M[hipBone[i]],
@@ -3092,26 +3682,37 @@ export function makeCreature(plan, o = {}) {
       object.matrix.copy(o.anchor.matrix).invert();
       object.matrixWorldNeedsUpdate = true;
     }
-    for (let i = 0; i < bones.length; i++) {
-      bones[i].matrix.copy(M[i]);
-      bones[i].matrixWorldNeedsUpdate = true;
-    }
     // ---- eyes: lids, looks, joy
     const shut = clamp(Math.max(A.shut.x, blink > 0 ? 1 - Math.abs(blink / 0.085 - 1) : 0)),
       joy = A.joy.x > 0.5 && C.mode !== 'sleep';
     for (const e of face.eyes) {
-      const open = lerp(-0.95, 1.52, smooth(shut));
-      e.lid.rotation.set(open, 0, joy && shut > 0.3 ? PI : 0);
-      if (joy && shut > 0.3) e.lid.rotation.x = lerp(-0.95, 1.52, smooth(shut));
+      const k = J + face.eyes.indexOf(e) * 2,
+        half = Math.max(smooth(shut), face.lidded);
+      E9.set(lerp(-0.95, 1.52, half), 0, joy && shut > 0.3 ? PI : 0);
+      T1.makeRotationFromEuler(E9);
+      M[k + 1].multiplyMatrices(M[e.host], e.S).multiply(T1).multiply(e.inv);
       const gx = clamp(-gy * 0.5, -0.42, 0.42),
         sgn = side || snake ? e.s : 1;
-      e.ball.rotation.set(clamp(-gp * 0.5, -0.3, 0.3), side || snake ? clamp(gx * 0.8 + 0 * sgn, -0.4, 0.4) : gx, 0);
+      E9.set(clamp(-gp * 0.5, -0.3, 0.3), side || snake ? clamp(gx * 0.8 + 0 * sgn, -0.4, 0.4) : gx, 0);
+      T1.makeRotationFromEuler(E9);
+      M[k].multiplyMatrices(M[e.host], e.S).multiply(T1).multiply(e.inv);
     }
     const mo = clamp(A.mouth.x);
-    for (const m of face.mouths) {
-      m.open.visible = mo > 0.07;
-      if (m.smile) m.smile.visible = mo <= 0.07;
-      m.open.scale.set(lerp(0.7, 1.15, mo), lerp(0.15, 1.25, mo), 1);
+    face.mouths.forEach((m, i) => {
+      const k = JM + i * 2,
+        open = mo > 0.07;
+      T1.makeScale(open ? 0 : 1, open ? 0 : 1, open ? 0 : 1);
+      M[k].multiplyMatrices(M[m.host], m.S).multiply(T1).multiply(m.inv);
+      if (open) T1.makeScale(lerp(0.7, 1.15, mo), lerp(0.15, 1.25, mo), 1);
+      else T1.makeScale(0, 0, 0);
+      M[k + 1].multiplyMatrices(M[m.host], m.S).multiply(T1).multiply(m.inv);
+    });
+    const list = skeleton.boneMatrices;
+    for (let i = 0; i < COUNT; i++) M[i].toArray(list, i * 16);
+    if (skeleton.boneTexture) skeleton.boneTexture.needsUpdate = true;
+    for (const [i, h] of hosts) {
+      h.matrix.copy(M[i]);
+      h.matrixWorldNeedsUpdate = true;
     }
     // ---- parts
     for (const p of C.parts) {
@@ -3368,6 +3969,8 @@ export function makeCreature(plan, o = {}) {
         e.y += (plan.c[1] - e.y) * 0.06;
       }
     makeFace();
+    if (anchors) anchors = null;
+    wear();
   }
   if (o.face) setFace(o.face);
   mesh.raycast = (rc, list) => {
@@ -3384,6 +3987,19 @@ export function makeCreature(plan, o = {}) {
     addPart,
     removePart,
     setFace,
+    /** The look the child chose: { eye, mouth, ear, tail, coat, mark, mane }, numbers of LOOKS; what is missing is as nature or the drawing made it. Seen in the next picture. */
+    setLook(l) {
+      const was = look;
+      look = { ...(l || {}) };
+      if (['eye', 'mouth', 'ear', 'tail', 'mane'].some((k) => was[k] !== look[k])) wear();
+      else skinLook();
+      A.sq.v += 1.6;
+      A.ears.v += 2;
+      return C;
+    },
+    look: () => ({ ...look }),
+    /** What it wears now, with everything that was not chosen: for the pictures of the buttons. */
+    wears: () => Object.fromEntries(Object.keys(LOOKS).map((k) => [k, worn(k) ?? null])),
     bodyMaterial: skin,
     mesh,
     root,
@@ -3404,7 +4020,7 @@ export function makeCreature(plan, o = {}) {
       map = n;
       skin.map = map || whiteMap();
       skin.color.set(map ? 0xffffff : o.color || 0xffc27a);
-      tintLids();
+      wear();
     },
     resize(k) {
       C.size = k;
@@ -3432,7 +4048,7 @@ export function makeCreature(plan, o = {}) {
       object.removeFromParent();
       C.clearParts();
       skin.dispose();
-      lidMat.dispose();
+      mesh.geometry.dispose();
       mesh.skeleton.dispose();
       if (map && map.userData.mine) map.dispose();
     },

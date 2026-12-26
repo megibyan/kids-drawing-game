@@ -7,6 +7,7 @@ import { createPlant, plainPicture, finishPicture, APPLE, BLOSSOM } from './plan
 import { freeCreatures, creatureSamples } from './creatures.js';
 import { createBag, createRain, readPath, makePath, pathPicture, pathRoom, makeButterfly, makeAnimal } from './garden-life.js';
 import { pace } from './garden-slim.js';
+import { lookTray, lookPic } from './creature-look.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
   lerp = (a, b, t) => a + (b - a) * t,
@@ -1295,6 +1296,7 @@ export const gardenWorld = makeWorld({
       max: 1.9,
       parts: { body: { base: '#ffc98a', demo: PETDEMO, tidy: 0.08 } },
       make: (t, kit) => makeAnimal(t, kit, g),
+      tools: (t, kit) => [B('look', 'Make it your own', lookPic(pic, t), () => lookTray(kit, t, { creature: () => kit.body(t)?.c }))],
       made(t, job, kit) {
         const b = kit.body(t);
         if (b) {
