@@ -160,8 +160,9 @@ export function likeness(m, was) {
   const f = { ...(was && was.f) };
   for (const k of SHAPE) if (m.shape && Number.isFinite(m.shape[k])) f[k] = strong(k, m.shape[k]);
   for (const k of Object.keys(f)) if (!f[k]) delete f[k];
-  if (Object.keys(f).length) look.f = f;
+  if (m.shape || Object.keys(f).length) look.f = f; // empty: somebody was measured and is quite average, that is not the doll of before
   else delete look.f;
+  if (Number.isFinite(m.grown)) look.grown = Math.round(clamp(m.grown) * 2) / 2; // only how much of a nose the doll has: child, in between, grown-up
   if (brow !== null) look.browC = clean(brow, NATURAL, 0.3);
   if (Number.isInteger(m.beard) && m.beard >= 0 && m.beard < 6) {
     delete look.beard;
@@ -173,7 +174,8 @@ export function likeness(m, was) {
     }
   }
   if (Number.isInteger(m.top) && m.top >= 0 && m.top < 6) {
-    if (m.top && !bald) look.top = m.top;
+    // the camera counts from the mirror (2 = parted at its left), the doll from itself (2 = its own left, at the right of the picture)
+    if (m.top && !bald) look.top = m.top === 2 ? 3 : m.top === 3 ? 2 : m.top;
     else delete look.top;
   }
   if (Number.isFinite(m.vol)) {

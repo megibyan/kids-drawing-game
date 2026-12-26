@@ -26,7 +26,7 @@ enum FaceNorm {
     ]
     // `d` = how the sizes of somebody differ from the adult average, as logarithms and up to one common factor: the size itself does not count, a near child is no big one.
     // Out come standard deviations from the average of the age. Which average, that is guessed from the proportions alone (the eyes of children are further apart
-    // against the width of the face, their noses shorter); it is used here and told to nobody.
+    // against the width of the face, their noses shorter); the page is told only child, in between or grown-up, for the size of the doll's nose.
     private static func young(_ k: String) -> Double { log(all[k]!.child / all[k]!.adult) }
     /// 0..1, only to pick the average and to doubt a shadow on a child's lip
     static func child(_ d: [String: Double]) -> Double {

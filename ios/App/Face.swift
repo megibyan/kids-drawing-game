@@ -201,6 +201,8 @@ struct FaceLook {
         if let v = vol { o["vol"] = r(v) }
         if let v = fringe { o["fringe"] = r(v) }
         if let v = topKind { o["top"] = v }
+        let from = mesh ?? sizes.filter { FaceNorm.all[$0.key] != nil }
+        if from.count > 3 { o["grown"] = ((1 - FaceNorm.child(from)) * 2).rounded() / 2 } // for the size of the doll's nose, no age
         if let v = frameKind { o["frame"] = v }
         return o
     }

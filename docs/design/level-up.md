@@ -80,6 +80,7 @@ The owner tried it on a real device: hard to find, and the doll looked nothing l
 `wide long jaw chin cheek` head and face | `eyeGap eyeBig eyeOpen eyeTilt` | `browUp browArch browThick` | `noseWide noseLong` | `mouthWide lips` | `ears`.
 Beside it in `look`: `browC` '#rrggbb'; `beard` 0 none, 1 stubble, 2 moustache, 3 goatee, 4 short full, 5 long full, `beardC`; `top` how the hair lies: 0 as the style, 1 fringe, 2 parted left,
 3 parted right, 4 swept back, 5 high forehead; `vol` -1..1 fullness of the hair; `extra` as before, glasses also by shape (round, square, large).
+`grown` 0, .5 or 1: only how much of a nose the doll has. Sides: `noseBend` 1 = right of the picture; `top` counts from the doll itself (2 = right of the picture), the camera from the mirror; `likeness.js` turns it (`t_like.mjs`).
 Exaggerate: what differs from the average of that age is drawn 1.5 to 2 times stronger, inside friendly limits. Never uglier: no wrinkles, scars, spots or weight jokes.
 The numbers are coarse on purpose. No picture and no point of a face is stored, logged or sent.
 
