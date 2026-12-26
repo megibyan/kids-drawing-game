@@ -31,6 +31,9 @@ export const xmasWorld = {
       rest: h.rest,
       wake: h.wake,
       use: h.use,
+      get made() {
+        return h.made;
+      },
       get whole() {
         return h.whole;
       },
@@ -288,7 +291,12 @@ export function worlds(options) {
     fingers = 0,
     tending = 0,
     worked = 0,
-    wait = 0;
+    wait = 0,
+    // In the app every question to the graphics waits behind the work they were given before. On a new device a shader takes up to a second, and a
+    // question asked too early stops the page that long. So after each piece nothing is asked for a while, until several answers came at once.
+    slow = 8, // answers still to come quickly before this device counts as warm
+    pause9 = 500,
+    asked = false;
   const NOBODY = 1500,
     onFinger = (n) => () => {
       fingers = Math.max(0, fingers + n);
@@ -319,7 +327,7 @@ export function worlds(options) {
     if (worked && t - worked > 45) wait = p + Math.min(1500, (t - worked) * 4); // that piece stopped the picture: leave time for a finger before the next one
     worked = 0;
     const
-      busy = document.hidden || flying || parking || (now && !door && !now.whole) || p < wait || (fingers && p - touched < 8000) || p - touched < (door ? 400 : NOBODY);
+      busy = !now || document.hidden || flying || parking || (now && !door && !now.whole) || p < wait || (fingers && p - touched < 8000) || p - touched < (door ? 400 : NOBODY);
     if (busy) {
       setTimeout(tendSoon, 120);
       return;
@@ -327,6 +335,7 @@ export function worlds(options) {
     const job = nextJob();
     if (!job) return;
     let e = typeof job === 'string' ? null : job;
+    const before = e ? e.handle.made : 0;
     try {
       if (!e) {
         e = make(job, undefined, true);
@@ -341,9 +350,18 @@ export function worlds(options) {
       failed.add(e ? e.id : job);
       if (e) drop(e);
     }
-    const spent = performance.now() - p;
+    const spent = performance.now() - p,
+      given = !!e && spare.has(e.id) && e.handle.made !== before;
+    if (asked) {
+      if (spent > 30) {
+        slow = 8;
+        pause9 = Math.min(1500, pause9 * 1.3);
+      } else if (slow) slow--;
+    }
+    asked = given;
     if (spent > 24) wait = p + spent * 4; // a big piece: the place on the screen catches its breath
     else worked = t;
+    if (given && slow) wait = Math.max(wait, performance.now() + pause9);
     tendSoon();
   }
 
@@ -415,7 +433,7 @@ export function worlds(options) {
         start('xmas');
       },
     });
-    tendSoon();
+    // nothing is got ready behind this first picture: on a new device it could hold up the very first tap
   }
   const used = () => [LAST, 'grow-tree-v1', 'grow-tree-v1-old', 'grow-tree-v1-bad', ...WORLDS.map((w) => keyOf(w.id))].some((k) => get(k) !== null);
   if (world || used()) start(world || get(LAST) || 'xmas');

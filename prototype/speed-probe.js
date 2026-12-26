@@ -7,6 +7,9 @@
   const G2 = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
   if (G2) for (const [k, n, i] of [['drawElements', 1, 0], ['drawArrays', 2, 0], ['drawElementsInstanced', 1, 4], ['drawArraysInstanced', 2, 3]]) { const f = G2[k]; G2[k] = function (...a) { P.gl.calls++; if (a[0] === 4) P.gl.tris += a[n] / 3 * (i ? a[i] : 1); return f.apply(this, a); }; }
   if (G2) { const f = G2.linkProgram; G2.linkProgram = function (p) { P.gl.programs++; return f.call(this, p); }; }
+  // calls that hold everything up: name, ms, when, size of the canvas (0: not in the page)
+  P.slow = []; if (G2 && window.PAUSE9) for (const k of Object.getOwnPropertyNames(G2)) { const d = Object.getOwnPropertyDescriptor(G2, k); if (typeof d.value !== 'function') continue; const f = d.value; G2[k] = function (...a) { const t = performance.now(), r = f.apply(this, a), e = performance.now() - t; if (e > 40) P.slow.push([k, Math.round(e), Math.round(t), this.canvas && this.canvas.isConnected ? this.canvas.width : 0]); return r; }; }
+  if (window.PAUSE9) { const C = HTMLCanvasElement.prototype, f = C.getContext; C.getContext = function (k, ...a) { const t = performance.now(), r = f.call(this, k, ...a), e = performance.now() - t; if (e > 40) P.slow.push(['getContext ' + k, Math.round(e), Math.round(t), 0]); return r; }; }
   // script of one picture: everything that runs in requestAnimationFrame
   const raf = window.requestAnimationFrame.bind(window); let at = 0, sum = 0, was = [0, 0];
   window.requestAnimationFrame = (f) => raf((t) => { const a = performance.now(); try { f(t); } finally { const d = performance.now() - a; if (P.frames) { if (at !== t) { if (at) P.frames.push([+sum.toFixed(2), P.gl.calls - was[0], Math.round(P.gl.tris - was[1])]); at = t; sum = 0; was = [P.gl.calls, P.gl.tris]; } sum += d; } } });

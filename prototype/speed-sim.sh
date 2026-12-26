@@ -16,6 +16,6 @@ f="$(s get_app_container "$dev" $id data)/Library/Application Support/saves/spee
 if [ -n "$START" ]; then # START=<world|new>: only the start, four times: first launch, then later ones
   d=$(dirname "$f"); mkdir -p "$d"; [ "$START" = new ] || printf %s "$START" > "$d/world-last"; [ -z "$SAVE" ] || cp "$SAVE" "$d/grow-tree-v1"
   for n in 1 2 3 4; do rm -f "$f"; t0=$(perl -MTime::HiRes=time -e 'printf "%d", time*1000'); SIMCTL_CHILD_QUIET=1 SIMCTL_CHILD_START_JS="window.START9=1;$(cat speed-probe.js speed-sim.js)" s launch "$dev" $id >/dev/null
-    for i in $(seq 1 60); do sleep 0.5; [ -f "$f" ] && grep -q '"done":true' "$f" && break; done; echo "launch $n (asked at $t0): $(cat "$f")"; s terminate "$dev" $id; sleep 1; done; exit 0; fi
+    for i in $(seq 1 120); do sleep 0.5; [ -f "$f" ] && grep -q '"done":true' "$f" && break; done; echo "launch $n (asked at $t0): $(cat "$f")"; s terminate "$dev" $id; sleep 1; done; exit 0; fi
 SIMCTL_CHILD_QUIET=1 SIMCTL_CHILD_START_JS="${PAUSE:+window.PAUSE9=1;}$(cat speed-probe.js speed-sim.js)" s launch "$dev" $id >/dev/null
 for i in $(seq 1 150); do sleep 1; [ -f "$f" ] && grep -q '"done":true' "$f" && break; done; s io "$dev" screenshot "out/sim-${2:-x}.png" >/dev/null 2>&1; cat "$f"; echo
