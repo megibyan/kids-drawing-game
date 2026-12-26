@@ -69,6 +69,7 @@ export async function open({
   page = process.env.PAGE || `out/w-${world}.html`,
   wait = true,
   seed = null,
+  flags = [],
 } = {}) {
   let [W, H] = size.split('x').map(Number);
   const dir = process.cwd(),
@@ -87,6 +88,7 @@ export async function open({
       `--user-data-dir=${prof}`,
       `--remote-debugging-port=${port}`,
       '--window-size=1194,1194',
+      ...flags,
       'about:blank',
     ],
     { stdio: 'ignore' },

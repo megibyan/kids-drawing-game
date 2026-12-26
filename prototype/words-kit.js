@@ -5,6 +5,8 @@ export default {
   'Fill everything': 'Alles ausmalen', Patterns: 'Muster', 'Put a photo on it': 'Ein Foto daraufsetzen',
   "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.": 'Gepunktet: die Linie des Kindes. Farbig: was daraus wird. Gilt ab der nächsten Zeichnung.',
   "Dotted: the child's line. Coloured: what it becomes. All clothes change when you close this.": 'Gepunktet: die Linie des Kindes. Farbig: was daraus wird. Alle Kleider ändern sich beim Schließen.',
+  'Record voices for plays': 'Stimmen für Theaterstücke aufnehmen', 'Recordings stay on this device.': 'Aufnahmen bleiben auf diesem Gerät.', 'Delete all recordings': 'Alle Aufnahmen löschen',
+  'The microphone is not allowed. You can change that in the settings of this device.': 'Das Mikrofon ist nicht erlaubt. Das lässt sich in den Einstellungen dieses Geräts ändern.',
   'A finger shows what to do': 'Ein Finger zeigt, wie es geht',
   Dots: 'Punkte', Stripes: 'Streifen', Checks: 'Karos', Scales: 'Schuppen', Hearts: 'Herzen', Stars: 'Sterne', Flowers: 'Blumen', Zigzag: 'Zickzack',
   '{n} min. Things drawn: {n}. Things here: {n}. Pictures: {n}.': '{n} Min. Gemalt: {n}. Jetzt hier: {n}. Bilder: {n}.',

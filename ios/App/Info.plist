@@ -15,6 +15,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>To put a photo on a tree toy. It stays on this device, or in your own iCloud if you switch that on.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>A child can record their own voice for their own play. The recording stays on this device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To save a finished picture card to your photos.</string>
 	<key>UIApplicationSceneManifest</key>

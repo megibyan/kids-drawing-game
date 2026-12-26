@@ -1,4 +1,5 @@
 /* Goes to en.lproj/InfoPlist.strings in the app */
 "NSCameraUsageDescription" = "To put a photo on a tree toy. It stays on this device, or in your own iCloud if you switch that on.";
+"NSMicrophoneUsageDescription" = "A child can record their own voice for their own play. The recording stays on this device.";
 "NSPhotoLibraryAddUsageDescription" = "To save a finished picture card to your photos.";
 "CFBundleDisplayName" = "My Xmas Tree";

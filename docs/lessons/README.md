@@ -13,3 +13,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Saves of several worlds and iCloud](saves-of-several-worlds.md)
 - [A button is new from the moment it is seen](a-button-is-new-when-it-is-seen.md)
 - [A point that is moved needs new bones](a-moved-point-needs-new-bones.md)
+- [Recording a voice beside the game's sound](recording-a-voice.md)

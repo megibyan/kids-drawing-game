@@ -1186,6 +1186,7 @@ export const dressWorld = makeWorld({
     ),
   colours: ['#6a4a86', '#d8a8b8', '#c98d58'],
   max: 40,
+  voice: true, // the grown-ups' panel has the switch for recording voices
   light: {
     studio: 'room',
     shadow: 4.6,

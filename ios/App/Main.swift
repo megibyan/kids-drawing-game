@@ -95,6 +95,7 @@ final class Store {
 
 final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     private let store = Store()
+    private lazy var voice = Voice(store: store)
     private lazy var cloud = CloudSync(store: store)
     private var touched = false
     /// the first picture is up; until then another device's game never starts the page anew
@@ -148,6 +149,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private func load() {
         touched = false; shown = false; late = false
         web?.removeFromSuperview()
+        voice.quiet()
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(BundleFiles(), forURLScheme: "app")
         c.mediaTypesRequiringUserActionForPlayback = []
@@ -156,7 +158,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         // what the files hold goes into the page before the game starts; every later change goes back to the files
         let lang = Bundle.main.preferredLocalizations.first ?? "en"
         let bridge = """
-        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.DISKFULL = \(diskFull); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
+        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.DISKFULL = \(diskFull); window.VOICE = \(voice.possible); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
         addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { capture: true });
         (\(Store.memory))(\(saved), (k, v) => webkit.messageHandlers.store.postMessage({ k, v }));
         """
@@ -170,6 +172,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         c.userContentController.add(self, name: "store")
         c.userContentController.add(self, name: "cloud")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "picture")
+        c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "voice")
         let w = WKWebView(frame: view.bounds, configuration: c)
         w.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         w.isOpaque = false
@@ -228,6 +231,10 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     // a finished card goes to the photo library; the system asks the grown-up once
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) async -> (Any?, String?) {
+        if m.name == "voice" {
+            guard m.webView === web, let d = m.body as? [String: Any], let go = d["go"] as? String else { return (false, nil) }
+            return (await voice.answer(go, id: d["id"] as? String ?? "", at: d["at"] as? Double ?? 0, ids: d["ids"] as? [String] ?? []), nil)
+        }
         guard let s = m.body as? String, let data = Data(base64Encoded: s) else { return ("unavailable", nil) }
         guard await PHPhotoLibrary.requestAuthorization(for: .addOnly) == .authorized else { return ("declined", nil) }
         do {

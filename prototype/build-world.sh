@@ -4,7 +4,7 @@
 cd "$(dirname "$0")"; id=${1:?id of the world}; n=w-$id$2; mkdir -p out
 if [ "$id" = all ]; then body="export { worlds as game } from '../worlds.js';"
 else body="import { ${id}World as w } from '../$id.js'; import { solo } from '../worldkit.js'; export const game = (o) => solo(w, o);"; fi
-echo "$body" > "out/$n.entry.js"
+echo "$body export * as voice from '../voice.js';" > "out/$n.entry.js"
 npx esbuild "out/$n.entry.js" --loader:.txt=text --loader:.jpg=dataurl --bundle --minify --format=iife --global-name=TreeLab --outfile="out/$n.js" --log-level=warning || exit 1
 cat > "out/$n.html" <<PAGE
 <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0;height:100%;overflow:hidden;background:#0c1438;touch-action:none}#h{position:fixed;inset:0}</style><div id="h"></div>

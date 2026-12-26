@@ -1,0 +1,315 @@
+// The child's own voice for a scene of a play. Off until a grown-up switches it on; recordings never leave this device and are in no save.
+// In the app Swift records and plays (ios/App/Voice.swift); in a browser this file does it itself. Nothing here throws or hangs:
+// every promise settles within 3 s, and whatever goes wrong only means "no voice".
+//
+//   voiceOn()            allowed by a grown-up and possible here        voicePlay(id, at = 0)  true when it sounds; a second one stops the first
+//   voiceSwitch(v)       from the grown-ups' panel -> the real state    voiceHush()            stop playing
+//   voiceRecord(id)      true when it records (at most 30 s)            voiceKeep(ids)         delete everything not in the list
+//   voiceStop()          seconds recorded, 0 = nothing                  voiceForget()          delete everything
+//
+// Good to know: an older recording is replaced only when the new one ended well: by voiceStop, by the 30 s, or because the next one starts. A phone
+// call or leaving the game throws the new one away. Nothing plays while recording. There is room for 60; then only voiceKeep makes room again.
+// The voice does not know the game's sound button: ask that before voicePlay. When a grown-up answers the question of the system later than
+// voiceSwitch can wait, the window gets the event 'voice-changed'.
+const KEY = 'voice-on',
+  SOME = 'voice-some', // something was recorded: the panel offers to delete it
+  WAIT = 2800,
+  MOST = 30,
+  LEAST = 0.3,
+  ROOM = 60;
+const get = (k) => {
+    try {
+      return localStorage.getItem(k);
+    } catch (e) {
+      return null;
+    }
+  },
+  put = (k, v) => {
+    try {
+      if (v) localStorage.setItem(k, '1');
+      else localStorage.removeItem(k);
+    } catch (e) {
+      /* then it holds until the game is closed */
+    }
+  },
+  good = (id) => typeof id === 'string' && /^[\w-]{1,40}$/.test(id);
+/** The answer, or `none` when it takes too long or goes wrong. `late` is told when time ran out. */
+const soon = (f, none, late) =>
+  new Promise((done) => {
+    const t = setTimeout(() => {
+      done(none);
+      if (late) late();
+    }, WAIT);
+    Promise.resolve()
+      .then(f)
+      .catch(() => none)
+      .then((v) => {
+        clearTimeout(t);
+        done(v);
+      });
+  });
+
+// ---------------------------------------------------------------- the app
+function native(port) {
+  const ask = (go, more) => port.postMessage({ go, ...more }),
+    tell = (go, more) => {
+      try {
+        Promise.resolve(ask(go, more)).catch(() => {});
+      } catch (e) {
+        /* no voice */
+      }
+    };
+  return {
+    possible: () => window.VOICE !== false, // false: a grown-up took the permission back in the settings of the device
+    allow: async () => (window.VOICE = (await ask('allow')) === true),
+    record: async (id) => (await ask('record', { id })) === true,
+    stop: async () => +(await ask('stop')) || 0,
+    play: async (id, at) => (await ask('play', { id, at })) === true,
+    hush: () => tell('hush'),
+    drop: () => tell('drop'),
+    keep: (ids) => tell('keep', { ids }),
+    forget: () => ask('forget'),
+  };
+}
+
+// ---------------------------------------------------------------- a browser
+function browser() {
+  const can = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder && window.indexedDB);
+  let rec = null, // { id, r, stream, bits, from, timer, well }
+    turn = 0, // a new record, drop or stop makes older ones that still wait worthless
+    last = null, // promise of the seconds of a recording that ended by itself
+    air = null, // { ac }
+    round = 0;
+  const box = (mode, f) =>
+    new Promise((ok, no) => {
+      const o = indexedDB.open('voices', 1);
+      o.onupgradeneeded = () => o.result.createObjectStore('v');
+      o.onerror = o.onblocked = no;
+      o.onsuccess = () => {
+        const d = o.result;
+        try {
+          const t = d.transaction('v', mode),
+            q = f(t.objectStore('v'));
+          t.oncomplete = () => (d.close(), ok(q && q.result));
+          t.onerror = t.onabort = () => (d.close(), no(t.error));
+        } catch (e) {
+          d.close();
+          no(e);
+        }
+      };
+    });
+  const mic = () => navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } }),
+    off = (stream) => stream.getTracks().forEach((t) => t.stop());
+  // Safari: the page plays although the phone is on silent; for the microphone that has to change for a moment
+  let kind = null;
+  const session = (v) => {
+    try {
+      const s = navigator.audioSession;
+      if (!s) return;
+      if (v && kind === null) {
+        kind = s.type;
+        s.type = 'play-and-record';
+      } else if (!v && kind !== null) {
+        s.type = kind;
+        kind = null;
+      }
+    } catch (e) {
+      /* only Safari knows it */
+    }
+  };
+  /** Ends the recording that runs. Seconds when it was kept, 0 when not. */
+  function end(well) {
+    const q = rec;
+    if (!q) return Promise.resolve(0);
+    rec = null;
+    clearTimeout(q.timer);
+    const s = Math.min(MOST, (performance.now() - q.from) / 1000);
+    return new Promise((done) => {
+      q.r.onstop = done;
+      q.r.onerror = done;
+      if (q.r.state === 'inactive') done();
+      else q.r.stop();
+    })
+      .finally(() => {
+        off(q.stream);
+        if (!rec) session(false);
+      })
+      .then(async () => {
+        const blob = new Blob(q.bits, { type: q.r.mimeType });
+        if (!well || s < LEAST || !blob.size) return 0;
+        await box('readwrite', (t) => t.put(blob, q.id));
+        return s;
+      })
+      .catch(() => 0);
+  }
+  function hush() {
+    round++;
+    const a = air;
+    air = null;
+    if (a) a.ac.close().catch(() => {});
+  }
+  const drop = () => {
+    turn++;
+    last = null;
+    end(false);
+  };
+  const leave = () => {
+    drop();
+    hush();
+  };
+  window.addEventListener('pagehide', leave);
+  document.addEventListener('visibilitychange', () => document.hidden && leave());
+  return {
+    possible: can,
+    allow: async () => {
+      if (!can()) return false;
+      off(await mic());
+      return true;
+    },
+    async record(id) {
+      hush();
+      const my = ++turn;
+      last = null;
+      await end(true);
+      const ids = await box('readonly', (t) => t.getAllKeys());
+      if ((ids.length >= ROOM && !ids.includes(id)) || my !== turn) return false;
+      session(true);
+      let stream = null;
+      try {
+        stream = await mic();
+        if (my !== turn) throw 0;
+        const type = ['audio/mp4', 'audio/webm;codecs=opus'].find((t) => MediaRecorder.isTypeSupported(t)),
+          r = new MediaRecorder(stream, { audioBitsPerSecond: 32000, ...(type ? { mimeType: type } : {}) }),
+          q = { id, r, stream, bits: [], from: performance.now(), timer: 0 };
+        r.ondataavailable = (e) => e.data.size && q.bits.push(e.data);
+        r.onerror = () => rec === q && drop();
+        stream.getTracks().forEach((t) => (t.onended = () => rec === q && drop())); // the microphone was pulled out
+        r.start();
+        rec = q;
+        q.timer = setTimeout(() => {
+          if (rec === q) last = end(true);
+        }, MOST * 1000);
+        return true;
+      } catch (e) {
+        if (stream) off(stream);
+        if (!rec) session(false);
+        return false;
+      }
+    },
+    stop() {
+      turn++;
+      const l = last;
+      last = null;
+      return rec ? end(true) : l || 0;
+    },
+    async play(id, at) {
+      hush();
+      const my = round;
+      if (rec) return false;
+      const blob = await box('readonly', (t) => t.get(id));
+      if (!blob || my !== round) return false;
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      air = { ac };
+      try {
+        const [b] = await Promise.all([blob.arrayBuffer().then((d) => ac.decodeAudioData(d)), ac.state === 'running' ? 0 : ac.resume()]);
+        if (my !== round) return false;
+        if (at >= b.duration) throw 0;
+        const n = ac.createBufferSource();
+        n.buffer = b;
+        n.connect(ac.destination);
+        n.onended = () => my === round && hush();
+        n.start(0, at);
+        return true;
+      } catch (e) {
+        if (my === round) hush();
+        return false;
+      }
+    },
+    hush,
+    drop,
+    keep: (ids) =>
+      box('readwrite', (t) => {
+        t.getAllKeys().onsuccess = (e) => e.target.result.forEach((k) => ids.includes(k) || t.delete(k));
+      }).catch(() => {}),
+    forget: () => (leave(), box('readwrite', (t) => t.clear())),
+  };
+}
+
+// ---------------------------------------------------------------- the same for both
+let how = null,
+  on = get(KEY) === '1',
+  asked = 0;
+const way = () => {
+  if (how) return how;
+  const h = window.webkit && window.webkit.messageHandlers;
+  return (how = h ? native(h.voice || { postMessage: () => Promise.reject() }) : browser());
+};
+
+export function voiceOn() {
+  try {
+    return on && !!way().possible();
+  } catch (e) {
+    return false;
+  }
+}
+export function voiceSwitch(v) {
+  const my = ++asked;
+  if (!v) {
+    if (on || how) {
+      voiceHush();
+      soon(() => way().drop());
+    }
+    on = false;
+    put(KEY, false);
+    return Promise.resolve(false);
+  }
+  return soon(async () => {
+    const ok = await way()
+      .allow()
+      .catch(() => false);
+    if (my === asked) {
+      on = ok;
+      put(KEY, ok);
+      window.dispatchEvent(new Event('voice-changed'));
+    }
+    return voiceOn();
+  }, false);
+}
+export const voiceRecord = (id) =>
+  voiceOn() && good(id)
+    ? soon(
+        async () => {
+          const ok = await way().record(id);
+          if (ok) put(SOME, true);
+          return ok;
+        },
+        false,
+        () => way().drop(), // nobody waits for it any more: it must not start later
+      )
+    : Promise.resolve(false);
+export const voiceStop = () =>
+  on
+    ? soon(() => way().stop(), 0)
+    : Promise.resolve(0);
+export const voicePlay = (id, at = 0) =>
+  on && good(id)
+    ? soon(
+        () => way().play(id, Math.max(0, +at || 0)),
+        false,
+        () => way().hush(),
+      )
+    : Promise.resolve(false);
+export function voiceHush() {
+  if (how) soon(() => way().hush());
+}
+export function voiceKeep(ids) {
+  if (!Array.isArray(ids) || !get(SOME)) return; // nothing was ever recorded: nothing to open
+  soon(() => way().keep(ids.filter(good)));
+}
+export const voiceForget = () =>
+  soon(async () => {
+    await way().forget();
+    put(SOME, false);
+  });
+/** For the panel: there may be recordings that can be deleted. */
+export const voiceSome = () => !!get(SOME);
