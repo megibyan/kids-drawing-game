@@ -9,6 +9,8 @@ import { pic, at, crayon } from './worldkit-ui.js';
 import { tidyShape } from './lab.js';
 import { makeWants } from './wants.js';
 import { readPath, makePath } from './garden-life.js';
+import { enough } from './garden-poor.js';
+import { placeNew, hiddenAt, HANGING } from './garden-spot.js';
 import {
   clamp, lerp, smooth, cut, paintedMat, firstPaint, paintHouse, buildHouse, paintBall, ballForm, toyForm, buildSeat, buildFrame, buildRopes, HANG, buildSlide, paintBoat, buildBoat,
 } from './garden-things.js'; // prettier-ignore
@@ -69,7 +71,7 @@ export function playTray(kit) {
 export const playButton = (kit) => ({ id: 'make-play', name: 'Something for the animals', pic: THINGS, tap: () => playTray(kit) });
 
 // ---------------------------------------------------------------- the state of one garden
-const stateOf = (g) => (g.play ||= { visits: [], rest: new Map(), used: new Map(), dueIn: 1, look: '', move: 0, at: 0, called: null });
+const stateOf = (g) => (g.play ||= { visits: [], rest: new Map(), used: new Map(), mob: new Set(), dueIn: 1, look: '', move: 0, at: 0, called: null });
 const things = (kit) => kit.things.filter((t) => isPlay(t) && kit.body(t) && kit.body(t).play);
 const sizes = (b) => {
   const p = b.c.plan.box,
@@ -116,8 +118,9 @@ function common(t, kit, size, yaw = 0) {
     k: () => size * root.scale.x,
     K: () => size * t.s, // without the swelling of a thing that has just been made
     gone: false,
-    held() {
+    held(on) {
       me.moved = 1;
+      if (!on) t.data.put = 1; // the child put it there: it stays
     },
     dispose() {
       me.gone = true;
@@ -161,6 +164,7 @@ function makeHouse(t, kit) {
     kit.ding(6, 0.22, 0.08);
   };
   me.hop = 0.12;
+  me.door = door;
   /** The largest an animal can be so that its head fills the window and nothing of it comes through a wall. */
   const fitIn = (b, w) => {
     const z = sizes(b),
@@ -310,6 +314,7 @@ function makeBall(t, kit) {
     Q = new THREE.Quaternion(),
     A = new THREE.Vector3();
   me.solid = false;
+  me.round = !!form.geo;
   spin.add(m);
   spin.position.y = low;
   me.turn.add(spin);
@@ -470,7 +475,6 @@ function makeSwing(t, kit) {
   /** Hangs on a tree if there is one with a bough at the right height, else it stands in its own frame. */
   me.seek = (to = null) => {
     const P = me.root.position,
-      W = walls(kit, t),
       had = t.data.on;
     let best = null;
     for (const q of G.plants()) {
@@ -487,8 +491,7 @@ function makeSwing(t, kit) {
         for (let i = 0; i < 26 && !y; i++) if (local(x, b.root.position.y + 0.5 + i * 0.1) < 0.06) y = 0.5 + i * 0.1;
         if (y < 1.15 * me.K() || y > 2.7 || local(x, b.root.position.y + y + 0.25) > 0.12) continue; // prettier-ignore
         // a swing behind the house is seen by nobody
-        const f = kit.cam.position.z,
-          hid = q.id !== had && W.some((w) => w.b.play && w.z > fz && Math.abs(x - (w.x * (f - fz)) / (f - w.z)) < w.hw + 0.35);
+        const hid = q.id !== had && hiddenAt(kit, t, x, fz + 0.14, { parts: HANGING.parts.map((r) => r.map((n) => n * t.s)) }) > 0.12;
         const e = Math.abs(d) + (hid ? 9 : 0) + (q.id === had ? -5 : 0) + Math.abs(x) * 0.2 + (Math.abs(x) > reach(kit, fz) - 0.7 ? 9 : 0) - (P.x - x) * d * 0.001;
         if (!best || e < best.e) best = { e, q, d, y, foot: [fx, fz] };
       }
@@ -756,33 +759,7 @@ function makeBoat(t, kit) {
 
 // ---------------------------------------------------------------- kinds for the kit
 const MAKE = { house: makeHouse, ball: makeBall, swing: makeSwing, slide: makeSlide, boat: makeBoat };
-const RIGHT = { house: [-2.1, 1], ball: [1.1, 0], swing: [-1.2, 0.6], slide: [-1.3, 1], boat: [-0.4, 0.8] }; // the depth it likes and how much
-/** A free place: nothing in it, nothing before it on the glass, all of it to be seen. */
-function placeFor(t, kit, me) {
-  const [hw, hz] = me.foot(),
-    list = walls(kit, t),
-    [like] = RIGHT[t.kind];
-  let best = null;
-  for (let z = -2.6; z <= (t.kind === 'ball' ? 1.5 : 0.5); z += 0.3) {
-    const e = Math.max(0, reach(kit, z) - hw - 0.1);
-    for (let i = -10; i <= 10; i++) {
-      const x = (i / 10) * e;
-      let c = 0.5 * Math.abs(z - like) + 0.12 * Math.abs(x);
-      if (!kit.port && e > 0) c += 9 * Math.max(0, x / e - 0.74); // on a wide glass the buttons for time and picture are there
-      for (const q of list) {
-        const ox = hw + q.hw - Math.abs(x - q.x),
-          oz = hz + q.hz - Math.abs(z - q.z);
-        if (ox > 0 && oz > 0) c += 6 * Math.min(1, ox) + 3;
-        // on the glass
-        const f = kit.cam.position.z,
-          g = 11 * Math.abs(x / (f - z) - q.x / (f - q.z)) - (11 * hw) / (f - z) - (11 * q.see) / (f - q.z);
-        if (g < 0) c += Math.min(1.5, -g) * (q.b.play ? 5 : q.z > z ? 2.5 : 0.8); // before a trunk is well, before a house is not
-      }
-      if (!best || c < best.c) best = { c, x, z };
-    }
-  }
-  return [best.x, best.z];
-}
+const RIGHT = { house: [-1.9, 1], ball: [1.1, 0], swing: [-1.2, 0.6], slide: [-1.3, 1], boat: [-0.4, 0.8] }; // the depth it likes and how much
 /** Plants, ponds and other things as boxes on the ground. */
 function walls(kit, but = null) {
   const o = [];
@@ -810,7 +787,7 @@ const part = (kind) => ({
     const q = l[(i + 1) % l.length];
     return l.length > 12 ? [p] : [0, 0.25, 0.5, 0.75].map((k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)]);
   }),
-  mend: wants.mend,
+  mend: (s, job, kit) => (kind === 'ball' && wants.of(job, kit) !== 'ball' ? wants.mend(s, job, kit) : enough(kind, s, wants.mend(s, job, kit), (p, a, f) => wants.pull(p, a, f, job, kit))), // the free pencil may make a stick
   neat: (p, a, f, job, kit) => tidyShape(wants.pull(p, a, f, job, kit), a),
   focus: wants.focus,
   under(x, P, job, kit) {
@@ -854,6 +831,7 @@ function table(kind, art, kit) {
     D = (J.id && kit.find(J.id) ? kit.find(J.id).data : J.data) || {},
     ball = kind === 'ball' && ballForm(art, D.want === 'ball'),
     first = { house: paintHouse, boat: paintBoat, ball: D.want === 'ball' && ball.geo && paintBall }[kind];
+  if (kind === 'house' && !(art.more && art.more.pre)) art.more = { ...art.more, way: 1 };
   if (first) firstPaint(art, BASE[kind], first(art));
   const map = kit.skin(art),
     mat = paintedMat(map, 0.34),
@@ -918,7 +896,20 @@ const kindOf = (kind) => ({
       }
       if (me.seek) me.seek('any');
       if (!t.data.on) {
-        const [x, z] = placeFor(t, kit, me);
+        const [z9, far] = RIGHT[t.kind],
+          s9 = t.s,
+          seek = () => placeNew(kit, t, me, { like: [0, z9], far: 0.25 + 0.25 * far, z1: t.kind === 'ball' ? 1.5 : 0.8 });
+        let best = { ...seek(), s: s9 };
+        // no place where it is seen well: a smaller one finds one sooner
+        for (const k of me.solid ? [0.85, 0.72, 0.6] : []) {
+          if (best.bad < 0.25 || s9 * k < 0.55) break;
+          t.s = +(s9 * k).toFixed(3);
+          const q = seek();
+          if (q.bad < best.bad - 0.08) best = { ...q, s: t.s };
+        }
+        t.s = best.s;
+        me.root.scale.setScalar(t.s);
+        const { x, z } = best;
         me.root.position.set(x, kit.ground(x, z), z);
         t.x = +x.toFixed(3);
         t.z = +z.toFixed(3);
@@ -1185,30 +1176,33 @@ export function playStep(dt, now, kit, g) {
 function tidyUp(dt, kit, S, T) {
   if ((S.at -= dt) < 0) {
     S.at = 0.25;
-    const look = kit.things
+    const each = kit.things
       .filter((t) => t.kind !== 'animal' && t.kind !== 'fly' && t.kind !== 'ball')
       .map((t) => {
         const b = kit.body(t);
-        return b ? t.id + (b.held9 ? 'h' : '') + (t.data.on || b.root.position.x.toFixed(1) + b.root.position.z.toFixed(1)) + t.s + (b.p && b.p.growing ? 'g' : '') : '';
-      })
-      .join();
+        return [t.id, b ? (b.held9 ? 'h' : '') + (t.data.on || b.root.position.x.toFixed(1) + b.root.position.z.toFixed(1)) + t.s + (b.p && b.p.growing ? 'g' : '') : ''];
+      }),
+      look = each.join();
     if (look !== S.look) {
+      if (S.each) for (const [id, q] of each) if (S.each.get(id) !== q) S.mob.add(id); // new, or put somewhere, or another size: this one gives way
       if (S.seen !== kit.things.length || !S.look || S.move <= 0) S.move = 2.4;
       S.look = look;
+      S.each = new Map(each);
       S.seen = kit.things.length;
       for (const t of T) if (kit.body(t).seek && !kit.body(t).held9) kit.body(t).seek();
     }
   }
-  if (S.move <= 0) return;
+  if (S.move <= 0) return void S.mob.clear();
   S.move -= dt;
   const W = walls(kit);
   let moved = false;
   for (const w of W) {
     if (w.plant || w.b.held9) continue;
+    const firm = w.q.data.put && !S.mob.has(w.q.id); // where the child has put it, there it stays
     let px = 0,
       pz = 0;
     for (const q of W) {
-      if (q === w || q.b.held9) continue;
+      if (firm || q === w || q.b.held9) continue;
       const dx = w.x - q.x || 0.01,
         dz = w.z - q.z || -0.01,
         ox = w.hw + q.hw + 0.06 - Math.abs(dx),
