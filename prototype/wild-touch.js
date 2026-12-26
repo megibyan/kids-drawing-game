@@ -5,7 +5,7 @@ import { t as tr } from './words.js';
 const onButton = (e) => e.target.closest && e.target.closest('[data-act],[data-time],.veil,.sx,.dr');
 
 export function wildTouch(kit, X) {
-  const root = document.querySelector('.xt.wk'),
+  const root = kit.root || document.querySelector('.xt.wk'), // not by looking in the page: the world may be got ready out of sight
     ears = [],
     hear = (k, f) => {
       window.addEventListener(k, f, true);
