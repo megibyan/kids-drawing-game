@@ -7,6 +7,7 @@ import { createPlant, plainPicture, finishPicture, APPLE, BLOSSOM } from './plan
 import { freeCreatures, creatureSamples } from './creatures.js';
 import { createBag, createRain, readPath, makePath, pathPicture, pathRoom, makeButterfly, makeAnimal } from './garden-life.js';
 import { pace } from './garden-slim.js';
+import { playKinds, playStep, playButton, playFeet, playWalls } from './garden-play.js';
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
   lerp = (a, b, t) => a + (b - a) * t,
@@ -413,7 +414,8 @@ function seats(kit) {
           [x, z] = b.foot(),
           bush = b.p.S.stem * b.root.scale.x * 0.5 < 0.5; // no trunk to see an animal under: it hides whoever is behind all of it
         return { x, z, w: bush ? b.half() : 0.12 };
-      }),
+      })
+      .concat(playWalls(kit)),
     free = (x, z, had) => {
       let k = 3;
       for (const q of had) k = Math.min(k, far(x, z, q));
@@ -523,7 +525,8 @@ function clearGrass(kit) {
   const P = g
       .plants()
       .filter((t) => kit.body(t))
-      .map((t) => [...kit.body(t).foot(), 0.3 + 0.1 * t.s]),
+      .map((t) => [...kit.body(t).foot(), 0.3 + 0.1 * t.s])
+      .concat(playFeet(kit)),
     Q = kit.things.filter((t) => t.kind === 'path');
   g.place.clear((x, z) => {
     let k = 1;
@@ -1054,6 +1057,7 @@ function buttons(kit) {
     list.push(
       B('make-path', 'Draw a path or a pond', pic(PATHPIC), start(kit, 'path')),
       B('make-fly', 'Draw a butterfly', drawIt(FLYPIC), start(kit, 'fly')),
+      playButton(kit),
     );
   return [
     ...list,
@@ -1289,6 +1293,7 @@ export const gardenWorld = makeWorld({
   kinds: {
     tree: plantKind(LEAFY),
     flower: plantKind(ROSY),
+    ...playKinds(),
     animal: {
       size: 0.62,
       min: 0.55,
@@ -1487,6 +1492,7 @@ export const gardenWorld = makeWorld({
       });
     for (const t of kit.things)
       if (t.kind === 'path' && t.data.pond) g.avoid.push({ x: t.x, z: t.z, r: 0.8 * t.s * Math.max(...t.data.pts[0].map((p) => Math.hypot(...p))) });
+    playStep(dt, now, kit, g);
     for (const t of pets) {
       const b = kit.body(t);
       if (b.held9) b.carry(dt);
