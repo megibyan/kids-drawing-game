@@ -19,6 +19,7 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A camera needs an end for every way out](a-camera-has-many-ways-out.md)
 - [Test drawing with bad drawings](test-with-bad-drawings.md)
 - [What a child has chosen stands still](chosen-stands-still.md)
+- [Close an open drawing along the dots](close-along-the-dots.md): fit, ask whether it is that shape, then walk round it
 - [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)
 - [A picked shape is built, not guessed](a-picked-shape-is-built-not-guessed.md)
 - [Lending the camera, growing a mesh under the finger](lending-the-camera.md)

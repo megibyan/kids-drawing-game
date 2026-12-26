@@ -10,7 +10,7 @@ export function homes(kit, X) {
   const F = kit.things
       .filter((t) => t.kind === 'friend')
       .map((t) => ({ t, c: (kit.body(t) || {}).friend }))
-      .filter((q) => q.c),
+      .filter((q) => q.c && q.t.id !== X.star), // who has just hatched is still being looked at
     rest = kit.things.filter((t) => (t.kind !== 'friend' ? t.kind === 'flower' || t.kind === 'treat' : !t.data.out)),
     key = [kit.port, F.length < FREE, ...F.map((q) => q.t.id + q.t.s), ...rest.map((t) => t.id), ...[...X.pins].map(String)].join();
   if (key === X.herd) return;

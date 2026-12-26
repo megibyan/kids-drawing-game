@@ -420,8 +420,8 @@ const circle = (r = 0.8) => Array.from({ length: 49 }, (_, i) => [Math.cos((i / 
  * Never fails: a dot becomes a round one, a line a snake.
  * Returns { view: 'side'|'front'|'snake', gait: 'walk'|'biped'|'waddle'|'hop'|'slither'|'swim'|'flutter', dir, legs, limbs, eyes, mouth, ... }.
  */
-export function readCreature(outline, inside = null, texture = null, { view = null, want = null } = {}) {
-  return want && isAnimal(want) ? animalOf(readDrawing(outline, inside, texture, 'side'), want) : readDrawing(outline, inside, texture, view);
+export function readCreature(outline, inside = null, texture = null, { view = null, want = null, dir = 0 } = {}) {
+  return want && isAnimal(want) ? animalOf(readDrawing(outline, inside, texture, 'side', dir), want) : readDrawing(outline, inside, texture, view, dir);
 }
 const herds = new WeakMap(); // the plans of animals, by the plan of the drawing
 /** The same drawing as the animal the child has picked (data.want). */
@@ -469,7 +469,7 @@ function seats(D) {
     return k < 0 ? [x, y] : [at(k % N), at((k / N) | 0)];
   };
 }
-function readDrawing(outline, inside, texture, wanted) {
+function readDrawing(outline, inside, texture, wanted, facing = 0) {
   let pts = (outline || []).filter((p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]),
     fit = { k: 1, x: 0, y: 0 };
   let b = pts.length ? box(pts) : { w: 0, h: 0 };
@@ -561,6 +561,7 @@ function readDrawing(outline, inside, texture, wanted) {
   const thick = area / Math.max(long / 2, 0.1),
     face = drawnFace(lines, b);
   const plan = {
+    facing,
     points: pts,
     D,
     on,
@@ -626,7 +627,7 @@ function readDrawing(outline, inside, texture, wanted) {
   };
   let gait = null,
     view = null,
-    dir = 0;
+    dir = wanted === 'side' ? facing : 0; // a picked friend looks where its dots look
   const wm = waist(0.38, 0.62);
   if (legs.length < 5 && even > 0.84 && ratio > 0.85 && wm.m < 0.6 * Math.min(wm.l, wm.r) && !(pair && legs.length)) {
     gait = 'flutter';
@@ -1944,8 +1945,12 @@ export function makeCreature(plan, o = {}) {
   // ---------- what it wears: the look, chosen by the child, else what is natural for it
   let look = { ...(o.look || {}) };
   const natural = an ? an.look : {},
+    kindOfMane = an && { plates: 'spikes', spikes: 'spikes', none: null }[LOOKS.mane[an.look.mane]],
+    manePart = kindOfMane === undefined ? 'mane' : kindOfMane;
+  let own = { ...(o.own || {}) }; // { horn, spikes, wings, mane, tail }: kinds the child has its own of; the body leaves them out
+  const nature = (k) => (k === 'tail' && own.tail && an ? LOOKS.tail.indexOf('none') : k === 'mane' && own[manePart] ? 0 : natural[k]),
     has9 = (k) => Number.isInteger(look[k]) && look[k] >= 0 && look[k] < LOOKS[k].length,
-    worn = (k) => (has9(k) ? look[k] : natural[k]),
+    worn = (k) => (has9(k) ? look[k] : nature(k)),
     wornName = (k) => (worn(k) === undefined ? null : LOOKS[k][worn(k)]),
     mean = [0.5, 0.5, 0.5];
   const seat = plan.free ? plan.free.seat : (x, y) => [x, y],
@@ -2119,7 +2124,7 @@ export function makeCreature(plan, o = {}) {
         },
       });
     }
-    if (an) B.more(bag, hair, tailName);
+    if (an) B.more(bag, hair, tailName, own);
     const old = mesh.geometry,
       g = bag.geometry(B.base),
       I = g.index.array;
@@ -2304,7 +2309,7 @@ export function makeCreature(plan, o = {}) {
     q.material.dispose();
     if (q.texture && q.texture.userData.mine) q.texture.dispose();
   }
-  const winged = () => !!(an && B.wings.length) || C.parts.some((p) => p.type === 'wings');
+  const winged = () => !!(an && B.wings.length && !own.wings) || C.parts.some((p) => p.type === 'wings');
   for (const p of o.parts || []) addPart(p);
 
   // ---------- acts
@@ -4074,6 +4079,14 @@ export function makeCreature(plan, o = {}) {
       return C;
     },
     look: () => ({ ...look }),
+    /** setOwn({ horn, spikes, wings, mane, tail }): kinds that come with addPart(); the body leaves out what it has of them by nature. A look the child chose stays. */
+    setOwn(l) {
+      const n = l || {},
+        was = own;
+      own = { ...n };
+      if (['horn', 'spikes', 'wings', 'mane', 'tail'].some((k) => !was[k] !== !own[k])) wear();
+      return C;
+    },
     /** What it wears now, with everything that was not chosen: for the pictures of the buttons. */
     wears: () => Object.fromEntries(Object.keys(LOOKS).map((k) => [k, worn(k) ?? null])),
     bodyMaterial: skin,
