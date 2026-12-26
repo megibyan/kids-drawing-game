@@ -379,7 +379,11 @@ export function createScreen(host, on) {
         `${b.on === undefined ? '' : ` aria-pressed="${!!b.on}"`} style="${b.bg ? `background:${b.bg.replace(/"/g, "'")};` : ''}${b.gap ? 'margin-left:14px;' : ''}${b.off ? 'visibility:hidden;' : ''}">${b.pic || ''}</button>`;
   function fill(el, key, list, base, wrap) {
     const old = [...taps].filter(([, v]) => v.key === key).map(([k]) => k);
-    if (list.some((b) => b.id && !old.includes(b.id))) changed = performance.now();
+    if (list.some((b) => b.id && !old.includes(b.id))) {
+      changed = performance.now();
+      // nobody sees a button before it is drawn, and a new dress may hold the pictures up for a while
+      requestAnimationFrame(() => requestAnimationFrame(() => (changed = performance.now())));
+    }
     for (const k of old) taps.delete(k);
     list.forEach((b) => {
       if (b.id) taps.set(b.id, { key, tap: b.tap, hold: b.hold });

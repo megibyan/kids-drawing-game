@@ -60,6 +60,7 @@ import { readInside, reliefGeometry, inkRelief, hasHoles, flip, cutPath, shadeLi
 import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
+import { getHelp, setHelp, amount } from './help.js';
 import { createView } from './worldkit-view.js';
 import { createScreen, PIC, PATTERNS, badge, brush as brushPic, sizer, hand, paintRow } from './worldkit-ui.js';
 export { PIC, pic, at, crayon, badge, brush, sizer, shapeCss, hand } from './worldkit-ui.js';
@@ -116,7 +117,7 @@ const dark = (c) => {
 };
 
 /** strokes: [[[x, y], ...], ...] in paper units, y up. Whatever was drawn becomes one body with that outline. */
-export function artFrom(strokes, { tidy = 0.12, base = '#fffdf6', finish = 'glass', was = null } = {}) {
+export function artFrom(strokes, { tidy = 0.12, neat = null, base = '#fffdf6', finish = 'glass', was = null } = {}) {
   strokes = strokes.filter((s) => s.length);
   const n = strokes.reduce((a, s) => a + s.length, 0),
     k = Math.max(1, Math.ceil(n / 1600)); // a very long scribble keeps its form with fewer points
@@ -130,10 +131,11 @@ export function artFrom(strokes, { tidy = 0.12, base = '#fffdf6', finish = 'glas
     if (S.length) {
       const B = bodyFromStrokes(S.map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
         f = B.fit;
-      points = r3s(tidyShape(B.points, tidy));
+      const q = 1 / (f.k * 300),
+        at = { x: r3(-f.x * q), y: r3(-f.y * q), s: r3(q) };
+      points = r3s(neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy));
       if (!(points.length > 5) || points.flat().some((v) => !Number.isFinite(v))) throw Error('outline');
-      const q = 1 / (f.k * 300);
-      frame = { x: r3(-f.x * q), y: r3(-f.y * q), s: r3(q) };
+      frame = at;
       if (B.inside.length) relief = readInside(B.inside, B.own, points, false) || null;
     }
   } catch (e) {
@@ -158,6 +160,39 @@ export function artFrom(strokes, { tidy = 0.12, base = '#fffdf6', finish = 'glas
   }
   if (relief) inkRelief(g, relief, '#1b2a63');
   return { points, relief, lines: S.map(r3s), frame, tex, finish: was ? was.finish : finish };
+}
+/** For grown-ups: a shaky drawing (dotted) and what it becomes. shape = { lines: [stroke, ...], part, color } */
+export function helpPicture(c, list, t) {
+  const x = c.getContext('2d'),
+    w = c.width,
+    h = c.height,
+    L = list || [
+      { lines: [SHAPES.cat.concat([SHAPES.cat[0]])], color: '#f2a65a' },
+      { lines: [SHAPES.blob], color: '#6cc04a' },
+    ];
+  x.clearRect(0, 0, w, h);
+  x.lineJoin = x.lineCap = 'round';
+  L.forEach((q, i) => {
+    const P = q.part || {},
+      a = artFrom(q.lines, { tidy: amount(t, P.tidy, P.neat ? 1 : 0.5), neat: P.neat }),
+      R = h * 0.44,
+      X = (v) => (w * (i + 0.5)) / L.length + v * R,
+      Y = (v) => h / 2 - v * R,
+      k = 1 / a.frame.s;
+    x.fillStyle = q.color;
+    x.beginPath();
+    a.points.forEach(([p, r]) => x.lineTo(X(p), Y(r)));
+    x.fill();
+    x.strokeStyle = '#1b2a63';
+    x.lineWidth = 4;
+    x.setLineDash([3, 9]);
+    for (const s of q.lines) {
+      x.beginPath();
+      s.forEach(([p, r]) => x.lineTo(X((p - a.frame.x) * k), Y((r - a.frame.y) * k)));
+      x.stroke();
+    }
+    x.setLineDash([]);
+  });
 }
 export function thumb(art, n = 160) {
   if (art.thumb && n === 160) return art.thumb;
@@ -265,6 +300,8 @@ function run(def, host, env) {
     tool = 'thick',
     open9 = null,
     ghost = null,
+    help = getHelp(),
+    helpWas = help.tidy,
     used = 0,
     port = false,
     wipe = 0,
@@ -937,7 +974,7 @@ function run(def, host, env) {
   function drawn() {
     if (!strokes.length || stage !== 'draw') return;
     const P = partOf(job),
-      art = artFrom(strokes, { tidy: P.tidy, base: P.base, finish: P.finish || 'glass', was: job.back || job.had }),
+      art = artFrom(strokes, { tidy: helpFor(P), neat: P.neat, base: P.base, finish: P.finish || 'glass', was: job.back || job.had }),
       S = strokes.flat().map((p) => toGlass(p));
     job.fresh = true;
     if (P.on === 'scene' && !job.id && V) {
@@ -1517,7 +1554,37 @@ function run(def, host, env) {
     showPanel();
     if (work && Math.abs(ui.footTop() - was) > 2) seat();
   }
+  // ---- how much help with drawing: one setting for all worlds (help.js)
+  const helpFor = (P) => amount(help.tidy, P.tidy, P.neat ? 1 : 0.5);
+  /** What is already there follows the setting too: the child's own lines are kept, so nothing is lost on the way to picture-perfect and back. */
+  function tidyAll() {
+    let n = 0;
+    for (const t of things) {
+      let hit = false;
+      for (const part in t.parts) {
+        const P = partOf({ kind: t.kind, part }),
+          a = t.parts[part];
+        if (!P.neat || !a || !a.lines || !a.lines.length) continue;
+        const b = guard(() => artFrom(a.lines, { tidy: helpFor(P), neat: P.neat }), null);
+        if (!b || JSON.stringify(b.points) === JSON.stringify(a.points)) continue;
+        a.points = b.points;
+        a.thumb = null;
+        hit = true;
+      }
+      if (hit) {
+        n++;
+        remake(t);
+      }
+    }
+    if (n) {
+      ding(4);
+      ding(6, 0.1);
+      save();
+    }
+  }
   function openPanel() {
+    help = getHelp();
+    helpWas = help.tidy;
     panel = 'grown';
     wipe = 0;
     ding(3);
@@ -1534,7 +1601,7 @@ function run(def, host, env) {
       const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.length}. Pictures: ${cards.length}.`),
         old = hasOld();
       ui.panel(
-        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
+        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${help.tidy}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label><h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
         <div class="end"><button class="ok x" data-act="wipe">${tr(wipe ? 'Tap again to clear this place' : 'Clear this place')}</button>${old ? `<button class="ok x" data-act="unwipe">${tr('Bring back what was cleared')}</button>` : ''}<button class="ok" data-act="close">${tr('Done')}</button></div></section></div>`,
         [
           button('wipe', '', '', () => {
@@ -1549,6 +1616,23 @@ function run(def, host, env) {
           button('close', '', '', closePanel),
         ],
       );
+      const card = document.querySelector('.xt.wk .card'),
+        slide = card && card.querySelector('[data-help]'),
+        tick = card && card.querySelector('[data-guide]');
+      if (slide && !slide.oninput) {
+        const paint = () => helpPicture(card.querySelector('canvas'), def.helpShape, help.tidy);
+        paint();
+        slide.oninput = () => {
+          help = setHelp({ tidy: +slide.value });
+          paint();
+        };
+        tick.onchange = () => {
+          help = setHelp({ guide: tick.checked });
+          if (help.guide) for (const k in seen) if (k.startsWith('draw-') || k === 'paint') delete seen[k]; // switched on it shows everything once more
+          else ghost = paperHint = null;
+          save();
+        };
+      }
       return;
     }
     if (panel === 'cards') {
@@ -1603,6 +1687,7 @@ function run(def, host, env) {
     ui.panel('');
   }
   const closePanel = () => {
+      if (panel === 'grown' && help.tidy !== helpWas) tidyAll();
       panel = null;
       wipe = 0;
       say();
@@ -1967,6 +2052,7 @@ function run(def, host, env) {
   // ---- the ghost finger: shows a tool once. Only an empty paper shows it again, when nobody has touched the glass for a while
   let paperHint = null;
   function showGhost(key, pts) {
+    if (!help.guide) return;
     if (key.startsWith('draw-')) paperHint = { key, pts, t: seen[key] ? now - 8 : now };
     if (seen[key]) return;
     ghost = { key, pts, t: now + 0.7 };

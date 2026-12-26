@@ -870,6 +870,7 @@ export const CHECKS = {
       if (s0 !== 'paint') await table();
       await z(700);
       const p = await T.rect('done');
+      await T.ev(`window.D9||addEventListener('pointerdown',(e)=>D9.push(e.timeStamp),true);window.D9=[];0`);
       await T.finger([p]);
       await z(120);
       const d1 = await T.d(),
@@ -880,7 +881,7 @@ export const CHECKS = {
       await z(120);
       const d2 = await T.d();
       T.ok(
-        `two taps on the tick, ${gap} ms apart, over [${under}]: ${d1.stage} stays ${d2.stage}`,
+        `two taps on the tick, ${gap} ms apart (really ${Math.round(await T.ev('D9[1]-D9[0]'))}), over [${under}]: ${d1.stage} stays ${d2.stage}`,
         d1.stage !== 'paint' && d2.stage === d1.stage && d2.things.length === d1.things.length && r1 === (await T.buttons()),
       );
       if (gap === 500) {

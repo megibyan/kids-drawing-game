@@ -650,11 +650,24 @@ function bodyCloth(pts, M, info, layer = 0) {
       for (let k = -2; k <= 2; k++) m += tube(x, t + k * 0.025) < REACH - 0.015 ? 0.2 : 0;
       return smooth((t - 0.05) / 0.07) * m;
     };
+  // the side of a skirt passes close below the arm too; only cloth that reaches from the arm to here without a gap is a sleeve
+  const fromArm = (x, y, t, n) => {
+    const [ax, ay] = armPoint(Math.sign(x), t);
+    let air = 0;
+    for (let i = 1; i < 8; i++) if (!ins(lerp(ax, x, i / 8) - n[0] * 0.014, lerp(ay, y, i / 8) - n[1] * 0.014)) air++;
+    return air < 2;
+  };
   const open = (p, n) => {
     const [x, y] = p,
       [da, t] = armDist(x, y),
       ax = Math.abs(x);
-    if (y > 0.3 && t > 0.035 && da < (t > 0.12 ? Math.max(0.056, sleeved(x, t) * 0.16) : 0.056) && n[0] * Math.sign(x) * D.armDir[0] + n[1] * D.armDir[1] > 0.55)
+    if (
+      y > 0.3 &&
+      t > 0.035 &&
+      da < (t > 0.12 ? Math.max(0.056, sleeved(x, t) * 0.16) : 0.056) &&
+      n[0] * Math.sign(x) * D.armDir[0] + n[1] * D.armDir[1] > 0.55 &&
+      fromArm(x, y, t, n)
+    )
       return true; // sleeve or arm hole
     if (y > 0.72 && ax < 0.085 && n[1] > -0.2) return true; // neck
     if (split)

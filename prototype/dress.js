@@ -10,6 +10,7 @@ import { Mover } from './dress-pose.js';
 import { CLOTH_BONES, ClothMover, wearCloth, readPlace, kindOf, clothTime, clothSamples, boxOf, cutLegs } from './cloth.js';
 import { buildStage, SETS, MOODS, WALL } from './dress-stage.js';
 import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
+import { neat } from './help.js';
 
 const PI = Math.PI,
   UNIT = 0.8,
@@ -882,12 +883,27 @@ function shoot(kit, dt) {
 }
 
 // ---------------------------------------------------------------- the world
+const CLOTH = { base: '#fff7ea', tidy: 0.06, neat: (p, t, f) => neat(p, t, -f.x / f.s), demo: DRESS, under: underDoll };
+// for grown-ups: a dress and a crown as a small child draws them, a little shaky and longer on one side
+const shaky = (p, n = 9) => {
+  const o = [];
+  for (let i = 1; i < p.length; i++)
+    for (let k = 0; k < n; k++) {
+      const j = o.length;
+      o.push([lerp(p[i - 1][0], p[i][0], k / n) + 0.012 * Math.sin(j * 1.9), lerp(p[i - 1][1], p[i][1], k / n) + 0.012 * Math.cos(j * 2.3)]);
+    }
+  return [...o, o[0]];
+};
+const HELPSHAPES = [
+  { part: CLOTH, color: '#ff8fc0', lines: [shaky([[-0.12, 0.08], [-0.34, 0.03], [-0.3, -0.1], [-0.17, -0.07], [-0.13, -0.22], [-0.36, -0.6], [0.05, -0.68], [0.47, -0.55], [0.19, -0.18], [0.16, -0.05], [0.33, -0.14], [0.3, 0.05], [0.12, 0.08], [0, 0], [-0.12, 0.08]])] },
+  { part: CLOTH, color: '#ffc93d', lines: [shaky([[-0.24, 0.44], [-0.3, 0.7], [-0.14, 0.6], [-0.02, 0.82], [0.12, 0.58], [0.27, 0.77], [0.25, 0.48], [-0.24, 0.44]])] },
+];
 const KINDS = {
   cloth: {
     min: 0.4,
     max: WORN, // bigger than this it would hide the face of whoever wears it
     parts: {
-      body: { base: '#fff7ea', tidy: 0.06, demo: DRESS, under: underDoll },
+      body: CLOTH,
       motif: {
         finish: false,
         base: '#ffd23d',
@@ -1136,6 +1152,8 @@ export const dressWorld = makeWorld({
   },
   samples: () => clothSamples(),
   kinds: KINDS,
+  helpShape: HELPSHAPES,
+  helpText: "Dotted: the child's line. Coloured: what it becomes. All clothes change when you close this.",
   start(kit) {
     if (S) S.off();
     const move = (e) => {
