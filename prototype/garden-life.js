@@ -558,6 +558,8 @@ export function makeAnimal(t, kit, worldOf) {
     kind: 'pet',
     size: base * t.s,
     calm: kit.calm,
+    want: t.data.want, // what the child picked, and how it was dressed up; creatures.js builds it
+    look: t.data.look,
     texture: kit.skin(art),
     anchor: root,
     say: (n, C, x) => worldOf.say(n, C, x),

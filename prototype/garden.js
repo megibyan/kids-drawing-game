@@ -1,12 +1,33 @@
 // The garden: what the child draws grows out of the ground, bears the child's own fruit, and the child's animals live between the plants.
 // The place is garden-place.js, plants are plants.js, everything that moves is garden-life.js. Screens, saving and painting come from worldkit.js.
 import { makeWorld, THREE, PIC, pic, at, crayon, badge } from './worldkit.js';
+import { tidyShape } from './lab.js';
 import { createShade } from './garden-shade.js';
 import { placeBit, GARDENLIGHT, groundAt } from './garden-place.js';
 import { createPlant, plainPicture, finishPicture, APPLE, BLOSSOM } from './plants.js';
 import { freeCreatures, creatureSamples } from './creatures.js';
 import { createBag, createRain, readPath, makePath, pathPicture, pathRoom, makeButterfly, makeAnimal } from './garden-life.js';
 import { pace } from './garden-slim.js';
+import { TREES, FLOWERS, ANIMALS, FRUIT, WINGS, NAMES, picture, firstPaint } from './garden-want.js';
+import { GROW, footed } from './garden-grow.js';
+import { makeWants } from './wants.js';
+import { neat } from './help.js';
+
+// What other parts of the game add when they are there: things for the animals to play with, and how an animal looks.
+/* eslint-disable no-undef */
+let PLAY = null,
+  LOOK = null;
+try {
+  PLAY = require('./garden-play.js');
+} catch {
+  /* not built yet */
+}
+try {
+  LOOK = require('./creature-look.js');
+} catch {
+  /* not built yet */
+}
+/* eslint-enable no-undef */
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
   lerp = (a, b, t) => a + (b - a) * t,
@@ -86,7 +107,7 @@ const seasonPic = (i) => {
 };
 
 // ---------------------------------------------------------------- one garden while it is alive
-const paintOf = (art, base) => {
+const paintOf = (art, base, noInk) => {
   // reads the painting table: colour where the child painted, null where the first colour still is
   const n = 128,
     c = document.createElement('canvas');
@@ -104,6 +125,7 @@ const paintOf = (art, base) => {
   return (x, y) => {
     const i = (clamp(Math.floor((0.5 - y / 2.3) * n), 0, n - 1) * n + clamp(Math.floor((x / 2.3 + 0.5) * n), 0, n - 1)) * 4;
     if (Math.abs(D[i] - B[0]) + Math.abs(D[i + 1] - B[1]) + Math.abs(D[i + 2] - B[2]) < 40) return null;
+    if (noInk && D[i] < 70 && D[i + 1] < 80 && Math.abs(D[i + 2] - 99) < 40) return null; // the child's own line, not paint
     col.setRGB(D[i] / 255, D[i + 1] / 255, D[i + 2] / 255, THREE.SRGBColorSpace);
     return [col.r, col.g, col.b];
   };
@@ -114,6 +136,104 @@ const pictureOf = (art) => {
   c.getContext('2d').drawImage(art.tex, 0, 0, 256, 256);
   return finishPicture(c);
 };
+
+// ---------------------------------------------------------------- "what shall it be?"
+// free pencil first, then pictures that lie dotted on the meadow; how a picked thing is built stands in garden-grow.js
+const FREEPIC = pic('<path d="M7 36c4-14 9-14 9-5s7 7 8-3 7-8 8-1" stroke="#e8408a" stroke-width="4"/>' + crayon(33, 30, '#2b78f0', 1.15)),
+  MOREPIC = pic('<path d="M16 9l17 15-17 15" stroke="#2b78f0" stroke-width="7"/>'),
+  ask = (table, names = NAMES) => {
+    const w = makeWants(table, { names, free: FREEPIC, more: MOREPIC, pic }),
+      full = Object.fromEntries(Object.keys(table).map((k) => ['want-' + k, picture(pic, table[k])]));
+    return {
+      ...w,
+      // the same tray with pictures in all their colours
+      tray: (kit, start) => w.tray(Object.create(kit, { tray: { value: (l) => kit.tray(l.map((b) => (full[b.id] ? { ...b, pic: full[b.id] } : b))) } }), 'front', start),
+    };
+  },
+  WANTS = {
+    tree: ask(TREES),
+    flower: ask(FLOWERS),
+    animal: ask(ANIMALS),
+    fly: ask(WINGS, { ...NAMES, heart: 'A butterfly with hearts' }),
+    fruit: ask(FRUIT),
+  },
+  // which question a drawing belongs to; a fruit is a part of its tree, and what the tree is says nothing about it
+  askOf = (job) => (job && job.part === 'fruit' ? 'fruit' : job && job.kind),
+  jobOf = (job, kit) => {
+    const t = job && job.id && kit.find(job.id);
+    if (askOf(job) !== 'fruit') return { data: { want: (job && job.data && job.data.want) || (t && t.data.want) } };
+    return { data: { want: kit.stage === 'draw' && job.data && 'want' in job.data ? job.data.want : t && t.data.fruitWant } };
+  },
+  wantOf = (job, kit) => WANTS[askOf(job)] && WANTS[askOf(job)].table[jobOf(job, kit).data.want],
+  // made before there was anything to pick: such a thing stays exactly as it is
+  oldOne = (job, kit) => kit.stage !== 'draw' && !(job.data && job.data.v);
+/** Help with drawing for one part; `more` is drawn on the paper before the dots, `sky`: the meadow itself is the paper. */
+const helped = (sky, more) => ({
+  tidy: 0.06,
+  twin: true,
+  mend: (s, job, kit) => (oldOne(job, kit) ? s : WANTS[askOf(job)].mend(s, jobOf(job, kit), kit)),
+  neat(p, t, f, job, kit) {
+    if (kit && oldOne(job, kit)) {
+      const a = (kit.find(job.id) || { parts: {} }).parts[job.part || 'body'];
+      if (a) return a.points;
+    }
+    if (!kit) return kit9tidy(p, t);
+    const w = wantOf(job, kit),
+      q = w ? WANTS[askOf(job)].pull(p, t, f, jobOf(job, kit), kit) : p;
+    return w && !w.one ? neat(q, t, -f.x / f.s) : kit9tidy(q, t);
+  },
+  under(x, P, job, kit) {
+    if (sky) {
+      // no white sheet: the child draws where the thing will grow, in a soft light
+      x.clearRect(0, 0, kit.W, kit.H);
+      const l = x.createRadialGradient(P.x, P.y, P.r * 0.35, P.x, P.y, P.r * 1.3);
+      l.addColorStop(0, 'rgba(255,252,236,.5)');
+      l.addColorStop(0.65, 'rgba(255,252,236,.3)');
+      l.addColorStop(1, 'rgba(255,252,236,0)');
+      x.fillStyle = l;
+      x.fillRect(0, 0, kit.W, kit.H);
+    }
+    if (more) more(x, P);
+    if (WANTS[askOf(job)]) WANTS[askOf(job)].guide(x, P, jobOf(job, kit), kit);
+  },
+});
+const kit9tidy = (p, t) => tidyShape(p, Math.min(t, 0.5)); // more help would make a stock shape of it
+/** A part whose first colour and whose ghost finger follow what was picked. */
+const picked = (P) => {
+  const now = () => g && g.kit.job && wantOf(g.kit.job, g.kit);
+  return Object.defineProperties(
+    { ...P },
+    {
+      base: { enumerable: true, get: () => (now() ? now().c : P.base) },
+      demo: { enumerable: true, get: () => (now() ? now().lines[0].slice(0, now().one ? undefined : Math.ceil(now().lines[0].length / 2)) : P.demo) },
+    },
+  );
+};
+const LEAFC = { round: LEAFY, fir: '#3a8a4a', palm: '#4a9a3c', willow: '#93bd3e', heart: '#f0527c', bush: '#4c9c3c' },
+  firstColour = (t) => (WANTS[t.kind].table[t.data.want] || {}).c || (t.kind === 'flower' ? ROSY : LEAFY);
+
+// ---------------------------------------------------------------- make it your own: every tap is the next style, 0 is how it grew. Kept in t.data.style
+const heartLine = Array.from({ length: 25 }, (_, i) => {
+    const a = (i / 24) * Math.PI * 2;
+    return [(16 * Math.sin(a) ** 3) / 17, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 17];
+  }),
+  starLine = (n, r) => Array.from({ length: n * 2 + 1 }, (_, i) => [Math.sin((i * Math.PI) / n) * (i % 2 ? r : 1), Math.cos((i * Math.PI) / n) * (i % 2 ? r : 1)]),
+  ringLine = (rx, ry) => Array.from({ length: 13 }, (_, i) => [Math.sin((i / 12) * Math.PI * 2) * rx, Math.cos((i / 12) * Math.PI * 2) * ry]),
+  LEAVES = [
+    null,
+    { c: '#a6d63c', p: ringLine(0.62, 1) },
+    { c: '#ffb81f', p: [[0, -1], [0.5, -0.3], [0.42, 0.3], [0, 1], [-0.42, 0.3], [-0.5, -0.3], [0, -1]] },
+    { c: '#ee4b2b', p: [[0, -1], [0.18, -0.5], [0.8, -0.45], [0.42, 0], [0.62, 0.5], [0.2, 0.35], [0, 1], [-0.2, 0.35], [-0.62, 0.5], [-0.42, 0], [-0.8, -0.45], [-0.18, -0.5], [0, -1]] },
+    { c: '#ff8cc0', p: heartLine },
+    { c: '#8a7bff', p: ringLine(0.8, 1) },
+    { c: '#2fa58c', p: ringLine(0.34, 1) },
+  ],
+  BLOOMS = [null, { c: '#ffffff', p: BLOSSOM }, { c: '#ff7eb6', p: BLOSSOM }, { c: '#ffd83a', p: starLine(5, 0.5) }, { c: '#7fb4ff', p: starLine(6, 0.62) }, { c: '#ff5a5a', p: heartLine.map(([a, b]) => [a, -b]) }],
+  HEADS = [null, { c: '#ff5a5a' }, { c: '#ffc81f' }, { c: '#ffffff' }, { c: '#a06bff' }, { c: '#ff8a2a' }, { c: '#4a9cff' }, { c: '#ff7eb6' }],
+  BARKS = [null, ['#77706a', '#f6f1e6'], ['#7c2f1a', '#d9774a'], ['#5a4a86', '#b49cf0'], ['#2f7d78', '#8fe0d0'], ['#a8701a', '#ffd76a']],
+  STEMS = [null, '#93cf3a', '#8a3f5a', '#2f8f7a', '#c98a3a'],
+  STYLE = { leaf: () => LEAVES, bloom: (t) => (t.kind === 'flower' ? HEADS : BLOOMS), bark: (t) => (t.kind === 'flower' ? STEMS : BARKS) },
+  styleOf = (t, k) => STYLE[k](t)[(t.data.style || {})[k] || 0] || null;
 
 const newGarden = (kit) => {
   const g = {
@@ -159,26 +279,48 @@ const newGarden = (kit) => {
   return g;
 };
 let g = null; // the living garden; one world is alive at a time
+const living = new Proxy({}, { get: (_, k) => (g ? g[k] : undefined), set: (_, k, v) => (g && (g[k] = v), true), has: (_, k) => !!g && k in g }); // the same for those who need it later
 
 function makePlant(t, kit) {
   const f = t.art.frame,
     L = t.art.lines.length ? t.art.lines : [t.art.points],
-    base = t.kind === 'flower' ? ROSY : LEAFY,
+    fresh = !!t.data.v, // since there is something to pick, the helped outline is what grows; before, it was the bare lines
+    want9 = fresh ? t.data.want : null,
+    base = fresh ? firstColour(t) : t.kind === 'flower' ? ROSY : LEAFY,
+    unit = L.map((l) => l.map(([x, y]) => [((x - f.x) / (f.s || 1)) * 2, ((y - f.y) / (f.s || 1)) * 2])),
+    leaf9 = styleOf(t, 'leaf'),
+    head9 = styleOf(t, 'bloom'),
+    bark9 = styleOf(t, 'bark'),
     spec = {
-      strokes: L.map((l) => l.map(([x, y]) => [((x - f.x) / (f.s || 1)) * 2, ((y - f.y) / (f.s || 1)) * 2])),
+      strokes: unit,
       seed: 3 + (parseInt(t.id.slice(-3), 36) % 997),
-      leafC: LEAFY,
-      color: base,
-      leaf: t.parts.leaf && t.parts.leaf.points,
+      leafC: leaf9 ? leaf9.c : (fresh && t.parts.leaf && leafColour(t.parts.leaf)) || (fresh && t.kind === 'tree' && LEAFC[want9]) || LEAFY,
+      color: t.kind === 'flower' && head9 ? head9.c : base,
+      leaf: leaf9 ? leaf9.p : t.parts.leaf && t.parts.leaf.points,
       petal: t.parts.petal && t.parts.petal.points,
       log: t.data.log || [],
+      fruit: !!t.parts.fruit,
+      ...(bark9 ? (t.kind === 'flower' ? { stemC: bark9 } : { bark: bark9 }) : {}),
     };
-  const read = createPlant({ ...spec, kind: undefined }, g.G);
-  let p = read;
-  const want = t.kind === 'flower' ? (read.kind === 'shroom' ? 'shroom' : 'flower') : read.kind === 'shroom' ? 'shroom' : 'tree';
-  if (want !== read.kind) {
-    read.dispose();
-    p = createPlant({ ...spec, kind: want }, g.G);
+  let p,
+    lift = 0;
+  if (fresh) {
+    const F = footed(t.art.points.map(([x, y]) => [x * 2, y * 2]), t.kind, want9, unit);
+    lift = F.lift;
+    Object.assign(spec, { strokes: F.strokes, filled: true, lines: unit.map((l) => l.map(([x, y]) => [x, y + lift])), grow: GROW[want9] || (t.kind === 'tree' ? GROW.leafy : null) });
+    // a mushroom drawn with the free pencil among the flowers is a mushroom
+    p = createPlant({ ...spec, kind: t.kind === 'tree' || spec.grow || lift ? t.kind : undefined }, g.G);
+    if (p.kind === 'tree' && t.kind === 'flower') {
+      p.dispose();
+      p = createPlant({ ...spec, kind: 'flower' }, g.G);
+    }
+  } else {
+    p = createPlant({ ...spec, kind: undefined }, g.G);
+    const want = t.kind === 'flower' ? (p.kind === 'shroom' ? 'shroom' : 'flower') : p.kind === 'shroom' ? 'shroom' : 'tree';
+    if (want !== p.kind) {
+      p.dispose();
+      p = createPlant({ ...spec, kind: want }, g.G);
+    }
   }
   p.size = 0.5;
   p.U.uH.value = p.S.h;
@@ -197,32 +339,38 @@ function makePlant(t, kit) {
     begun: !!t.data.grown,
   };
   const tint = () => {
-    const c = paintOf(t.art, base);
-    p.tint((x, y) => c((x + p.S.foot) / 2, (y + p.S.ground) / 2));
+    const c = paintOf(t.art, base, fresh);
+    p.tint((x, y) => c((x + p.S.foot) / 2, (y + p.S.ground - lift) / 2));
   }; // ground: the lowest row of the drawing
-  if (t.parts.leaf && p.leaves && t.parts.leaf) p.U.uLeafC.value.set(leafColour(t.parts.leaf));
+  if (t.parts.leaf && p.leaves && !leaf9) p.U.uLeafC.value.set(leafColour(t.parts.leaf));
   tint();
-  const bear = (k, fresh) => {
-    const a = t.parts[k];
+  const bear = (k, anew) => {
+    const a = t.parts[k],
+      own = k === 'blossom' && t.kind === 'tree' && head9;
     if (g.bags.has(t.id) && k === 'fruit') {
       g.bags.get(t.id).dispose();
       g.bags.delete(t.id);
     }
-    if (a) {
-      const had = fresh ? null : t.data[k];
+    if (own) p.bear(k, own.p, plainPicture(own.c, 'blossom'), null, 0);
+    else if (a) {
+      const had = anew ? null : t.data[k];
       t.data[k] = p.bear(k, a.points, pictureOf(a), had && had.length ? had : null, 0);
       t.data[k].forEach((s) => {
         s[4] = 0;
       });
       p.hang();
-    } else if (k === 'blossom' && p.kind === 'tree') p.bear(k, BLOSSOM, plainPicture('#ffb0d2', 'blossom'), null, 1);
+    } else if (k === 'fruit') {
+      // apples of its own: small rings the child has drawn into the crown, or those of a picked apple tree. The child's own fruit takes their place
+      const at = want9 !== 'bush' && fresh && t.kind === 'tree' ? ripe(p, spec.lines) : [];
+      if (at.length || want9 === 'round') p.bear(k, APPLE, plainPicture('#f03a2e'), at.length ? at : null, 0);
+    } else if (k === 'blossom' && p.kind === 'tree' && want9 !== 'fir' && want9 !== 'palm') p.bear(k, BLOSSOM, plainPicture('#ffb0d2', 'blossom'), null, want9 === 'bush' ? 0 : 1);
   };
   bear('fruit');
   bear('blossom');
   me.step = (dt, now) => {
     if (!me.begun) {
       me.begun = true;
-      p.start(kit.calm ? 1.6 : 4.6);
+      p.start(kit.calm ? 1.2 : 2.6);
       kit.play('grow');
       me.notes = 0;
     }
@@ -303,7 +451,7 @@ function makePlant(t, kit) {
       p.perk(1);
       return true;
     }
-    t.data = { ...t.data, log: [], grown: 0, fruit: null, blossom: null, lying: undefined };
+    t.data = { ...t.data, log: [], grown: 0, fruit: null, blossom: null, lying: undefined, v: 2 };
     return false;
   };
   me.lines = JSON.stringify(t.art.lines);
@@ -320,6 +468,26 @@ function makePlant(t, kit) {
     g.lod = 1;
   }
   return me;
+}
+/** Small closed rings inside the crown are apples: where each hangs. */
+function ripe(p, lines) {
+  const S = p.S,
+    o = [];
+  for (const l of lines) {
+    if (l.length < 6 || o.length > 8) continue;
+    const X = l.map((q) => q[0] - S.foot),
+      Y = l.map((q) => q[1] - S.ground),
+      [x0, x1, y0, y1] = [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y)],
+      w = x1 - x0,
+      h = y1 - y0,
+      x = (x0 + x1) / 2,
+      y = (y0 + y1) / 2;
+    if (Math.max(w, h) > 0.3 * S.w || Math.max(w, h) < 0.03 * S.w || Math.min(w, h) < 0.4 * Math.max(w, h) || !S.at(x, y) || y < S.stem) continue;
+    const near = p.face.reduce((a, b) => (Math.hypot(b[0] - x, b[1] - y) < Math.hypot(a[0] - x, a[1] - y) ? b : a), [x, y, 0.2]),
+      s = clamp(Math.max(w, h) * 1.1, 0.2, 0.5);
+    o.push([r3(x), r3(y + s * 0.6), r3(near[2] + 0.06), r3(s), 0]);
+  }
+  return o;
 }
 function leafColour(art) {
   const c = document.createElement('canvas');
@@ -579,7 +747,7 @@ function fruitAt(kit, p) {
     const b = kit.body(t);
     if (!b || b.p.growing) continue;
     const F = b.p.things.fruit;
-    if (F && t.parts.fruit)
+    if (F)
       F.at.forEach((s, i) => {
         if (s[4]) return;
         const [x, y, z] = b.p.fruitAt('fruit', i);
@@ -752,7 +920,7 @@ function showFruit(kit) {
   for (const t of g.plants()) {
     const b = kit.body(t),
       F = b && b.p.things.fruit;
-    if (!F || !t.parts.fruit) continue;
+    if (!F) continue;
     const i = F.at.reduce((a, s, k) => (s[2] > F.at[a][2] ? k : a), 0),
       p = kit.px(new THREE.Vector3(...inGarden(b, ...b.p.fruitAt('fruit', i)))),
       [x, z] = b.foot(),
@@ -807,7 +975,7 @@ function visit(kit) {
     z = g.plants().length ? Math.max(s[1], -1.5) : 0.6,
     t = {
       id: 'visitor' + g.signs,
-      art: kit.artFrom(WINGS, { base: g.signs % 2 ? '#ffb23d' : '#8fc7ff' }),
+      art: kit.artFrom(VISITOR, { base: g.signs % 2 ? '#ffb23d' : '#8fc7ff' }),
       x: 0,
       z: 0,
       s: 1,
@@ -866,7 +1034,7 @@ const WINGLINE = [
     [-0.4, 0.75],
     [0, 0.3],
   ],
-  WINGS = [WINGLINE.flatMap((q, i) => (i ? [0.25, 0.5, 0.75, 1].map((k) => q.map((v, j) => lerp(WINGLINE[i - 1][j], v, k))) : [q]))];
+  VISITOR = [WINGLINE.flatMap((q, i) => (i ? [0.25, 0.5, 0.75, 1].map((k) => q.map((v, j) => lerp(WINGLINE[i - 1][j], v, k))) : [q]))];
 const listeners = [];
 function listen(kit) {
   // before the kit: only what lands on a fruit, on the plant that is being pulled, or in the rain is kept from it
@@ -927,13 +1095,72 @@ const start = (kit, kind) => () => {
     kit.ding(1);
     return;
   }
-  if (PLANTS.includes(kind)) makeRoom(kit);
-  kit.begin({ kind });
+  const go = (want) => {
+    kit.tray(null);
+    if (PLANTS.includes(kind)) makeRoom(kit);
+    const w = want && WANTS[kind].table[want];
+    kit.begin({ kind, twin: !!w && !w.one, data: { ...(WANTS[kind] ? { v: 2 } : {}), ...(want ? { want } : {}) } });
+  };
+  if (WANTS[kind]) {
+    kit.ding(3);
+    WANTS[kind].tray(kit, go);
+  } else go(null);
 };
 const part = (kit, t, p) => () => {
-  kit.mode('play');
-  kit.begin({ kind: t.kind, id: t.id, part: p });
+  const go = (want) => {
+    kit.tray(null);
+    kit.mode('play');
+    const w = want && FRUIT[want];
+    kit.begin({ kind: t.kind, id: t.id, part: p, twin: !!w && !w.one, ...(p === 'fruit' ? { redraw: !want && !t.data.fruitWant ? undefined : false, data: { want } } : {}) });
+  };
+  if (p === 'fruit') {
+    kit.ding(3);
+    WANTS.fruit.tray(kit, go);
+  } else go(null);
 };
+/** One tap: the next style, seen at once. */
+const restyle = (kit, t, S) => {
+  t.data.style = { ...t.data.style, ...S };
+  kit.remake(t);
+  const b = kit.body(t);
+  if (b && b.p) b.p.perk(0.8);
+  g.clearAt = Math.max(g.clearAt, 0.05);
+  kit.save();
+  kit.say();
+};
+const leafShape = (p, c, s = 17) => `<path d="M${p.map(([a, b]) => `${(24 + a * s).toFixed(1)} ${(24 - b * s).toFixed(1)}`).join('L')}z" fill="${c}" stroke="${INK}" stroke-width="2.200"/>`,
+  NEXTPIC = {
+    leaf: (l) => at(l ? leafShape(l.p, l.c) + `<path d="M24 38V20" stroke="${INK}" stroke-opacity=".45" stroke-width="2"/>` : LEAFPIC, 0, 0),
+    bloom: (l, t) =>
+      t.kind === 'flower'
+        ? at([0, 1, 2, 3, 4, 5].map((i) => `<ellipse cx="24" cy="9.500" rx="5" ry="7" fill="${l ? l.c : firstColour(t)}" stroke="${INK}" stroke-width="1.200" transform="rotate(${i * 60} 24 17)"/>`).join('') + '<circle cx="24" cy="17" r="5" fill="#ffcf3a"/>', -10, -2, 1.42)
+        : l
+          ? leafShape(l.p, l.c) + '<circle cx="24" cy="24" r="4.500" fill="#ffcf3a"/>'
+          : TREE,
+    bark: (l, t) =>
+      t.kind === 'flower'
+        ? `<path d="M24 5c-3 12 3 24 0 38" stroke="${INK}" stroke-width="11"/><path d="M24 5c-3 12 3 24 0 38" stroke="${l || '#4b9a3c'}" stroke-width="7"/>`
+        : `<path d="M15 44c4-8 4-24 1-39h16c-3 15-3 31 1 39z" fill="${l ? l[1] : '#a87d54'}" stroke="${INK}" stroke-width="2.200"/><path d="M19 12h7M22 20h7M19 28h6M23 36h7" stroke="${l ? l[0] : '#66472f'}" stroke-width="2.800"/>`,
+  },
+  DICE = '<rect x="7" y="7" width="34" height="34" rx="8" fill="#fff" stroke="#1b2a63" stroke-width="2.600"/><path d="M16 16v.1M24 24v.1M32 32v.1M32 16v.1M16 32v.1" stroke="#e8408a" stroke-width="6.500"/>',
+  styleButtons = (kit, t) => {
+    const one = (k, name) => {
+      const n = (((t.data.style || {})[k] || 0) + 1) % STYLE[k](t).length;
+      return B('style-' + k, name, pic(NEXTPIC[k](STYLE[k](t)[n], t)), () => {
+        restyle(kit, t, { [k]: n });
+        kit.ding(2 + n);
+      });
+    };
+    return [
+      one('leaf', 'Other leaves'),
+      one('bloom', 'Other blossoms'),
+      one('bark', t.kind === 'flower' ? 'Another stem' : 'Another trunk'),
+      B('style-dice', 'A surprise', pic(DICE), () => {
+        restyle(kit, t, Object.fromEntries(Object.keys(STYLE).map((k) => [k, (((t.data.style || {})[k] || 0) + 1 + ((Math.random() * (STYLE[k](t).length - 1)) | 0)) % STYLE[k](t).length])));
+        [3, 6, 9].forEach((n, i) => kit.ding(n, i * 0.07));
+      }),
+    ];
+  };
 const mode = (kit, t, m) => () => {
   kit.state.sel = t.id;
   kit.mode(m);
@@ -1015,6 +1242,7 @@ function buttons(kit) {
     ];
   if (st === 'grows' && t)
     return [
+      ...styleButtons(kit, t),
       B('fruit', 'Draw its fruit', badge(t.parts.fruit ? kit.thumb(t.parts.fruit) : svgUrl(APPLEPIC), crayonMark), part(kit, t, 'fruit')),
       B(
         'blossom',
@@ -1049,6 +1277,7 @@ function buttons(kit) {
       B('make-flower', 'Draw a flower', drawIt(FLOWER), start(kit, 'flower')),
       B('make-animal', 'Draw an animal', drawIt(PET), start(kit, 'animal')),
     ];
+  if (PLAY && PLAY.playPics && some) list.push(B('make-play', 'Something for the animals', pic(PLAYPIC), () => playTray(kit)));
   if (bare) list.push(B('make-fruit', 'Draw fruit for the tree', drawIt(APPLEPIC), part(kit, bare, 'fruit')));
   if (some)
     list.push(
@@ -1070,6 +1299,26 @@ function buttons(kit) {
     ...(flatGlass(kit) ? [seasonButton(kit)] : []),
   ];
 }
+const PLAYPIC =
+    '<path d="M5 24L19 11l14 13v18H5z" fill="#ffd27a" stroke="#1b2a63" stroke-width="2.200"/><path d="M2 25L19 9l17 16" stroke="#e8505a" stroke-width="5"/><path d="M14 42v-8a5 5 0 0 1 10 0v8z" fill="#7a4a28"/>' +
+    '<circle cx="37" cy="36" r="8.500" fill="#4a9cff" stroke="#1b2a63" stroke-width="2.200"/><path d="M29.500 33c5 3 10 3 15 0" stroke="#fff" stroke-width="2.600"/>',
+  /** playPics: buttons, { kind: picture } or a function (kit, garden) that gives one of them. */
+  playTray = (kit) => {
+    const L = typeof PLAY.playPics === 'function' ? PLAY.playPics(kit, g) : PLAY.playPics,
+      all = Array.isArray(L) ? L : Object.entries(L).map(([k, v]) => ({ kind: k, ...(typeof v === 'string' ? { pic: v } : v) }));
+    kit.ding(3);
+    kit.tray(
+      all.map((b) => ({
+        ...b,
+        id: b.id || 'make-' + b.kind,
+        tap: () => {
+          kit.tray(null);
+          if (b.tap) b.tap(kit, g);
+          else kit.begin({ kind: b.kind || b.id, ...b.job });
+        },
+      })),
+    );
+  };
 const svgUrl = (p) =>
     'data:image/svg+xml,' +
     encodeURIComponent(
@@ -1151,20 +1400,58 @@ const PETDEMO = smoothLine([
   [-0.5, 0.05],
   [-0.8, 0.15],
 ]);
+/** The painting table opens: a picked fruit or butterfly already has its first colours. */
+const firstCoat = (table) => (art, kit) => {
+  const j = kit.job;
+  if (j && j.fresh && !j.had) firstPaint(art, table, jobOf(j, kit).data.want);
+  return null; // then the kit puffs it up as always
+};
+/** A plant grows where it was drawn and as big as it was drawn, only never a dwarf. */
+function whereDrawn(t, kit) {
+  const P = g && g.paper,
+    a = t.art;
+  t.data.v = 2;
+  if (!P || !a) return [0, 0.4];
+  if (a.relief) {
+    // what is drawn inside is no paint on a plant
+    const x = a.tex.getContext('2d');
+    x.fillStyle = firstColour(t);
+    x.fillRect(0, 0, a.tex.width, a.tex.height);
+    a.relief = null;
+  }
+  const f = a.frame,
+    low = Math.min(...a.points.map((p) => p[1])),
+    px = P.x + f.x * P.r,
+    py = P.y - (f.y + low * f.s) * P.r,
+    q = kit.inside(kit.floorAt([px, clamp(py, kit.H * 0.62, kit.H)]) || [0, 0.4]),
+    d = kit.cam.position.distanceTo(new THREE.Vector3(q[0], 0, q[1])),
+    unit = kit.H / (2 * Math.tan((kit.cam.fov * Math.PI) / 360) * d),
+    flower = t.kind === 'flower';
+  t.s = r3(clamp(((f.s * P.r) / unit) * (flower ? 0.72 : kit.port ? 0.82 : 0.88), flower ? 0.7 : 0.95, 1.7));
+  return [r3(q[0]), r3(q[1])];
+}
 const plantKind = (base) => ({
   size: 1,
+  spot: whereDrawn,
   min: 0.55,
   max: 2.4,
   make: makePlant,
   tools,
   parts: {
-    body: { on: 'scene', paint: false, base, tidy: 0, finish: false, demo: smoothLine(base === LEAFY ? TREEDEMO : FLOWERDEMO) },
-    fruit: { base: '#f2463c', demo: APPLE.filter((_, i) => i % 2 === 0).map(([a, b]) => [a * 0.7, b * 0.7]), finish: false, paper: '#fff8ec' },
+    body: picked({ ...helped(true), paint: false, base, finish: false, cloth: base === LEAFY ? 'rgba(110,200,80,.45)' : 'rgba(255,150,195,.45)', demo: smoothLine(base === LEAFY ? TREEDEMO : FLOWERDEMO) }),
+    fruit: picked({ ...helped(), base: '#f2463c', demo: APPLE.filter((_, i) => i % 2 === 0).map(([a, b]) => [a * 0.7, b * 0.7]), finish: false, paper: '#fff8ec', model: firstCoat(FRUIT) }),
     blossom: { base: '#ffb0d2', demo: BLOSSOM.map(([a, b]) => [a * 0.8, b * 0.8]), finish: false, paper: '#fff6fb' },
     leaf: { base: '#6cc04a', demo: smoothLine(petal), finish: false, paper: '#f6fff0' },
     petal: { base: ROSY, demo: smoothLine(petal), finish: false, paper: '#fff6fb' },
   },
   made(t, job, kit) {
+    if (job.part === 'fruit') t.data.fruitWant = (job.data && job.data.want) || undefined;
+    // the child's own leaf or blossom takes the place of a chosen style
+    const own = { leaf: 'leaf', blossom: 'bloom', petal: 'bloom' }[job.part];
+    if (own && t.data.style && t.data.style[own]) {
+      t.data.style = { ...t.data.style, [own]: 0 };
+      kit.remake(t);
+    }
     if (job.part === 'petal' || job.part === 'leaf') kit.body(t)?.p.perk(1);
     if (job.part !== 'body') {
       g.told = kit.now;
@@ -1188,7 +1475,7 @@ export const gardenWorld = makeWorld({
   light: GARDENLIGHT,
   max: 30,
   music: 'calm',
-  first: { kind: 'tree' },
+  first: { kind: 'tree', twin: true, data: { v: 2, want: 'round' } },
   camera: (port, W, H) => {
     const a = W / H;
     return port
@@ -1293,7 +1580,8 @@ export const gardenWorld = makeWorld({
       size: 0.62,
       min: 0.55,
       max: 1.9,
-      parts: { body: { base: '#ffc98a', demo: PETDEMO, tidy: 0.08 } },
+      parts: { body: picked({ ...helped(), base: '#ffc98a', demo: PETDEMO, twin: false, tidy: 0.08 }) },
+      tools: (t, kit) => (LOOK && LOOK.lookTray ? [B('look', 'Eyes, ears and fur', LOOK.lookPic ? LOOK.lookPic(pic, t) : pic(DICE), () => LOOK.lookTray(kit, t, { creature: kit.body(t) && kit.body(t).c }))] : []),
       make: (t, kit) => makeAnimal(t, kit, g),
       made(t, job, kit) {
         const b = kit.body(t);
@@ -1324,6 +1612,7 @@ export const gardenWorld = makeWorld({
         return [r3(best[0]), z];
       },
     },
+    ...(PLAY && PLAY.playKinds ? PLAY.playKinds(living) : {}),
     path: {
       size: 1,
       min: 0.5,
@@ -1382,11 +1671,12 @@ export const gardenWorld = makeWorld({
       min: 0.5,
       max: 2.2,
       parts: {
-        body: {
+        body: picked({
           base: '#b9a4ff',
           demo: smoothLine(WINGLINE),
+          model: firstCoat(WINGS),
           finish: false,
-          under(x, P) {
+          ...helped(false, (x, P) => {
             x.strokeStyle = '#4a355055';
             x.lineWidth = P.r * 0.07;
             x.lineCap = 'round';
@@ -1401,8 +1691,8 @@ export const gardenWorld = makeWorld({
               x.quadraticCurveTo(P.x + s * P.r * 0.06, P.y - P.r * 0.5, P.x + s * P.r * 0.16, P.y - P.r * 0.56);
             }
             x.stroke();
-          },
-        },
+          }),
+        }),
       },
       make: (t, kit) =>
         makeButterfly(t, kit, (R, night) => {
@@ -1494,6 +1784,7 @@ export const gardenWorld = makeWorld({
     }
     if (g.showFruit > 0 && kit.stage === 'play' && (g.showFruit -= dt) <= 0) showFruit(kit);
     signs(kit, dt, now);
+    if (PLAY && PLAY.playStep) PLAY.playStep(dt, now, kit, g);
     let loose = null;
     for (const [id, G] of g.bags) {
       keepLying(kit, kit.find(id), G);
