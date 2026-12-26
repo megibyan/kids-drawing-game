@@ -301,6 +301,7 @@ export const ART = {
       crayon(33, 43, '#e8408a'),
   ),
   motif: pic(crayon(24, 42, '#e8408a', 1.1) + star(12, 14, 9, '#ffc31f'), 46),
+  free: pic(line('M7 36c4-14 9-14 9-5s7 7 8-3 7-8 8-1', '#e8408a', 4) + crayon(33, 30, '#2b78f0', 1.15)),
   pen: pic(crayon(24, 42, '#2b78f0', 1.2), 42),
   star: pic(flake(24, 24, 19, '#2b78f0')),
   sew: [

@@ -157,7 +157,7 @@ export function readPlace(pts, view = 'front') {
     return (b.w > b.h * 1.15 && side > 0.45) || (Math.abs(mx) > 0.13 && cov < 3) ? 'wings' : 'back';
   }
   if (my > 1.06 || (b.y0 > 0.97 && my > 1.0)) return 'head';
-  if (my > 0.85 && b.y0 > 0.74 && b.w < 0.62 && Math.abs(mx) < 0.12) return 'face';
+  if (my > 0.85 && b.y0 > 0.74 && b.w < 0.62 && Math.abs(mx) < 0.12) return peaks(pts) >= 3 && b.y1 > 1.04 ? 'head' : 'face'; // a crown drawn too low is a crown
   if (Math.abs(mx) > 0.2 && cov < 2) {
     const h = HANDS[mx > 0 ? 'L' : 'R'],
       near = Math.hypot(mx - h[0], clamp(h[1], b.y0, b.y1) - h[1]);
@@ -167,9 +167,9 @@ export function readPlace(pts, view = 'front') {
   return 'body';
 }
 /** The word for buttons and for the choice of what the child does on the stage. */
-export function kindOf(slot, pts) {
+export function kindOf(slot, pts, whole = false) {
   const b = boxOf(pts);
-  if (isSign(slot, pts)) return 'sign';
+  if (!whole && isSign(slot, pts)) return 'sign';
   if (slot === 'back') return 'cape';
   if (slot === 'wings') return 'wings';
   if (slot === 'face') return 'mask';
@@ -244,7 +244,8 @@ function peaks(pts) {
  */
 export function cutLegs(pts, strokes) {
   const b = boxOf(pts);
-  if (b.y0 > 0.34 || b.y1 < 0.3 || b.y1 > 0.95 || legsOf(pts)) return pts;
+  const had = legsOf(pts);
+  if (b.y0 > 0.4 || b.y1 < 0.3 || b.y1 > 0.95) return pts;
   const step = 0.02,
     seen = new Set();
   for (const l of strokes)
@@ -259,7 +260,7 @@ export function cutLegs(pts, strokes) {
     top = 0;
   for (; miss < 2 && b.y0 + k * step < 0.52; k++) seen.has(k) ? ([top, miss] = [k, 0]) : miss++;
   const y = b.y0 + top * step;
-  if (y - b.y0 < 0.15 || y > b.y1 - 0.04) return pts;
+  if (y - b.y0 < shortest(b) + 0.02 || y > b.y1 - 0.04 || (had && had > y - 0.05)) return pts;
   let at = -1,
     low = 9;
   for (let i = 0; i < pts.length; i++) {
@@ -269,25 +270,28 @@ export function cutLegs(pts, strokes) {
     const h = Math.min(p[1], q[1]);
     if (h < low) [low, at] = [h, i];
   }
-  if (at < 0 || low > b.y0 + 0.12) return pts;
+  if (at < 0 || low > y - 0.04) return pts;
+  const from9 = Math.max(b.y0 + 0.004, low);
   const way = pts[at][0] > 0 ? 1 : -1,
     G = 0.016,
     keep = pts.filter((p) => Math.abs(p[0]) > G || p[1] > y),
     from = keep.indexOf(pts.slice(0, at + 1).findLast((p) => keep.includes(p)));
   const notch = [
-    [G * way, b.y0 + 0.004],
+    [G * way, from9],
     [G * 0.8 * way, y - 0.03],
     [0, y],
     [-G * 0.8 * way, y - 0.03],
-    [-G * way, b.y0 + 0.004],
+    [-G * way, from9],
   ];
   return [...keep.slice(0, from + 1), ...notch, ...keep.slice(from + 1)];
 }
+/** What only reaches the waist may have short legs; the hem of a dress is not cut by every small notch. */
+const shortest = (b) => (b.y1 < 0.64 ? 0.055 : 0.13);
 function legsOf(pts) {
   // a deep cut between the legs, with cloth on both sides of it
   const b = boxOf(pts),
     ins = insideOf(pts);
-  if (b.y0 > 0.34 || b.y1 < 0.3) return null;
+  if (b.y0 > 0.4 || b.y1 < 0.3) return null;
   let top = null;
   for (let y = b.y0 + 0.02; y < Math.min(b.y1, 0.52); y += 0.01) {
     let gap = false;
@@ -301,7 +305,7 @@ function legsOf(pts) {
     if (gap && l && r) top = y;
     else if (!gap && top !== null) break;
   }
-  return top !== null && top - b.y0 > 0.13 ? top : null;
+  return top !== null && top - b.y0 > shortest(b) ? top : null;
 }
 
 // ------------------------------------------------------------------ a sheet: the outline as a grid of points with the distance to its edge
@@ -1601,7 +1605,7 @@ export function wearCloth(body, o) {
     pts = o.points.map(([x, y]) => [(x - c0.cx) * k + c0.cx + (o.dx || 0), (y - c0.cy) * k + c0.cy + (o.dy || 0)]),
     fit = fitOf(pts),
     M = new Maker(fit.to, o.mirror),
-    info = { slot: o.slot, kind: isSign(o.slot, o.points) ? 'sign' : kindOf(o.slot, pts), points: pts, box: boxOf(pts) }; // a sign made bigger stays a sign
+    info = { slot: o.slot, kind: !o.whole && isSign(o.slot, o.points) ? 'sign' : kindOf(o.slot, pts, o.whole), points: pts, box: boxOf(pts) }; // a sign made bigger stays a sign
   if (info.kind === 'sign') signCloth(pts, M, info, o.under || [], o.slot === 'back');
   else if (o.slot === 'back') capeCloth(pts, M, info);
   else if (o.slot === 'wings') wingCloth(pts, M, info);

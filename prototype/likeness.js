@@ -72,18 +72,16 @@ export function hairOf(m) {
   else (n === 0 ? ['tousle', 'bowl', 'pony'] : n === 1 ? ['bob', 'wavy', 'bowl'] : ['long', 'wavy', 'pony']).forEach((h) => add(h, h === 'pony' ? Math.max(1, n) : n));
   return L.slice(0, 3);
 }
-/** { look, hairs } for the doll. `was` = its complete look now: what the camera cannot know stays. */
+/** { look, hairs } for the doll. `was` = the look that is saved, with extra: what the camera could not see stays exactly as it is. */
 export function likeness(m, was) {
   const hairs = hairOf(m),
     skin = read(m.skin),
     hair = num(m.bald) > 0.6 ? null : read(m.hair),
     iris = read(m.iris),
-    open = num(m.eyeRatio, 0.36),
     look = { ...was, ...hairs[0] };
   if (skin !== null) look.skin = skinAt(skin);
   if (hair !== null && num(m.hairSure, 1) > 0.25) look.hairC = clean(hair, NATURAL, 0.4);
   if (iris !== null) look.iris = clean(iris, IRISES.slice(0, 7), 0.6);
-  look.eye = open < 0.29 ? 'almond' : open > 0.44 ? 'big' : 'round';
   look.extra = (num(was && was.extra) & 3) | (num(m.glasses) > 0.5 ? X.round : 0);
   return { look, hairs };
 }

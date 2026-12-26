@@ -201,13 +201,19 @@ export async function open({
       ),
     has: async (a) => !!(await T.rect(a)),
     async act(a) {
+      if (['back', 'ready', 'unline'].includes(a) && (await T.has('want-free'))) await T.free();
       if (!(await T.until(() => T.has(a), 3000))) throw Error('no button ' + a);
       await z(330);
       await T.until(`!G.resting||!G.resting('${a}')`, 1500); // a button that came up under the finger rests for a moment
       await T.tap(...(await T.rect(a)));
       await z(60);
     },
+    async free() {
+      // the question what it shall be: the free pencil
+      if (await T.has('want-free')) await T.act('want-free'), await z(350);
+    },
     async draw(p, ms = 6) {
+      await T.free();
       const { paper: P } = await T.d();
       if (!P) throw Error('no paper');
       await T.drag(

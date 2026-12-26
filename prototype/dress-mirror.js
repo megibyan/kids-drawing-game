@@ -157,7 +157,8 @@ export function mirrorSamples() {
 // ---------------------------------------------------------------- the mirror
 /** help = { fig(), kid(), castKid, put(look), begin, say(), away() }: the figure, the child as it looks now, saving a look, and what follows when it is over. */
 export function createMirror(kit, help) {
-  const vid = new THREE.Texture(),
+  const own9 = document.createElement('canvas'),
+    vid = new THREE.Texture(),
     c = document.createElement('canvas'),
     g = c.getContext('2d', { willReadFrequently: true }),
     mask = new THREE.CanvasTexture(c),
@@ -181,7 +182,7 @@ export function createMirror(kit, help) {
     parts = new Set(),
     rung = 0,
     melt = 0,
-    last = null,
+    fingers = new Map(), // every finger rubs for itself: a palm on the glass stops nobody
     tries = 0,
     starting = false,
     mouth = 0,
@@ -257,8 +258,13 @@ export function createMirror(kit, help) {
   // ---- the camera
   function frameIn({ img, f }) {
     if (dead) return;
-    if (vid.image && (vid.image.width !== img.width || vid.image.height !== img.height)) vid.dispose();
-    vid.image = img;
+    if (own9.width !== img.width || own9.height !== img.height) {
+      vid.dispose();
+      own9.width = img.width;
+      own9.height = img.height;
+    }
+    own9.getContext('2d').drawImage(img, 0, 0); // an own copy: the picture itself is freed at once
+    vid.image = own9;
     vid.needsUpdate = true;
     dark = 0;
     if (state === 'wait') {
@@ -287,7 +293,7 @@ export function createMirror(kit, help) {
   }
   /** No picture came: the mirror goes as if nothing had been. */
   function sorry() {
-    if (state !== 'wait' && state !== 'see') return;
+    if (state === 'out' || dead) return;
     kit.ding(1);
     help.away();
   }
@@ -298,7 +304,7 @@ export function createMirror(kit, help) {
     asking = false;
     if (!m || dead || state === 'out') return;
     if (like && (parts.size || state !== 'see')) return; // once rubbing has begun the doll stays as it is
-    const l = likeness(m, lookOf(help.kid()));
+    const l = likeness(m, { ...(own || help.begin), extra: lookOf(help.kid()).extra });
     if (like && JSON.stringify(l) === JSON.stringify(like)) return;
     like = l;
     wear({ ...l.look });
@@ -390,7 +396,7 @@ export function createMirror(kit, help) {
     const q = local(p);
     if (!q || state === 'out') return;
     if (type === 'down') {
-      last = { id, q, way: 0, t: age };
+      fingers.set(id, { q, way: 0 });
       if (!inGlass(q)) return;
       ripple(q[0], q[1]);
       kit.play('rub');
@@ -401,7 +407,8 @@ export function createMirror(kit, help) {
       }
       return;
     }
-    if (!last || last.id !== id) return;
+    const last = fingers.get(id);
+    if (!last) return;
     if (type === 'move') {
       const d = Math.hypot(q[0] - last.q[0], q[1] - last.q[1]),
         n = Math.max(1, Math.ceil(d / 0.03));
@@ -413,7 +420,7 @@ export function createMirror(kit, help) {
       return;
     }
     if (last.way < 0.03 && state === 'see' && inGlass(q) && type === 'up') spots.push({ x: q[0], y: q[1], t: 0 }); // a tap opens a window of its own
-    last = null;
+    fingers.delete(id);
   }
 
   // ---- buttons
@@ -487,6 +494,7 @@ export function createMirror(kit, help) {
   function step(dt) {
     const f = help.fig();
     if (dead || !f) return;
+    if (glass.parent !== kit.world) return help.away(); // the graphics were lost and the place was built anew
     if (port !== kit.port || !frame) build();
     age += dt;
     U.uT.value += kit.calm ? dt * 0.3 : dt;
@@ -514,8 +522,13 @@ export function createMirror(kit, help) {
       return;
     }
     if (!faceOn()) return help.away(); // a grown-up switched it off
-    if (!faceLive()) start();
+    if (kit.covered) {
+      // a grown-up reads the panel: nobody is filmed behind it
+      faceStop();
+      dark = 0;
+    } else if (!faceLive()) start();
     dark += dt;
+    if (dark > 3 && dark - dt <= 3 && state !== 'wait' && !starting) faceStop(); // the pictures just ended (a call, another app): the next step starts anew
     if (dark > GIVE_UP) return sorry();
     U.uSee.value += ((state === 'wait' || dark > 1.5 ? 0 : 1) - U.uSee.value) * (1 - Math.exp(-dt * 6));
 
@@ -596,7 +609,7 @@ export function createMirror(kit, help) {
       f.mover.mirror = null;
       f.mover.blend(0.35);
     }
-    if (f && !kept) f.body.restyle(help.kid()); // what was only tried on is taken off
+    if (f) f.body.restyle(help.kid()); // what was only tried on is taken off
     for (const m of [glass, wall, frame]) if (m) m.removeFromParent();
     glass.geometry.dispose();
     glass.material.dispose();
@@ -604,6 +617,7 @@ export function createMirror(kit, help) {
     gold.dispose();
     vid.dispose();
     vid.image = null;
+    own9.width = own9.height = 1;
     mask.dispose();
   }
   return {
@@ -611,7 +625,11 @@ export function createMirror(kit, help) {
     touch,
     buttons,
     close,
-    rest: faceStop,
+    rest() {
+      faceStop();
+      U.uSee.value = 0; // and no picture stays on the glass
+      own9.width = own9.height = 1;
+    },
     get state() {
       return state;
     },

@@ -1239,6 +1239,8 @@ export const SKINS = [
   [0x8a5230, 0xc4553e],
   [0x6b3c24, 0xb4483a],
   [0x50301f, 0xa03e36],
+  [0x3b2219, 0x8c3732],
+  [0x2b1913, 0x76302e],
 ];
 /* Eyes. size, wide and tall against the round one; almond: pointed corners; tilt: the outer corner higher; sleep: how far the lid hangs;
    lash: how long the lashes are; star: highlights like stars; white: how much white beside the iris. */

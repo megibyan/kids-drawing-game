@@ -49,7 +49,9 @@ let on = store(),
 export const faceCan = () => !!port();
 export const faceOn = () => on && window.FACE !== false && faceCan();
 export const faceLive = () => !!live;
+let asked = 0;
 export async function faceSwitch(v) {
+  const my = ++asked; // only the last word of the grown-up counts, however late the answer comes
   if (!v) {
     faceStop();
     return (on = store(false));
@@ -57,8 +59,16 @@ export async function faceSwitch(v) {
   // the question of the system may stay open as long as the grown-up reads it
   const ok = (await ask('allow', {}, 120000)) === true;
   window.FACE = ok;
+  if (my !== asked) return faceOn();
   return (on = store(ok));
 }
+const picture = async (j) => {
+  const s = atob(j),
+    b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return createImageBitmap(new Blob([b], { type: 'image/jpeg' }));
+};
+/** The picture is only good while f runs: draw it at once. */
 export async function faceStart(f) {
   if (!faceOn() || live || document.hidden) return false;
   const my = ++turn,
@@ -66,11 +76,11 @@ export async function faceStart(f) {
   window.faceIn = (m) => {
     if (live !== me || me.busy || !m || typeof m.j !== 'string') return;
     me.busy = true;
-    const img = new Image();
-    img.src = 'data:image/jpeg;base64,' + m.j;
-    img
-      .decode()
-      .then(() => live === me && me.f({ img, f: sound(m.f) }))
+    picture(m.j)
+      .then((img) => {
+        if (live === me) me.f({ img, f: sound(m.f) });
+        img.close(); // it was drawn; WebKit keeps pictures with a data address, about 8 MB a minute
+      })
       .catch(() => {})
       .then(() => (me.busy = false));
   };

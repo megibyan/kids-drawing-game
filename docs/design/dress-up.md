@@ -18,11 +18,35 @@ The heights of a cut are written twice, in `cutHeight` (form) and in the shader 
 
 **Checks** `t_sew.mjs` at every size: the sheet is ready at once, the six arms are the same, three ways to sew it on, five cuts, no error.
 
+## Drawing clothes (built, `dress-want.js`)
+
+- **"What shall it be?"** comes before the drawing: the free pencil first, then dress, crown, trousers, shirt, skirt, hat, mask, shoes, wand (cape and
+  wings for the back). The picked shape lies dotted on the child and the camera looks closely at that part. The dots are an offer: what is drawn
+  further away stays. A picked thing is what the child said (`data.want`), however it was drawn.
+- **Both sides at once** (butterfly): on for a picked shape, off for the free pencil.
+- **Help** (top left while drawing): exactly as drawn, a little, picture-perfect. The same setting as the slider for grown-ups, but it leaves finished clothes
+  alone. The cloth and a pink edge show the result while the child draws.
+- **Nobody sews with wire:** open lines are closed (`mend`), a zigzag on the head gets a band, a crown drawn over the eyes is a crown, short legs stay legs.
+- Checks: `t_real.mjs crown|legs|on|want1|want2|want3` draws like people do; look at the pictures. `t_level.mjs` measures the help.
+
 ## Look of the child (built, `dress-avatar.js`)
 From the tray of the children, the last button (comb and star): 14 hair styles in three lengths, hair colour, eyes, eye colour, skin, freckles,
 rosy cheeks and glasses; a dice for a surprise; one button back to how it was. Every tap shows on the child at once and is saved.
 Kept in `t.data.look`; `state.looks` remembers the look of every child that is not on the stage. Nothing chosen: the child looks as before.
 Hair gives way to a hat or crown. **Checks** `t_avatar.mjs keep|hair|eyes|hats|time`.
+
+## The magic mirror (built, `dress-mirror.js`, `likeness.js`, `face.js`, `ios/App/Face.swift`)
+
+The child looks into a golden mirror and rubs the glass: where the finger was, the camera picture melts to the doll that is like the child, at the
+same place and with the same face. A tap opens a window, the wand does it all. Then three hair styles to pick from, and "ready": the doll comes out.
+
+- **Live:** the doll turns, blinks, smiles with the child. A wide open mouth sprays stars, a kiss pink sparks. Drawn hats sit on the child too.
+- **A cartoon, not a portrait.** Measured: skin, hair colour, length and curls, eye colour, eye shape, glasses. Everything can be changed in the
+  editor afterwards. What the camera could not see stays as it was. Not measured: face shape, freckles.
+- **Look values between the places of the lists:** `skin: 3.4`, `hairC` and `iris` as `'#rrggbb'`. Older versions pass over them.
+- **Privacy:** needs a grown-up's press and hold (card, or the switch behind the gear). No picture is stored, logged or sent; only the look is saved.
+  No photo button while the mirror is open. The camera is off behind the panel, the door, a hidden app, lost graphics, and the moment it is over.
+- **Skin colours** may come out a little lighter than measured, never by a visible step, over the whole range: check with a sweep when `SKINS` changes.
 
 ## Own play (built, `dress-play.js`)
 | Step | What the child does | What happens |
