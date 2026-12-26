@@ -1,5 +1,6 @@
 // Throwaway look-and-feel prototype for the design brainstorm. Not shipping code.
 import * as THREE from 'three';
+import { along, pieces } from './nearest.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { Glow, Finish } from './glow.js';
@@ -149,9 +150,9 @@ export function puffGeometry(raw, thick = .42, n = 76) { // the same drawing is 
 }
 function puffOnce(raw, thick, n) {
   let pts = raw; if (pts.length > 240) { const k = Math.ceil(pts.length / 220); pts = pts.filter((_, i) => i % k === 0); pts.push(pts[0].slice()); } else if (pts.length < 30) pts = soften(pts);
-  const S = 1.12, inside = (x, y) => { let w = 0; for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i]; if ((y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1) w += y2 > y1 ? 1 : -1; } return w !== 0; };
+  const S = 1.12, { inside } = along(pts);
   let segs = []; for (let i = 1; i < pts.length; i++) { const [x1, y1] = pts[i - 1], [x2, y2] = pts[i], l = Math.hypot(x2 - x1, y2 - y1), m = Math.max(1, Math.ceil(l / .12)); if (l < 1e-5) continue; const nx = -(y2 - y1) / l * .03, ny = (x2 - x1) / l * .03; for (let k = 0; k < m; k++) { const a = [lerp(x1, x2, k / m), lerp(y1, y2, k / m)], b = [lerp(x1, x2, (k + 1) / m), lerp(y1, y2, (k + 1) / m)], cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2; if (inside(cx + nx, cy + ny) && inside(cx - nx, cy - ny)) continue; segs.push([a, b]); } }
-  const edge = (x, y) => { let m = 9, bx = x, by = y; for (const [[x1, y1], [x2, y2]] of segs) { const dx = x2 - x1, dy = y2 - y1, t = clamp(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy || 1e-9)), qx = x1 + t * dx, qy = y1 + t * dy, l = Math.hypot(x - qx, y - qy); if (l < m) { m = l; bx = qx; by = qy; } } return [m, bx, by]; };
+  const E9 = segs.length ? pieces(segs.flatMap((q) => q[0]), segs.flatMap((q) => q[1])) : null, edge = (x, y) => { if (!E9) return [9, x, y]; const e = E9.near(x, y), l = Math.sqrt(e.d2); return l < 9 ? [l, e.x, e.y] : [9, x, y]; };
   const V = [], H = new Float32Array((n + 1) ** 2), I = new Uint8Array((n + 1) ** 2), D = new Float32Array((n + 1) ** 2);
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * S, y = (j / n * 2 - 1) * S, k = j * (n + 1) + i, [d, bx, by] = edge(x, y), ins = inside(x, y); I[k] = ins ? 1 : 0; V.push(ins ? [x, y] : [bx, by]); H[k] = ins ? thick * Math.sqrt(1 - (1 - clamp(d / .42)) ** 2) : 0; D[k] = ins ? d : 0; }
   for (let s = 0; s < 3; s++) { const q = H.slice(); for (let j = 1; j < n; j++) for (let i = 1; i < n; i++) { const k = j * (n + 1) + i; if (D[k] > .07 && I[k - 1] && I[k + 1] && I[k - n - 1] && I[k + n + 1]) H[k] = (q[k] * 2 + q[k - 1] + q[k + 1] + q[k - n - 1] + q[k + n + 1]) / 6; } }
