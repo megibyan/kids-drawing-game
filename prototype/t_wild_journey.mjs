@@ -337,7 +337,13 @@ try {
     await z(2500);
     await T.pic('nest');
     await T.act('journey-egg');
-    await z(1500);
+    if (n >= 16) {
+      await z(900);
+      await T.pic('opens');
+      await z(1900);
+      await T.pic('feast');
+      T.ok('home after the feast', await T.until(`!${J}&&G.kit.stage==='play'`, 9000));
+    } else await z(1500);
     const d = await T.d();
     T.ok(`${n} things: ${d.stage}`, n < 16 ? d.stage === 'paint' : d.stage === 'play' && d.things.length === n);
   }

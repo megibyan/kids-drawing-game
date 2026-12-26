@@ -10,7 +10,7 @@ import { PIC, pic, at, crayon } from './worldkit.js';
 import { EGGPIC, newEgg } from './wild-life.js';
 import { RAINBOW } from './wild-place.js';
 import { bandsOf } from './wild-gifts.js';
-import { wayBit, wayAt, WAYS, OFFERS, planWay, makeCraft, HI, ROCK, RIVER, CAVE, NEST, LAMPZ } from './wild-way.js';
+import { wayBit, wayAt, WAYS, TALL, FEAST, OFFERS, planWay, makeCraft, HI, ROCK, RIVER, CAVE, NEST, LAMPZ } from './wild-way.js';
 import { clamp, lerp, smooth, decal } from './look-kit.js';
 
 const PAUSE = 1.3, // so long nothing is drawn: then the friends try it
@@ -27,6 +27,28 @@ const FORM = [
   [3, -0.8],
   [3.1, 0.6],
 ];
+// upright there is more room below than beside: they wait in one row down the meadow, five and more in two
+const TALLFORM = [
+  [0, 0.1],
+  [0.05, 2.1],
+  [0.3, -1.25],
+  [-0.2, 3.7],
+  [0.85, 1.1],
+  [0.85, -0.55],
+  [0.85, 2.9],
+  [0.85, 4.4],
+];
+// before the cave the meadow is free
+const CAVEFORM = [
+  [0, 0.1],
+  [0.05, 2.1],
+  [-1.3, 2.9],
+  [-2.7, 2.9],
+  [0, 3.8],
+  [-1.4, 4.4],
+  [-2.9, 4.4],
+  [-3.9, 3.4],
+];
 let J = null,
   X = null,
   wish9 = 0, // the child asked for a journey while there was nobody to go
@@ -42,6 +64,9 @@ const r2 = (q) => Math.round(q * 100) / 100,
 
 // ---- buttons
 const DINO = '<path d="M0 0c3-5 8-6 12-4 1-5 2-9 6-9 3 0 5 2 5 4 0 1.500-1 2-3 2-1 0-1 3-2 5v7h-3v-4h-5v4H7V1C4 1 2 1 0 0z" ';
+const bloom = (x, y, c) =>
+  [0, 1, 2, 3, 4].map((k) => `<circle cx="${(x + 4.6 * Math.sin(k * 1.257)).toFixed(1)}" cy="${(y - 4.6 * Math.cos(k * 1.257)).toFixed(1)}" r="3.6" fill="${c}" stroke="#1b2a63" stroke-width="1.2"/>`).join('') +
+  `<circle cx="${x}" cy="${y}" r="3" fill="#fff3a8" stroke="#1b2a63" stroke-width="1.2"/>`;
 const GO = pic(
   '<path d="M2 40c8-4 10-4 14-4M32 36c6-2 9-2 14-2v10H2z" fill="#8fd66a" stroke="#1b2a63" stroke-width="2"/><path d="M16 45c-1-4-1-6 0-9h16c1 3 1 6 0 9z" fill="#57c4e8"/>' +
     '<path d="M13 36c5-8 17-8 22 0" stroke="#1b2a63" stroke-width="7.400"/><path d="M13 36c5-8 17-8 22 0" stroke="#d9984f" stroke-width="4.200"/>' +
@@ -63,9 +88,10 @@ export function journeyRow(kit) {
   if (J && J.at === 3 && J.phase === 'nest')
     row.push({
       id: 'journey-egg',
-      name: 'Paint the new egg',
+      name: kit.full ? 'A surprise' : 'Paint the new egg',
       bg: '#ffe9a8',
-      pic: pic(EGGPIC + '<circle cx="18" cy="20" r="3.400" fill="#ff8f6b"/><circle cx="29" cy="25" r="3.800" fill="#58b98a"/>' + crayon(30, 44, '#e8408a')),
+      // no room for one more at home: this egg is full of flowers
+      pic: kit.full ? pic(at(EGGPIC, 0, 4, 0.9) + bloom(13, 13, '#ff8fc8') + bloom(36, 11, '#6cc4ff') + bloom(39, 34, '#ffb52e')) : pic(EGGPIC + '<circle cx="18" cy="20" r="3.400" fill="#ff8f6b"/><circle cx="29" cy="25" r="3.800" fill="#58b98a"/>' + crayon(30, 44, '#e8408a')),
       tap: () => takeEgg(kit),
     });
   else if (d.length && !J.ways[J.at])
@@ -221,10 +247,12 @@ function leave(kit, then) {
 function takeEgg(kit) {
   if (!J || J.leaving || J.phase !== 'nest') return;
   if (kit.full) {
-    // no room for one more: a shower of stars, then home
-    kit.burst(NEST, HI + 1, 0, 60, 2.4);
-    kit.play('surprise');
-    leave(kit);
+    // no room at home for one more: the egg opens here, a meadow of flowers flies out, all dance, then home
+    J.phase = 'feast';
+    J.t = 0;
+    J.land.egg.nudge(1);
+    kit.play('squeak');
+    kit.say();
     return;
   }
   kit.play('surprise');
@@ -235,16 +263,33 @@ function takeEgg(kit) {
 }
 
 // ---- the party
+/** Everybody of a like size, so that nobody hides the others. */
+function sizeOf(kit, f) {
+  const b = f.c.plan.box,
+    big = Math.max(b.w * 0.8, b.h, 0.5) * 0.64,
+    n = J.all.length;
+  return clamp(0.64 * clamp(f.t.s, 0.6, 1.25), 0, (0.64 * 1.45) / big) * (kit.port ? (n > 4 ? 0.9 : 1.12) : n > 5 ? 0.74 : n > 3 ? 0.84 : 1);
+}
+/** Upright or lying: the cave, the sizes and the way through the cave belong to the screen. */
+function fit(kit) {
+  if (J.port === kit.port) return;
+  const was = J.port;
+  J.port = kit.port;
+  J.land.slim(kit.port);
+  if (was === undefined) return;
+  for (const f of J.party) f.c.resize((f.go = sizeOf(kit, f)));
+  const P = J.ways[2];
+  if (!P) return;
+  build(kit, 2, true);
+  for (const f of J.party) if (f.ride && f.done === 2) f.u *= J.ways[2].all / P.all;
+}
 function join(kit, t, there) {
   const b = kit.body(t),
     c = b.friend,
     f = { t, c, done: J.at, u: 0, ride: null, size: c.size0 || c.size, home: c.home, wait: 0, ways: 0, y: 0, k: 0, joy: 0 };
-  // everybody of a like size, so that nobody hides the others
-  const big = Math.max(c.plan.box.w * 0.8, c.plan.box.h, 0.5) * 0.64,
-    n = J.all.length;
-  f.go = clamp(0.64 * clamp(t.s, 0.6, 1.25), 0, (0.64 * 1.45) / big) * (n > 5 ? 0.74 : n > 3 ? 0.84 : 1);
+  f.go = sizeOf(kit, f);
   f.world = {
-    bounds: { x0: -60, x1: 90, z0: -2.4, z1: 2 },
+    bounds: { x0: -60, x1: 90, z0: -2.4, z1: 5 },
     night: 0,
     finger: null,
     others: [],
@@ -267,7 +312,8 @@ function join(kit, t, there) {
   J.party.push(f);
   return f;
 }
-const stopX = (k) => WAYS[k].stop;
+const way = (k) => (J.kit.port ? TALL : WAYS)[k],
+  stopX = (k) => way(k).stop;
 function arrive(kit) {
   // the curtain is closed: the friends come out on the way
   const V = kit.view;
@@ -286,7 +332,8 @@ function arrive(kit) {
     const [a, z] = slot(i);
     f.c.place(x - a, z, 0.1);
   });
-  J.x = Math.min(x + 0.9, WAYS[J.at].view);
+  fit(kit);
+  J.x = Math.min(x + 0.9, way(J.at).view);
   J.halo = decal(X.place.stock.blob, 0xffc878, 1, 1, CAVE, HI + 1.8, LAMPZ - 0.2, 0, true);
   J.halo.rotation.x = 0;
   J.halo.renderOrder = 5;
@@ -305,9 +352,17 @@ function arrive(kit) {
   kit.say();
 }
 const slot = (i) => {
+  if (J.kit.port) {
+    const w = way(J.at),
+      [a, z0] = (J.at === 2 ? CAVEFORM : TALLFORM)[i % 8],
+      z = z0 * Math.min(1, (J.far || 14) / 13.5), // near the camera a row takes more of the picture
+      left = w.stop - a - w.view;
+    // who stands nearer looks further out: a step to the middle, so that the row is straight for the eye
+    return [w.stop - w.view - left * (1 - z / (J.far || 14)) + (i > 7 ? 0.8 : 0), z];
+  }
   const s = J.party.length > 5 ? 0.82 : J.party.length > 3 ? 0.9 : 1,
     p = FORM[i % 8] || FORM[0];
-  return [p[0] * s * (J.kit.port ? 0.62 : 0.95) + (i > 7 ? 1.2 : 0), p[1] * (J.kit.port ? 1.15 : 1)];
+  return [p[0] * s * 0.95 + (i > 7 ? 1.2 : 0), p[1]];
 };
 
 // ---- what is drawn
@@ -321,7 +376,7 @@ function build(kit, k, quiet) {
   const c = J.crafts[k],
     lines = kit.state.journey.draw[k],
     L = lines.length ? lines : [OFFERS[k]],
-    P = planWay(k, L);
+    P = planWay(k, L, kit.port);
   c.clear();
   P.lines.forEach((l) => (P.bodies.includes(l) ? c.lantern(l) : redraw(c, l)));
   if (k === 1 && c.slabs > 1) c.fill(easy(P.path));
@@ -622,7 +677,7 @@ function party(kit, dt, now) {
   const first = J.party[k % n],
     order = (f) => (J.party.indexOf(f) - (k % n) + n) % n;
   let base = k < 4 ? stopX(Math.min(k, 3)) : 0;
-  if (J.lead && J.phase === 'go') base = clamp(J.lead[0], k ? WAYS[k - 1].x1 + 0.6 : 1.5, base);
+  if (J.lead && J.phase === 'go') base = clamp(J.lead[0], k ? way(k - 1).x1 + 0.6 : 1.5, base);
   const free = J.party.filter((f) => !f.ride).map((f) => f.c);
   let all = true;
   for (const f of J.party) {
@@ -667,22 +722,22 @@ function party(kit, dt, now) {
         y = z;
       if (k === 3) {
         // round the nest
-        const far = (i >> 1) * (kit.port ? 0.5 : 0.85);
-        x = NEST + (i % 2 ? 1 : -1) * ((kit.port ? 1.45 : 1.75) + far);
-        y = [0.15, 0.15, -0.95, -0.95, 1, 1, 0, 0][i % 8];
+        const far = kit.port ? [0, 0.1, 0.35, -0.55][(i >> 1) % 4] : (i >> 1) * 0.85;
+        x = NEST + (i % 2 ? 1 : -1) * ((kit.port ? 1.4 : 1.75) + far);
+        y = (kit.port ? [0.2, 0.2, 1.7, 1.7, -1.1, -1.1, 2.7, 2.7] : [0.15, 0.15, -0.95, -0.95, 1, 1, 0, 0])[i % 8];
       }
       const there = walk(f, x, y, dt);
       if (k === 3 && c.x > NEST + 1 && !c.go) c.heading += (2.8 - c.heading) * Math.min(1, dt * 4);
       if (f === first && there && J.phase === 'go' && !J.lead) reach(kit);
     }
     if (f.ride || f.world.bounds.x1 !== 90) f.world.bounds.x1 = 90;
-    if (!f.ride && f.done < 3 && !J.ways[f.done]) f.world.bounds.x1 = WAYS[f.done].x0 + 0.05;
+    if (!f.ride && f.done < 3 && !J.ways[f.done]) f.world.bounds.x1 = way(f.done).x0 + 0.05;
     c.update(dt, f.world);
     const b = kit.body(f.t);
     b.root.position.set(c.x, c.y, c.z);
     // in the dark cave only the light of the lamp
     const m = c.bodyMaterial;
-    if (m && k >= 2) m.color.setScalar(lerp(lerp(0.62, 1, smooth(J.glow / 4)), 1, smooth((Math.abs(c.x - CAVE) - 2.3) / 0.8)));
+    if (m && k >= 2) m.color.setScalar(lerp(lerp(0.62, 1, smooth(J.glow / 4)), 1, smooth((Math.abs(c.x - CAVE) - (kit.port ? 1.5 : 2.3)) / 0.8)));
     if (f.t.data.uni && c.speed > 0.6) X.fx.trail(c);
   }
   if (J.phase === 'test' && first.ride === 'test' && first.u >= 0.75) {
@@ -736,7 +791,7 @@ function reach(kit) {
     kit.say();
     return;
   }
-  f.c.wish('look', { x: WAYS[k].view + 0.6, y: k ? HI : -0.3, z: 0.2 });
+  f.c.wish('look', { x: way(k).view + 0.6, y: k ? HI : -0.3, z: 0.2 });
   f.c.wish('jump', { h: 0.18 });
   if (!J.lines.length)
     kit.ghost('journey-' + k, () => {
@@ -758,16 +813,17 @@ function sun(kit, x) {
   kit.view.stale();
 }
 function look(kit, dt) {
+  fit(kit);
   const cam = kit.cam,
     k = J.at,
     n = J.party.length,
     first = J.party[k % n].c,
-    W = kit.port && k !== 1 ? { ...WAYS[k], view: WAYS[k].view - (k === 2 ? 0.55 : 0.2) } : WAYS[k],
+    W = way(k),
     busy = J.phase === 'cross' || J.phase === 'test',
     asp = kit.W / kit.H;
   // where the kit has put its camera meanwhile (the screen was turned): that is the place to come home to
   if (J.last && J.last.distanceTo(cam.position) > 0.3) J.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov };
-  let to = busy ? clamp(lerp(first.x, W.view, 0.5) + 0.3, W.view, W.view + (k === 2 ? 1.6 : 0.8)) : first.x > W.stop - 1.3 && !J.lead ? W.view : Math.min(first.x + 1.1, W.view);
+  let to = busy ? clamp(lerp(first.x, W.view, 0.5) + 0.3, W.view, W.view + (k === 2 && !kit.port ? 1.6 : 0.8)) : first.x > W.stop - 1.3 && !J.lead ? W.view : Math.min(first.x + 1.1, W.view);
   if (J.fingers.size && [...J.fingers.values()].some((F) => F.s)) to = J.x; // under a drawing finger nothing moves
   if (kit.calm) {
     // no sliding: the place changes behind the curtain
@@ -791,11 +847,15 @@ function look(kit, dt) {
     low = kit.H < 720 && !port,
     fov = port ? 40 : 34,
     tan = Math.tan((fov * Math.PI) / 360),
-    dist = port ? clamp(5.9 / (2 * tan * asp), 10.5, 17.5) : low ? 9.6 : 10.8,
-    wide = 1 + (port ? 0.42 : 0.16) * smooth((J.x - CAVE + 3.4) / 2.4) * smooth((CAVE + 4.6 - J.x) / 2.4), // the cave is the biggest thing on the way
+    cave = smooth((J.x - CAVE + 3.4) / 2.4) * smooth((CAVE + 4.6 - J.x) / 2.4), // the biggest thing on the way
+    across = lerp(n > 4 ? 5.7 : 4.7, n > 4 ? 6.3 : 5.8, cave), // upright: so much of the land fits between left and right
+    dist = port ? across / (2 * tan * asp) : low ? 9.6 : 10.8,
+    wide = port ? 1 : 1 + 0.16 * cave,
     g = HI * smooth((J.x - ROCK + 3.2) / 3.6),
-    lift = port ? 3.9 : 2.5,
-    aim = port ? 1.35 * wide : low ? 0.45 : 1.05;
+    // upright the place lies in the free middle between the buttons, and the camera looks down on the rows of friends
+    aim = port ? 0.55 + 0.7 * cave + 0.1 * (across / asp) : low ? 0.45 : 1.05,
+    lift = port ? aim + 0.24 * dist : 2.5;
+  J.far = dist;
   J.half = dist * wide * tan * asp;
   if (cam.fov !== fov) {
     cam.fov = fov;
@@ -843,6 +903,46 @@ function shine(kit, dt, now) {
   J.halo.position.set(L[0], L[1], LAMPZ - 0.2);
   J.halo.scale.set(s, s, 1);
   J.halo.material.opacity = 0.42 * Math.min(1, J.glow);
+}
+
+/** The egg cracks, opens and gives flowers to everybody. */
+function feast(kit, dt) {
+  const was = J.t,
+    t = (J.t += dt),
+    on = (s) => was < s && t >= s,
+    { egg, feast: F } = J.land;
+  if (t < 0.9) egg.crack(t / 0.8);
+  if (on(0.35)) (egg.nudge(0.8), kit.play('squeak'));
+  if (on(0.9)) {
+    egg.open();
+    F.visible = true;
+    kit.play('surprise');
+    kit.burst(NEST, HI + 1, 0.2, 60, 2.4);
+    [2, 4, 6, 7, 9, 11].forEach((n, i) => kit.ding(n, i * 0.09, 0.09));
+    J.party.forEach((f, i) => {
+      f.late = 0.1 * i + 0.05;
+      X.fx.say(f.c, 2);
+    });
+  }
+  for (const s of [2, 3.1, 4.2])
+    if (on(s))
+      J.party.forEach((f, i) => {
+        f.c.wish(['spin', 'dance', 'giggle', 'jump'][(i + (s | 0)) % 4]);
+        kit.ding(3 + ((i * 2 + (s | 0)) % 9), i * 0.05, 0.06);
+      });
+  if (!F.visible) return;
+  for (let i = 0; i < FEAST; i++) {
+    // from the egg in a high bow to a place of its own, and there it stands
+    const a = i * 2.4,
+      r = (kit.port ? 0.9 : 1.2) + 2.1 * ((i * 0.618) % 1),
+      x = NEST + Math.cos(a) * r * (kit.port ? 0.8 : 1.25),
+      z = 0.2 + Math.sin(a) * r * (kit.port ? 1.1 : 0.75),
+      u = kit.calm ? 1 : clamp((t - 0.9 - (i % 8) * 0.05) / 1.1),
+      s = Math.max(0.0001, (kit.calm ? clamp((t - 0.9) * 2) : smooth(u * 2)) * (0.75 + 0.35 * ((i * 0.37) % 1)));
+    F.setMatrixAt(i, M.makeScale(s, s, s).setPosition(lerp(NEST, x, u), lerp(HI + 0.9, wayAt(x, z), u) + 4 * u * (1 - u) * (1.3 + (i % 3) * 0.3), lerp(-0.35, z, u)));
+  }
+  F.instanceMatrix.needsUpdate = true;
+  if (t > 6.2) leave(kit);
 }
 
 /** Every picture. True: the friends are on their way, and the home land rests. */
@@ -959,7 +1059,11 @@ export function journeyStep(dt, now, kit) {
       hop(kit, J.party[(Math.random() * J.party.length) | 0]);
     }
   }
-  J.land.egg.step(dt);
+  if (J.phase === 'feast' && !J.leaving) feast(kit, dt);
+  if (!J.eggGone && !J.land.egg.step(dt)) {
+    J.eggGone = 1;
+    J.land.egg.root.visible = false;
+  }
   pearls(now);
   if (!kit.calm && J.x < RIVER + 8) J.land.flow(now);
   shine(kit, dt, now);

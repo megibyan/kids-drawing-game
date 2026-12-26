@@ -10,6 +10,8 @@ import { makeEgg } from './wild-egg.js';
 import { C, rng, clamp, lerp, smooth, decal } from './look-kit.js';
 
 const TAU = Math.PI * 2;
+export const SLIM = 0.68, // how wide the cave is on an upright screen
+  FEAST = 40;
 export const RIVER = 7,
   ROCK = 15.5,
   HI = 1.75, // height of the land behind the rock
@@ -254,6 +256,7 @@ export function* wayBit(kit, stock, mood, bands) {
         b = 1 + 0.05 * Math.sin(u * 31) * Math.sin(v * 17 + 1);
       return [CAVE + x * s * b, HI + y * s * b, z];
     },
+    cave = [], // its meshes: on an upright screen they are pushed together to a tall cave
     hall = own({ side: THREE.DoubleSide }),
     hill = own({ side: THREE.DoubleSide }),
     turnOf = (u) => lerp(Math.PI + 0.14, -0.14, u);
@@ -304,8 +307,7 @@ export function* wayBit(kit, stock, mood, bands) {
       },
       (u, v) => shade(rock[Math.floor(u * 9) % 4], 0.68 + 0.42 * Math.sqrt(Math.abs(Math.sin(u * 9 * Math.PI)))),
     );
-    mesh(I.geo(), hall);
-    mesh(O.geo(), hill, true);
+    cave.push(mesh(I.geo(), hall), mesh(O.geo(), hill, true));
   }
   yield;
   const gems = own({ roughness: 0.3, side: THREE.DoubleSide }),
@@ -326,7 +328,7 @@ export function* wayBit(kit, stock, mood, bands) {
       [4.3, -1.4, 0.42],
     ])
       gem(P, CAVE + x, HI - 0.05, z, h, 0.13, x > 0 ? 0.2 : -0.2, 1, colours[Math.abs(x * 10) % 4 | 0]);
-    mesh(P.geo(), gems);
+    cave.push(mesh(P.geo(), gems));
   }
   // the dark: a soft blue veil in the mouth, and the light of the lamp takes it away from where it hangs
   const veil = (() => {
@@ -348,7 +350,17 @@ export function* wayBit(kit, stock, mood, bands) {
       return m;
     })(),
     lamp = { x: CAVE, y: HI + 1.8 };
-  let shown9 = -1;
+  cave.push(veil);
+  let shown9 = -1,
+    thin = 1;
+  function slim(on) {
+    thin = on ? SLIM : 1;
+    for (const m of cave) {
+      m.scale.x = thin;
+      m.position.x = CAVE * (1 - thin);
+    }
+    shown9 = -1;
+  }
   /** r: how far the light has come; 0 dark, 6 everything. */
   function light(r, x = lamp.x, y = lamp.y) {
     if (Math.abs(r - shown9) < 0.004 && x === lamp.x && y === lamp.y) return;
@@ -358,7 +370,7 @@ export function* wayBit(kit, stock, mood, bands) {
     const p = veil.geometry.attributes.position,
       c = veil.geometry.attributes.color,
       k = smooth(r / 4.5);
-    for (let i = 0; i < p.count; i++) c.array[i * 4 + 3] = 0.8 * smooth((Math.hypot(p.getX(i) - x, p.getY(i) - y) - r + 1.4) / 1.6);
+    for (let i = 0; i < p.count; i++) c.array[i * 4 + 3] = 0.8 * smooth((Math.hypot(CAVE + (p.getX(i) - CAVE) * thin - x, p.getY(i) - y) - r + 1.4) / 1.6);
     c.needsUpdate = true;
     veil.visible = r < 5.9;
     hall.color.setScalar(lerp(0.55, 1.35, k));
@@ -494,13 +506,23 @@ export function* wayBit(kit, stock, mood, bands) {
   pearls.castShadow = false;
   many.push(pearls);
   group.add(pearls);
+  // what flies out of the egg when there is no room at home for one more: a meadow of flowers
+  const feast = new THREE.InstancedMesh(stock.bloom, stock.leafy, FEAST);
+  for (let i = 0; i < FEAST; i++) feast.setColorAt(i, C([0xff8fc8, 0xffd25a, 0x8fd8ff, 0xc8a8ff, 0xff9a7a, 0xffffff][i % 6]));
+  feast.frustumCulled = false;
+  feast.castShadow = false;
+  feast.visible = false;
+  many.push(feast);
+  group.add(feast);
   yield;
   return {
     group,
     egg,
     pearls,
+    feast,
     flow,
     light,
+    slim,
     dispose() {
       group.removeFromParent();
       const spot = egg.root.children.at(-1); // the soft shadow below it belongs to nobody else
@@ -519,6 +541,13 @@ export const WAYS = [
   { x0: ROCK - 2, x1: ROCK + 0.45, y0: 0, y1: HI, stop: ROCK - 3, view: ROCK - 1.15 },
   { x0: CAVE - 3.7, x1: CAVE + 3.7, y0: HI, y1: HI, stop: CAVE - 4.1, view: CAVE - 0.6 },
   { stop: NEST - 1.7, view: NEST - 0.35 },
+];
+/** The same places on an upright screen: everything stands closer together, so that the camera can come nearer. */
+export const TALL = [
+  { ...WAYS[0], stop: RIVER - 2, view: RIVER - 0.4 },
+  { ...WAYS[1], stop: ROCK - 2.75, view: ROCK - 1.3 },
+  { ...WAYS[2], x0: CAVE - 2.6, x1: CAVE + 2.6, stop: CAVE - 2.95, view: CAVE - 0.62 },
+  { stop: NEST - 1.5, view: NEST },
 ];
 /** What lies there as pearls: a round bridge, stairs, a star. */
 export const OFFERS = [
@@ -852,8 +881,9 @@ const shut = (l) => {
  * Any lines become a way that carries. lines: [[[x, y], ...], ...] in the land.
  * -> { lines: moved to where they hold, more: pieces that were missing, path: where the friends walk, dx, dy, flip, bodies: closed forms (lamp) }
  */
-export function planWay(what, lines) {
-  const w = WAYS[what],
+export function planWay(what, lines, port) {
+  const w = (port ? TALL : WAYS)[what],
+    thin = port ? SLIM : 1,
     all = lines.flat(),
     xs = all.map((p) => p[0]),
     ys = all.map((p) => p[1]),
@@ -866,8 +896,8 @@ export function planWay(what, lines) {
     // inside the cave, below its roof
     const cx = (B.x0 + B.x1) / 2,
       cy = (B.y0 + B.y1) / 2,
-      dx = clamp(cx, CAVE - 1.7, CAVE + 1.7) - cx,
-      roof = HI + 2.9 * Math.sqrt(1 - ((cx + dx - CAVE) / 2.9) ** 2),
+      dx = clamp(cx, CAVE - 1.7 * thin, CAVE + 1.7 * thin) - cx,
+      roof = HI + 2.9 * Math.sqrt(1 - ((cx + dx - CAVE) / (2.9 * thin)) ** 2),
       dy = clamp(cy, HI + 0.7, Math.max(HI + 0.8, roof - 0.25 - (B.y1 - B.y0) / 2)) - cy,
       L = lines.map((l) => l.map(([x, y]) => [x + dx, y + dy])),
       high = L.flat().reduce((a, b) => (b[1] > a[1] ? b : a));
