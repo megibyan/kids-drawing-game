@@ -40,6 +40,14 @@ async function inWorld(world, size = '402x874', only) {
       await T.ev(`G.kit.choose(${of(id)}.t);0`);
       await T.act('look');
       T.ok(id + ': the row opens', await T.until(() => T.has('look-dice'), 3000));
+      // from the very edge it comes whole into the middle: measured on the points of its skin
+      for (const s of [1, -1]) {
+        await T.ev(`(()=>{const c=${of(id)}.c,b=c.world.bounds;c.x=${s}>0?b.x1:b.x0;return 0})()`);
+        await wait(2200);
+        const [x0, x1, W] = await T.ev(`(()=>{const c=${of(id)}.c,m=c.mesh,p=m.geometry.attributes.position,v=c.spot('eye').clone();let a=1e9,b=-1e9;m.updateWorldMatrix(true,false);
+          for(let i=0;i<p.count;i+=5){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);const q=G.kit.px(v)[0];a=Math.min(a,q);b=Math.max(b,q)}return [a,b,G.kit.W].map(Math.round)})()`);
+        T.ok(`${id}: whole on the glass from the ${s > 0 ? 'right' : 'left'} edge ${x0}..${x1} of ${W}`, x0 >= 0 && x1 <= W);
+      }
       const rows = await T.ev(`new Set([...document.querySelectorAll('.row [data-act], [data-act]')].filter(b=>b.offsetWidth&&/^(look|close)/.test(b.dataset.act)).map(b=>Math.round(b.getBoundingClientRect().top/12))).size`);
       if (id === list[0]) {
         T.ok('at most two rows of buttons: ' + rows, rows <= 2);

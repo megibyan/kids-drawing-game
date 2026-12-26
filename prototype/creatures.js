@@ -3251,15 +3251,16 @@ export function makeCreature(plan, o = {}) {
       C.stay = !!watched();
       if (C.stay) {
         C.go = null;
-        C.grow = 1.4;
         aside(dt);
-        // bigger, and still all of it on the glass
+        // bigger, in the free middle and all of it on the glass: beside it are buttons
         const b9 = (world || quietWorld).bounds || quietWorld.bounds,
-          m9 = C.radius * 0.9 + 0.25 * plan.box.w * C.size,
           f9 = (b9.flare || 0) * (b9.z1 - C.z),
-          lo = b9.x0 - f9 + m9,
-          hi = b9.x1 + f9 - m9;
-        if (!C.held) C.x = near(C.x, lo < hi ? clamp(C.x, lo, hi) : (lo + hi) / 2, 3, dt);
+          mid9 = (b9.x0 + b9.x1) / 2,
+          wide = b9.x1 - b9.x0 + 2 * f9 + C.radius,
+          long9 = plan.box.w * C.size;
+        C.grow = clamp((0.85 * wide) / long9, 1, 1.4);
+        const free = Math.max(0, 0.3 * wide - 0.5 * long9 * C.grow);
+        if (!C.held) C.x = near(C.x, clamp(C.x, mid9 - free, mid9 + free), 3, dt);
         if (side && !C.act && !C.held) turn(Math.cos(C.heading) >= 0 ? 0.62 : PI - 0.62, dt, 0.7);
       } else {
         watched = null;
