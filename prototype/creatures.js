@@ -466,7 +466,13 @@ function seats(D) {
   return (x, y) => {
     if (sample(D, x, y) > edge) return [x, y];
     const k = of[idx(y) * N + idx(x)];
-    return k < 0 ? [x, y] : [at(k % N), at((k / N) | 0)];
+    if (k < 0) return [x, y];
+    // what lies outside mirrors a little of what is inside: with one point for all of it the soft edge of a stroke became a big spot of a colour nobody chose
+    const X = at(k % N),
+      Y = at((k / N) | 0),
+      l = Math.hypot(X - x, Y - y) || 1,
+      m = (edge * (1 - Math.exp(-l * 4))) / l;
+    return [X + (X - x) * m, Y + (Y - y) * m];
   };
 }
 function readDrawing(outline, inside, texture, wanted, facing = 0) {
@@ -2975,7 +2981,10 @@ export function makeCreature(plan, o = {}) {
     const w = C.world || quietWorld,
       b = w.bounds || quietWorld.bounds,
       eye = w.viewer || { x: 0, z: b.z1 + 7 },
-      half = (q) => 0.55 * Math.max(q.plan.box.w, 0.8) * q.size * (q === C ? C.grow : 1),
+      half = (q) => {
+        const e = q.extent(); // with wings, beak and tail
+        return Math.max(0.42, 0.52 * e.w + Math.abs(e.x)) * q.size * (q === C ? C.grow : 1);
+      },
       ray = (x, z) => (x - eye.x) / Math.max(0.5, eye.z - z), // where it is on the glass, from left to right
       over = (q, x, z) => (half(q) + 0.1) / Math.max(0.5, eye.z - z) + half(C) / Math.max(0.5, eye.z - C.z) - Math.abs(ray(x, z) - ray(C.x, C.z)),
       O = (w.others || []).filter((q) => q !== C && q.wish && q.plan);

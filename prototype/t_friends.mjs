@@ -56,7 +56,16 @@ if (how === 'tex') {
   await born(list[0], HANDS.shaky(FRIENDS[list[0]]));
   const { writeFileSync } = await import('node:fs');
   writeFileSync('out/z-tex.png', Buffer.from((await T.ev(`G.kit.things[0].art.tex.toDataURL()`)).split(',')[1], 'base64'));
-  console.log(await T.ev(`(()=>{const t=G.kit.things[0],c=G.kit.body(t).friend;return JSON.stringify({relief:!!t.art.relief,lines:t.art.lines.length,own:c.plan.eyes,free:c.plan.free.face})})()`));
+  await T.ev(`(()=>{const t=G.kit.things[0];G.kit.state.dress={id:t.id,part:null};G.kit.mode('parts');return 0})()`);
+  await wait(1500);
+  const F = 'G.kit.body(G.kit.things[0]).friend';
+  console.log(await T.ev(`(()=>{const c=${F},u=c.mesh.material.userData;const l=[];c.object.traverse(o=>o.isMesh&&l.push([o.name,o.visible,o.geometry.attributes.position.count,o.material.color&&o.material.color.getHexString()]));return JSON.stringify({look:u.look,mark:u.mark,parts:c.parts.map(p=>[p.type,p.box]),l})})()`));
+  await T.pic('all');
+  await T.ev(`${F}.object.traverse(o=>{if(o.isMesh&&o!==${F}.mesh)o.visible=false});0`);
+  await T.pic('skin only');
+  await T.ev(`(()=>{const m=${F}.mesh.material;m.map=null;m.needsUpdate=true;return 0})()`);
+  await wait(400);
+  await T.pic('without painting');
 }
 if (how === 'keep') {
   // everything is seen exactly once, and the last choice of the child counts
