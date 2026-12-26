@@ -10,7 +10,7 @@ import { makeBody, CAST } from './dress-body.js';
 import { Mover } from './dress-pose.js';
 import { WANTS } from './dress-want.js';
 import { makeWants, perRow } from './wants.js';
-import { CLOTH_BONES, CUTS, ClothMover, wearCloth, readPlace, kindOf, clothTime, clothSamples, boxOf, cutLegs } from './cloth.js';
+import { CLOTH_BONES, CUTS, ClothMover, wearCloth, tuckIn, readPlace, kindOf, clothTime, clothSamples, boxOf, cutLegs } from './cloth.js';
 import { buildStage, SETS, MOODS, WALL } from './dress-stage.js';
 import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
 import { neat } from './help.js';
@@ -33,6 +33,7 @@ const FABRIC = { glass: 'silk', candy: 'glass', glitter: 'glitter', wool: 'wool'
 const onStage = (kit) => kit.stage === 'show' || (!!S && !!S.plays && S.plays.on); // the camera of the audience
 const DECOR = { motif: 1, star: 1 }; // parts that lie on a garment and have no place on the child of their own
 const RANK = { shoes: 0, trousers: 0, top: 1, skirt: 2, dress: 2 };
+const rankOf = ({ kind, box }) => (kind === 'trousers' && box.y1 > 0.68 ? RANK.dress : RANK[kind] || 0); // with two legs, but from the shoulders down: an open coat goes over trousers
 const r3 = (v) => Math.round(v * 1000) / 1000;
 let S = null; // what belongs to the running world: made in start(), forgotten in stop()
 
@@ -186,8 +187,7 @@ class Figure {
     const points = pointsOf(c),
       k = kindOf(c.data.slot, points, !!c.data.want),
       sign = k === 'sign',
-      same = wornBy(this.kit, this.t.id).filter((q) => q !== c && q.data.slot === 'body' && this.worn.has(q.id) && this.worn.get(q.id).info.kind !== 'sign');
-    const layer = c.data.slot === 'body' && !sign ? Math.min(4, RANK[k] + same.filter((q) => RANK[this.worn.get(q.id).info.kind] === RANK[k]).length) : 0;
+      layer = c.data.slot === 'body' && !sign ? this.order(c, k).find((q) => q.c === c).layer : 0;
     const w = wearCloth(this.body, {
       points,
       slot: c.data.slot,
@@ -209,6 +209,20 @@ class Figure {
     this.changed();
     return w;
   }
+  /** What is worn round the body, from the innermost to the outermost: by its kind, then by who was put on first. Never by the order in which it was made. */
+  order(c, kind) {
+    let last = -1,
+      rank = -1;
+    return wornBy(this.kit, this.t.id)
+      .filter((q) => q === c || (q.data.slot === 'body' && this.worn.has(q.id) && this.worn.get(q.id).info.kind !== 'sign'))
+      .map((q, i) => ({ c: q, i, rank: rankOf(q === c ? { kind, box: boxOf(pointsOf(q)) } : this.worn.get(q.id).info) }))
+      .sort((a, b) => a.rank - b.rank || (a.c.data.put || 0) - (b.c.data.put || 0) || a.i - b.i)
+      .map((q) => {
+        last = q.rank === rank ? last + 1 : q.rank;
+        rank = q.rank;
+        return { ...q, layer: Math.min(4, last) };
+      });
+  }
   /** Everything a sign may lie on: the clothes, and the signs that were made before it. */
   under(id) {
     const all = wornBy(this.kit, this.t.id),
@@ -222,7 +236,9 @@ class Figure {
     return L;
   }
   lay() {
+    for (const q of this.order()) if (this.worn.get(q.c.id).layer !== q.layer) dressOne(this.kit, q.c);
     this.relay = false;
+    tuckIn([...this.order().map((q) => this.worn.get(q.c.id)), ...[...this.worn.values()].filter((w) => w.info.cape)].filter((w) => w.mesh.visible));
     for (const q of wornBy(this.kit, this.t.id)) {
       const w = this.worn.get(q.id);
       if (w && w.mesh.visible && w.info.kind === 'sign') dressOne(this.kit, q);
@@ -487,6 +503,7 @@ function putOn(kit, t, id, slot) {
   if (!f) return;
   if (figure(kit, was)) figure(kit, was).off(t.id);
   t.data.on = id;
+  if (t.data.slot === 'body' || slot === 'body' || !t.data.slot) t.data.put = Math.max(0, ...wornBy(kit, id).map((q) => (q !== t && q.data.put) || 0)) + 1; // put on last, worn on top
   if (slot) t.data.slot = slot;
   if (!t.data.slot) t.data.slot = readPlace(pointsOf(t), t.data.view);
   const side = boxOf(pointsOf(t)).cx < 0,
