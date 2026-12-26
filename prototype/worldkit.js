@@ -1749,8 +1749,13 @@ function run(def, host, env) {
           a = t.parts[part];
         if (!P.neat || !a || !a.lines || !a.lines.length) continue;
         const b = guard(() => artFrom(a.lines, helped(P, { id: t.id, kind: t.kind, part, data: t.data })), null);
-        if (!b || JSON.stringify(b.points) === JSON.stringify(a.points)) continue;
-        a.points = b.points;
+        if (!b) continue;
+        // more or less help is read with a thinner or thicker pen: the new form goes into the frame of the old one, where the paint and the lines are
+        const o = a.frame || b.frame,
+          q = b.frame.s / o.s,
+          form = r3s(b.points.map(([x, y]) => [(b.frame.x - o.x) / o.s + x * q, (b.frame.y - o.y) / o.s + y * q]));
+        if (JSON.stringify(form) === JSON.stringify(a.points)) continue;
+        a.points = form;
         a.thumb = null;
         hit = true;
       }

@@ -52,7 +52,8 @@ await z(1500);
 await T.pic('perfect');
 await setTo(0, 'exact');
 const c = await pts(), s2 = skew(c, ax);
-T.ok(`exactly as drawn brings the child's own line back: ${s2.toFixed(3)}`, s2 >= s0 * 0.95);
+const s9 = skew(D.map(([x, y]) => [(x - f.x) / f.s, (y - f.y) / f.s]), ax); // the line of the child itself
+T.ok(`exactly as drawn brings the child's own line back: ${s2.toFixed(3)}, drawn ${s9.toFixed(3)} (a little help: ${s0.toFixed(3)})`, Math.abs(s2 - s9) < 0.02 && s2 > s1 * 5);
 await z(1500);
 await T.pic('exact');
 await setTo(0.1);
