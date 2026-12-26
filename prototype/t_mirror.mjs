@@ -1,8 +1,8 @@
-// The magic mirror, with a pretended camera: a drawn face that moves. node t_mirror.mjs <part> <size>   part: rub | wand | ask | no | leave | none | null | late | partial | bare | fill | eyes | signs | tune | find
+// The magic mirror, with a pretended camera: a drawn face that moves. node t_mirror.mjs <part> <size>   part: rub | wand | ask | no | leave | none | null | late | partial | bare | fill | eyes | signs | tune | find | whole | door (needs ./build-world.sh all)
 // The real camera part (ios/App/Face.swift) needs the simulator or a device.
 import { open } from './kit_test.mjs';
 const [part = 'rub', size = '402x874', hash = 'en'] = process.argv.slice(2);
-const T = await open({ world: 'dress', size, hash, name: 'mirror-' + part, wait: false });
+const T = await open({ world: part === 'door' ? 'all' : 'dress', size, hash, name: 'mirror-' + part, wait: false });
 const { z } = T;
 const FAKE = `(()=>{
   const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=384;let run=0,t=0;
@@ -25,6 +25,11 @@ if (part !== 'ask' && part !== 'no') await T.ev(`localStorage.setItem('face-on',
 await T.s('Page.reload');
 await z(300);
 await T.up();
+if (part === 'door') {
+  await T.ev(`G.go('dress');0`);
+  await T.until(() => T.ev(`G.debug().world==='dress'`), 15000);
+  await T.up(20000);
+}
 const M = (s) => T.ev(`(()=>{const m=G.kit.mirror9&&G.kit.mirror9();return m?m.${s}:null})()`),
   st = () => M('state'),
   FIG = 'G.kit.body(G.kit.find(G.kit.state.cur)).fig',
@@ -144,6 +149,86 @@ const EXTRA = {
     T.ok('and nothing is asked that is known', (await T.has('mirror-done')) && !(await T.has('mirror-colour-1')));
     await z(700);
     await T.pic('doll');
+  },
+  /** The whole way: numbers of the camera part -> likeness.js -> the doll, with everything it can tell. */
+  async whole() {
+    await sees();
+    await z(900);
+    await T.act('mirror-magic');
+    await T.until(async () => (await st()) === 'doll', 6000);
+    const l = await look();
+    T.ok('all of it is in the look: ' + JSON.stringify(l), l.skin < 2.5 && l.f.wide > 0 && l.f.jaw > 0 && l.f.noseBig > 0 && l.f.noseHump > 0 && l.f.browThick > 0 && l.beard === 4 && l.top === 3 && l.vol === -0.5 && /^#/.test(l.browC));
+    const k = await T.ev(`(()=>{const k=${FIG}.body.K;return {f:k.f,beard:k.beard,top:k.top,vol:k.vol}})()`);
+    T.ok('and in the doll: ' + JSON.stringify(k), k.f && k.f.noseBig === l.f.noseBig && k.beard === 4 && k.top === 3 && k.vol === -0.5);
+    await z(900);
+    await room('doll');
+    await T.pic('doll');
+    await T.act('mirror-alike');
+    await T.act('tune-nose');
+    await T.act('noseBig-less');
+    await T.act('noseBig-less');
+    await T.act('noseBig-less');
+    await z(500);
+    await T.pic('nose');
+    T.ok('corrected on the doll', (await T.ev(`${FIG}.body.K.f.noseBig||0`)) < l.f.noseBig);
+    await T.act('tune-back');
+    await T.act('tune-back');
+    await T.act('mirror-done');
+    await z(2200);
+    T.ok('the camera is off', !(await on()));
+    await T.pic('after');
+  },
+  /** Through the door while the mirror is open: the camera ends at once, stays off while the world rests, and comes back only with the mirror. */
+  async door() {
+    const away = async (what) => {
+      await T.act('door');
+      T.ok(`${what}: door open, camera off`, await T.until(async () => !(await on()), 1500));
+      await z(700);
+      const p = await T.ev(`(()=>{const r=document.querySelector('.dr [data-world=garden]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`),
+        n = await T.ev(`FK.calls.filter(c=>c==='start').length`);
+      await T.tap(...p);
+      T.ok(`${what}: in the garden`, await T.until(() => T.ev(`G.debug().world==='garden'&&!document.querySelector('.dr')`), 15000));
+      await T.up(20000);
+      await z(2500);
+      T.ok(`${what}: the world rests and the camera never started again`, (await T.ev(`G.resters.some(e=>(e.id||e)==='dress')`)) && !(await on()) && (await T.ev(`FK.calls.filter(c=>c==='start').length`)) === n);
+      await T.ev(`G.go('dress');0`);
+      await T.until(() => T.ev(`G.debug().world==='dress'`), 15000);
+      await T.up(20000);
+      await z(1500);
+    };
+    await sees();
+    await away('looking');
+    const s = await st();
+    T.ok(`back: the mirror and the camera belong together (${s})`, (s === null) === !(await on()));
+    if (s) await T.act('mirror-magic');
+    else await T.act('mirror');
+    if (!s) await sees(), await T.act('mirror-magic');
+    T.ok('the doll comes', await T.until(async () => (await st()) === 'doll', 8000));
+    await T.act('mirror-alike');
+    await T.act('tune-nose');
+    const l = await look();
+    await away('correcting');
+    T.ok('the doll is as it was', JSON.stringify(await look()) === JSON.stringify(l));
+    await room('back');
+    await T.pic('back');
+    // the door opened and shut again: the same world goes on
+    if (await st()) {
+      await T.act('door');
+      await z(900);
+      T.ok('only the door: camera off', !(await on()));
+      const q = await T.ev(`(()=>{const r=document.querySelector('.dr [data-world=dress]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+      await T.tap(...q);
+      await z(2500);
+      T.ok('and goes on', (await st()) === 'doll' && (await on()));
+      while (await T.has('tune-back')) await T.act('tune-back');
+      await T.act('mirror-done');
+      await z(1500);
+    }
+    T.ok('at the end the camera is off', !(await on()));
+    const r = await T.until(() => T.has('look-done'), 3000);
+    if (r) await T.act('look-done');
+    await z(1500);
+    T.ok('the golden mirror stands where it stood', await T.ev(`(()=>{const r=G.kit.place.mirror.rect;return !!r&&r.w>76&&r.x-r.w/2>0})()`));
   },
   /** Only the skin, nothing of the hair: the hair of the child on the stage (puffs, black) must not come along. */
   async bare(before) {
@@ -335,6 +420,7 @@ if (part === 'find') {
   await T.ev(`G.kit.state.cur=G.kit.things.find(t=>t.kind==='child').id;0`);
   if (part === 'none') await T.ev(`FK.start=false;0`);
   if (['null', 'late', 'signs'].includes(part)) await set({ look: null });
+  if (part === 'whole') await set({ look: { ...FULL, top: 3, vol: -0.5, beard: 4, beardC: '#5a3a22', browC: '#4a3020', shape: { wide: 1.5, jaw: 2, noseBig: 3, noseHump: 2.5, noseLong: 1, browThick: 2, eyeOpen: -1 } } });
   if (part === 'bare') await set({ look: { skin: '#f3c9a8', why: 'slow' } });
   if (part === 'partial') await set({ look: { shape: { wide: 2 }, hair: '#8a5a30', hairSure: 0.9, len: 0.8, curl: 0.1, why: 'dark' } });
   if (part === 'fill') await set({ look: { skin: '#f3c9a8', shape: { wide: 2 }, why: 'slow' } });

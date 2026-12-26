@@ -162,7 +162,7 @@ const clean = (l, k) => {
   return Number.isInteger(v) && v > 0 && v < 6 ? v : 0;
 };
 const valOf = (look, k) => num(k === 'vol' ? look && look.vol : look && isObj(look.f) && look.f[k]);
-/** The same look with one number moved by d. In the middle nothing is written, so that an untouched face stays the doll of always. */
+/** The same look with one number moved by d. In the middle nothing is written. */
 export function moved(look, k, d) {
   const v = Math.round(clamp(valOf(look, k) + d, -1, 1) * 8) / 8,
     o = { ...look };
@@ -174,8 +174,7 @@ export function moved(look, k, d) {
   const f = isObj(o.f) ? { ...o.f } : {};
   if (v) f[k] = v;
   else delete f[k];
-  if (Object.keys(f).length) o.f = f;
-  else delete o.f;
+  o.f = f; // also when nothing is left in it: then it is an average face, not the plain one from before
   return o;
 }
 const chosen = (look, k, v) => {

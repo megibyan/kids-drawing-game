@@ -66,7 +66,8 @@ for a while does it open the glass itself.
 **More like me** (`dress-tune.js`): person on the left, doll on the right, a finger moves the border. Rows for face, eyes, brows, nose (two pages), mouth, beard
 and hair, less and more, in steps of .25. Two more hair styles and a lighter and a darker skin are one tap away. The editor uses the same rows.
 
-**Checks** `t_mirror.mjs find|ask|no|null|late|partial|bare|fill|eyes|signs|tune|rub|wand|leave|none`. `null` to `eyes`: never the skin of the child on the stage.
+**Checks** `t_mirror.mjs find|ask|no|null|late|partial|bare|fill|eyes|signs|tune|rub|wand|leave|none|whole|door`
+(`door` with `./build-world.sh all`: the camera ends when the world rests). `null` to `eyes`: never the skin of the child on the stage.
 
 **Proposed, not built: from the door straight to the mirror.** On the door the picture of the dress-up world gets a small golden mirror of its own (at least
 2 cm on the glass) at its edge. A tap opens the world with `{ open: 'mirror' }`; `ready()` in `dress.js` then calls `toMirror(kit, who(kit))`. That makes one tap
