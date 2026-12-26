@@ -643,6 +643,9 @@ export function createSound(opt = {}) {
         run();
       }
     },
+    // the place is left but kept: no sound at all, and the audio hardware is given back until it is played in again
+    rest() { song = null; this.suspend(); setTimeout(() => { if (hidden && !closed) drop(); }, 150); },
+    wake() { this.resume(); if (on && mode !== 'off') this.unlock(); },
     suspend() { if (!hidden && !closed) { clock(); hidden = true; gate(); } },
     resume() { if (hidden && !closed) { clock(); hidden = false; lastP = perf(); gate(); run(); } },
     close() {

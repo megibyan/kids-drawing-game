@@ -1,10 +1,18 @@
-// The worlds: starts one, stops it, remembers the last one. The page of the app calls worlds() under its old name game() (main.js).
+// The worlds: starts one, remembers the last one. The page of the app calls worlds() under its old name game() (main.js).
+//
+// Going from one world to another must feel like turning a page. Making a world takes seconds on a phone (its shaders, its things, its pictures), so
+// a world that is left is not thrown away: it RESTS. It is taken out of the page, hears no finger, makes no sound, draws nothing and gives the big
+// pictures of the screen's size back; its things and shaders stay, 20 to 60 MB instead of 150. Coming back takes one picture.
+// The worlds nobody has been to yet are got ready the same way, a few milliseconds at a time, while nobody touches the glass.
+// A resting world is only used if its save is still the one it knows and its graphics are alive; otherwise it is made anew, as on the first visit.
+// window.FRUGAL (the app sets it after the system has ended the page for its memory) or slim(): nothing rests.
 import { game } from './game.js';
 import { gardenWorld } from './garden.js';
 import { wildWorld } from './wild.js';
 import { dressWorld } from './dress.js';
 import { openDoor } from './door.js';
-import { letGo } from './letgo.js';
+import { letGo, turnOf, deaf, hears } from './letgo.js';
+import { finishIcons } from './finish.js';
 import { lang } from './words.js';
 
 const LAST = 'world-last',
@@ -17,8 +25,24 @@ export const xmasWorld = {
   icon: () => '', // empty: the door shows the picture of the place the tree stands in; a rendered picture given here is used instead
   start(host, env) {
     const o = env.options || {},
-      h = game({ ...o, host, save: env.picture, cloud: env.cloud(), door: env.door, place: env.place });
+      h = game({ ...o, host, save: env.picture, cloud: env.cloud(), door: env.door, place: env.place, hidden: env.hidden });
     return {
+      work: h.work,
+      rest: h.rest,
+      wake: h.wake,
+      use: h.use,
+      get whole() {
+        return h.whole;
+      },
+      get seen() {
+        return h.seen;
+      },
+      get lost() {
+        return h.lost;
+      },
+      get weight() {
+        return h.weight;
+      },
       silent: h.silent,
       cloud: h.cloud,
       debug: h.debug,
@@ -28,11 +52,10 @@ export const xmasWorld = {
         return h.look;
       },
       stop: () => {
-        window.dispatchEvent(new Event('pagehide'));
-        h.stop();
+        h.stop(); // saves
         host.replaceChildren();
       },
-    }; // pagehide: game() saves on it
+    };
   },
 };
 
@@ -99,47 +122,255 @@ export function worlds(options) {
     put('--t', wide ? 0 : Math.max(0, t - 8));
     put('--b', wide ? 0 : Math.max(0, b - 12));
   }
-  function leave() {
-    if (!now) return;
-    if (id === 'xmas') {
-      const b = host.querySelector('[data-act=sound]');
-      if (b && b.dataset.v && !quiet) sound.set(b.dataset.v === '1');
-    } // the sound button counts everywhere
+
+  // ---- a world and its box. The box is only in the page while its world is played in.
+  const MB = 170, // what all resting worlds together may hold, about
+    spare = new Map(), // id -> { id, handle, box, text, whole, visited }
+    given = { ...finishIcons },
+    failed = new Set();
+  let here = null, // the one on the screen, in the same form
+    parking = null,
+    flying = null;
+  const saveKey = (w) => (w === 'xmas' ? 'grow-tree-v1' : keyOf(w));
+  /** Runs something for one world, as if it were the only one: shared tables and listeners are its own meanwhile (letgo.js). */
+  function as(e, f) {
+    const back = here;
+    if (back === e) return f();
+    if (back) back.icons = { ...finishIcons };
+    Object.assign(finishIcons, e.icons);
+    turnOf(e.id);
+    if (e.handle) e.handle.use();
     try {
-      now.stop();
-    } catch (e) {
-      console.warn('stop', id, e);
+      return f();
+    } finally {
+      e.icons = { ...finishIcons };
+      Object.assign(finishIcons, back ? back.icons : given);
+      turnOf(back ? back.id : null);
+      if (back && back.handle) back.handle.use();
     }
-    now = null;
-    letGo();
-    host.replaceChildren();
+  }
+  function boxOf() {
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;inset:0;overflow:hidden';
+    // outside the page a box has no size: it tells the size it will have
+    for (const k of ['clientWidth', 'clientHeight']) Object.defineProperty(box, k, { get: () => host[k] });
+    return box;
+  }
+  function make(w, place, hidden) {
+    const e = { id: w, handle: null, box: boxOf(), text: get(saveKey(w)), icons: { ...given }, whole: false, visited: !hidden };
+    if (hidden) deaf(w);
+    else {
+      host.append(e.box);
+      hears(w);
+    }
+    const go = () => {
+      e.handle = WORLDS.find((q) => q.id === w).start(e.box, { ...envOf(w), place, hidden });
+    };
+    if (hidden) as(e, go);
+    else {
+      Object.assign(finishIcons, given);
+      turnOf(w);
+      here = e;
+      go();
+    }
+    return e;
+  }
+  function drop(e) {
+    if (!e) return;
+    spare.delete(e.id);
+    as(e, () => {
+      try {
+        if (e.handle) e.handle.stop();
+      } catch (x) {
+        console.warn('stop', e.id, x);
+      }
+    });
+    letGo(e.id);
+    e.box.remove();
+  }
+  const keepSound = () => {
+    if (id !== 'xmas') return;
+    const b = here && here.box.querySelector('[data-act=sound]');
+    if (b && b.dataset.v && !quiet) sound.set(b.dataset.v === '1'); // the sound button counts everywhere
+  };
+  function trim(keep) {
+    let sum = 0;
+    for (const e of [...spare.values()].reverse()) {
+      sum += e.handle.weight || 0;
+      if (sum > MB && e !== keep) drop(e);
+    }
+  }
+  /** The world that was left lies down: it saves, and gives back what it does not need. After the new one has been seen, unless somebody waits for it. */
+  function park() {
+    const e = parking;
+    parking = null;
+    if (!e) return;
+    if (window.FRUGAL || !e.handle.rest || e.handle.lost) return drop(e);
+    try {
+      as(e, () => e.handle.rest());
+      e.text = get(saveKey(e.id));
+      e.whole = false; // what was still being made is finished later
+      spare.delete(e.id);
+      spare.set(e.id, e);
+      trim(e);
+    } catch (x) {
+      lines.push(e.id + ': ' + (x && x.message));
+      drop(e);
+    }
+  }
+  function leave(stay) {
+    park();
+    if (!here) return;
+    keepSound();
+    const e = here;
+    if (!stay) {
+      here = null;
+      now = null;
+      Object.assign(finishIcons, given);
+      turnOf(null);
+      return drop(e);
+    }
+    if (e.handle.pause) e.handle.pause(true);
+    deaf(e.id);
+    e.icons = { ...finishIcons };
+    e.box.remove();
+    here = now = null;
+    turnOf(null);
+    parking = e;
+    requestAnimationFrame(() => setTimeout(() => parking === e && park(), 0));
   }
   function start(next, place) {
-    const w = WORLDS.find((q) => q.id === next) || WORLDS[0];
+    const w = (WORLDS.find((q) => q.id === next) || WORLDS[0]).id;
     if (door) {
       door.close();
       door = null;
     }
-    leave();
-    id = w.id;
+    leave(w !== id);
+    touched = performance.now();
+    id = w;
+    const e = spare.get(w);
     try {
-      now = w.start(host, { ...envOf(id), place });
-    } catch (e) {
-      console.warn('start', id, e);
-      lines.push(id + ': ' + (e && e.message));
-      if (id !== 'xmas') {
-        host.replaceChildren();
+      const half = e && !e.whole && !e.visited && place && e.handle.look !== place; // half made for another of its places: begin again with the right one
+      if (e && (half || e.handle.lost || e.text !== get(saveKey(w)))) drop(e);
+      else if (e) {
+        spare.delete(w);
+        here = e;
+        turnOf(w);
+        Object.assign(finishIcons, e.icons);
+        host.append(e.box);
+        hears(w);
+        e.handle.use();
+        now = e.handle;
+        e.visited = true;
+        now.wake({ place, on: sound.on });
+      }
+      if (!now) now = make(w, place, false).handle;
+    } catch (x) {
+      console.warn('start', w, x);
+      lines.push(w + ': ' + (x && x.message));
+      const bad = here;
+      here = now = null;
+      if (bad) drop(bad);
+      if (w !== 'xmas') {
         start('xmas');
         return;
       }
-      throw e;
+      throw x;
     }
-    set(LAST, id);
-    if (quiet || (id === 'xmas' && !sound.on)) now.silent();
+    set(LAST, w);
+    if (quiet || (w === 'xmas' && !sound.on)) now.silent();
     requestAnimationFrame(inset);
+    tendSoon();
+  }
+
+  // ---- getting the others ready. Only while the place on the screen is complete, no finger has touched the glass for a while and nothing is being shown.
+  let touched = performance.now(),
+    fingers = 0,
+    tending = 0,
+    wait = 0;
+  const NOBODY = 1500,
+    onFinger = (n) => () => {
+      fingers = Math.max(0, fingers + n);
+      touched = performance.now();
+    },
+    ear = [
+      ['pointerdown', onFinger(1)],
+      ['pointerup', onFinger(-1)],
+      ['pointercancel', onFinger(-1)],
+    ];
+  ear.forEach(([k, f]) => window.addEventListener(k, f, true));
+  function nextJob() {
+    if (window.FRUGAL || dead) return null;
+    for (const e of spare.values()) if (!e.whole) return e;
+    let sum = 0;
+    for (const e of spare.values()) sum += e.handle.weight || 0;
+    if (sum > MB * 0.75) return null;
+    const free = WORLDS.map((w) => w.id).filter((w) => w !== id && !spare.has(w) && !failed.has(w) && !(parking && parking.id === w));
+    return free.sort((a, b) => (get(saveKey(b)) !== null) - (get(saveKey(a)) !== null))[0] || null; // where the child has already been comes first
+  }
+  function tendSoon() {
+    if (!tending && !dead) tending = requestAnimationFrame(tend);
+  }
+  function tend(t) {
+    tending = 0;
+    if (dead) return;
+    const p = performance.now(),
+      busy = document.hidden || flying || parking || (now && !door && !now.whole) || p < wait || (fingers && p - touched < 8000) || p - touched < (door ? 400 : NOBODY);
+    if (busy) {
+      setTimeout(tendSoon, 120);
+      return;
+    }
+    const job = nextJob();
+    if (!job) return;
+    let e = typeof job === 'string' ? null : job;
+    try {
+      if (!e) {
+        e = make(job, undefined, true);
+        spare.set(job, e);
+      } else if (as(e, () => e.handle.work(door ? 9 : 4))) {
+        e.whole = true;
+        as(e, () => e.handle.rest());
+        trim();
+      }
+    } catch (x) {
+      lines.push((e ? e.id : job) + ' (getting ready): ' + (x && x.message));
+      failed.add(e ? e.id : job);
+      if (e) drop(e);
+    }
+    const spent = performance.now() - p;
+    if (spent > 24) wait = p + spent * 4; // a big piece: the place on the screen catches its breath
+    tendSoon();
+  }
+
+  /** The tapped picture fills the screen at once; the work begins after it has been drawn, and it goes when there is something to see. */
+  function pickWith(next, place, go) {
+    const fly = door && door.flying;
+    door = null;
+    if (!fly) return go();
+    if (flying) flying.drop();
+    flying = fly;
+    const born = performance.now();
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        if (dead) return fly.drop();
+        go();
+        host.append(fly.root);
+        fly.through();
+        const look = () => {
+          const p = performance.now() - born;
+          if (flying !== fly) return;
+          if (p > 6000 || !now || (p > 160 && now.seen !== false)) {
+            flying = null;
+            fly.end();
+            tendSoon();
+          } else requestAnimationFrame(look);
+        };
+        look();
+      }, 0),
+    );
   }
   function open() {
-    if (door || dead) return;
+    if (door || dead || flying) return;
     const [top, right, bottom, left] = notch(),
       rest = (v) => {
         if (now && now.pause) now.pause(v);
@@ -149,34 +380,37 @@ export function worlds(options) {
       worlds: WORLDS,
       current: { world: id, place: now && now.look },
       notch: { top, right, bottom, left },
+      fly: true,
       pick: (next, place) => {
-        door = null;
-        rest(false);
-        if (next !== id) start(next, place);
-        else if (place && now.place) now.place(place);
+        const same = next === id;
+        pickWith(next, place, () => {
+          if (!same) return start(next, place);
+          rest(false);
+          if (place && now.place) now.place(place);
+        });
       },
       close: () => {
         door = null;
         rest(false);
       },
     });
+    tendSoon();
   }
-  // The very first start on this device: nobody has chosen or made anything yet. The four worlds come first, at once, without building a place.
+  // The very first start on this device: nobody has chosen or made anything yet. The four worlds come first, at once, without waiting for a place.
   function welcome() {
     const [top, right, bottom, left] = notch();
     door = openDoor(host, {
       worlds: WORLDS,
       current: { world: '', place: 'room' },
       notch: { top, right, bottom, left },
-      pick: (next, place) => {
-        door = null;
-        start(next, place);
-      },
+      fly: true,
+      pick: (next, place) => pickWith(next, place, () => start(next, place)),
       close: () => {
         door = null;
         start('xmas');
       },
     });
+    tendSoon();
   }
   const used = () => [LAST, 'grow-tree-v1', 'grow-tree-v1-old', 'grow-tree-v1-bad', ...WORLDS.map((w) => keyOf(w.id))].some((k) => get(k) !== null);
   if (world || used()) start(world || get(LAST) || 'xmas');
@@ -185,15 +419,29 @@ export function worlds(options) {
     silent: () => {
       quiet = !sound.asked;
       if (now) now.silent();
+      if (quiet) for (const e of spare.values()) as(e, () => e.handle.silent());
     },
     cloud: (c) => {
       cloud = { ...cloud, ...c };
       if (now) now.cloud(c);
+      for (const e of spare.values()) as(e, () => e.handle.cloud(c));
+    },
+    /** The device is short of memory: only the place on the screen stays. */
+    slim: () => {
+      window.FRUGAL = true;
+      park();
+      [...spare.values()].forEach(drop);
     },
     stop: () => {
       dead = true;
       if (door && door.close) door.close();
-      leave();
+      if (flying) flying.drop();
+      ear.forEach(([k, f]) => window.removeEventListener(k, f, true));
+      leave(false);
+      [...spare.values()].forEach(drop);
+    },
+    get resters() {
+      return [...spare.values()].map((e) => ({ id: e.id, whole: e.whole, visited: e.visited, mb: Math.round(e.handle.weight || 0) }));
     },
     resting: (b) => !!(now && now.resting && now.resting(b)),
     debug: () => ({ world: id, door: !!door, ...(now ? now.debug() : { stage: 'welcome', ready: true }) }), // the page of the app waits for `ready`: the picker is a finished picture
