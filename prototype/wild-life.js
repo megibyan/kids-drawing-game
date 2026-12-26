@@ -759,11 +759,12 @@ function makeFriend(t, kit, X) {
     else if (name === 'bite') kit.play('rub');
   };
   function dress() {
+    if (!c) return;
     c.clearParts();
     maps.forEach((m) => m.dispose());
     maps = [];
     const w = wearing(t);
-    c.setOwn(w.own);
+    c.setOwn(w.own, isFriend(t) ? FRIENDS[D.want].tint : null);
     for (const k of w.mine) {
       const a = t.parts[k],
         q = known(t, k, a),
@@ -817,8 +818,10 @@ function makeFriend(t, kit, X) {
     if (on && !from) {
       from = { x: c.x, z: c.z };
       c.pose('draw');
+      c.near(true);
     } else if (!on && from && !near) {
       c.pose(null);
+      c.near(false);
       from = null;
     }
     near = Math.max(0, Math.min(1, near + ((on ? 1 : -1) * dt) / (kit.calm ? 0.01 : gone9 ? 0.8 : 0.38)));
@@ -834,7 +837,7 @@ function makeFriend(t, kit, X) {
     if (!from) return 0;
     const k = near * near * (3 - 2 * near),
       z = X.stage9().z;
-    c.x = from.x * (1 - k);
+    c.x = lerp(from.x, -c.extent().x * size, k); // the middle of all of it, not of its feet
     c.z = from.z + (z + (show ? 0.3 : 0) - from.z) * k;
     return k;
   }
@@ -878,6 +881,7 @@ function makeFriend(t, kit, X) {
       near = 1;
       show = kit.calm ? 1.8 : 2.8;
       c.pose('draw');
+      c.near(true);
     } else {
       c.heading = 0;
       c.wish('jump', { h: 0.9 });
@@ -988,8 +992,8 @@ function makeFriend(t, kit, X) {
       // on an upright screen the first friends are big, a herd has less room
       const k = approach(dt),
         S = k ? X.stage9() : null,
-        b = c.plan.box,
-        big = S ? Math.min(((kit.port ? (t.parts.tail ? 0.58 : 0.72) : 0.8) * S.w) / b.w, ((kit.port ? 0.33 : 0.46) * S.h) / b.h) : 0,
+        b = S && c.extent(),
+        big = S ? Math.min(((kit.port ? 0.76 : 0.7) * S.w) / b.w, ((kit.port ? 0.36 : 0.5) * S.h) / b.h) : 0,
         n = X.friends().length,
         fit = kit.port ? (n < 2 ? 1.15 : n < 4 ? 1 : n > 5 ? 0.77 : 0.84) : 1;
       scale9 = scale9 ? scale9 + (fit - scale9) * Math.min(1, dt * 3) : fit;

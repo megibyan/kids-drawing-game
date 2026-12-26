@@ -174,7 +174,7 @@ export const wildWorld = makeWorld({
     port
       ? { x0: -1.6, x1: 1.6, z0: X.front ? (X.friends().length < 4 ? -0.4 : -2.2) : -7.4, z1: X.front ? 1.2 : 2.2, flare: 0.12 }
       : { x0: -3.5, x1: 3.5, z0: -2, z1: 2.1 },
-  kinds: { friend: friendKind(X), treat: treat(X), flower: flower(X), cloud: cloud(X), hill: hill(X), rainbow: rainbow(X) },
+  kinds: { friend: (X.friend9 = friendKind(X)), treat: treat(X), flower: flower(X), cloud: cloud(X), hill: hill(X), rainbow: rainbow(X) },
   start(kit) {
     X.kit = kit;
     if (X.off) X.off();
@@ -312,4 +312,4 @@ function call(kit, f) {
   l.forEach((c, i) => c.wish('come', { x: x + [0, 0.9, -0.9, 0.2][i], z: z + [0, -0.35, -0.3, -0.9][i] }));
   if (l.length) kit.ding(8, 0.05, 0.06);
 }
-if (typeof window !== 'undefined') window.WILD9 = { X, THREE, dots: (kit) => dots(kit.job, kit) };
+if (typeof window !== 'undefined') window.WILD9 = { X, THREE, dots: (kit) => dots(kit.job, kit), dotsOf: dots, get friend() { return X.friend9; } };

@@ -843,6 +843,7 @@ export function animalBody(plan, K, { puff, UV }) {
       },
     };
     if (S.more) S.more(q);
+    const feathers = own.shades && own.shades.wings ? own.shades.wings : hair;
     if (S.wings && !own.wings)
       for (const w of wings) {
         const [X, Y] = w.base,
@@ -861,8 +862,8 @@ export function animalBody(plan, K, { puff, UV }) {
               ];
             },
           };
-        if (S.wings.kind === 'feather') featherWing(target, { ...o9, col: (row, t) => (row === 1 ? [0.96, 0.95, 1, 0.5] : row === 2 ? [1, 1, 1, 1] : hair(t * 0.8)) });
-        else skinWing(target, { ...o9, col: (row, t) => (row === 1 ? hair(0.9) : [0.92, 0.92, 0.92, 1]) });
+        if (S.wings.kind === 'feather') featherWing(target, { ...o9, col: (row, t) => (row === 1 ? [0.96, 0.95, 1, 0.5] : row === 2 ? [1, 1, 1, 1] : feathers(t * 0.8)) });
+        else skinWing(target, { ...o9, col: (row, t) => (row === 1 ? feathers(0.9) : [0.92, 0.92, 0.92, 1]) });
       }
   }
 
