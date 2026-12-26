@@ -482,7 +482,7 @@ export function createScreen(host, on) {
       return footAt;
     },
     rect(id) {
-      const e = root.querySelector(`[data-act="${id}"]`);
+      const e = root.querySelector(id === 'time' ? '[data-time]' : `[data-act="${id}"]`); // the slider for day and night is no button
       if (!e || !e.offsetWidth) return null;
       const r = e.getBoundingClientRect(),
         o = root.getBoundingClientRect(),

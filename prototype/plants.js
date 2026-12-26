@@ -1506,6 +1506,7 @@ export function createPlant(spec, G) {
     U: P,
     things,
     face: made.face,
+    shown: () => ({ geo, leaves: L }), // full-grown, in the units of `box`
     box: bounds(),
     slots,
     tris: () => {

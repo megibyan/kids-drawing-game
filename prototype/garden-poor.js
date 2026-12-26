@@ -1,7 +1,7 @@
 // One line, a dot or a zigzag for a house, a ball or a boat: what can be used is built round it, before anything else looks at the drawing.
-//   enough(kind, strokes, mended, pull)  lines for the kit: `mended` if that is a thing already, else a small house, ball or boat that keeps the slope of what was drawn
+//   enough(kind, strokes, mended, { tidy, fine, plain }, pull)  lines for the kit: `mended` if that is a thing already, else a small house, ball or boat that keeps the slope of what was drawn
 // Only the lines of a new drawing come through here. What is saved is the finished outline, so nothing old changes its form.
-import { bodyFromStrokes, tidyShape } from './lab.js';
+import { bodyFromStrokes, tidyShape, keepCorners } from './lab.js';
 import { ballForm, planHouse, planBoat, cut, clamp, lerp } from './garden-things.js';
 
 const boxOf = (P) => {
@@ -98,19 +98,21 @@ const fine = (l) =>
   });
 
 let last = null; // asked when the finger goes up and again at the tick
-export function enough(kind, strokes, mended, pull = null) {
+export function enough(kind, strokes, mended, { tidy = 0.12, fine: sharp = 0, plain = false } = {}, pull = tidyShape) {
   if (!BUILD[kind]) return mended;
   const S = strokes.filter((s) => s.length);
   if (!S.length) return mended;
-  const key = kind + JSON.stringify(mended);
+  const f9 = plain ? 0 : sharp,
+    key = [kind, tidy, f9, JSON.stringify(mended)].join();
   if (last && last.key === key) return last.out;
   let out = mended;
   try {
-    // how much the grown-ups let it be tidied is not known here: it has to be one with little help and with much
-    const { points: P, fit: f } = bodyFromStrokes(mended.filter((s) => s.length).map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
+    // exactly the outline the kit will make of it with the help that is set: near the limit a little more or less decides
+    const { points: P, fit: f } = bodyFromStrokes(mended.filter((s) => s.length).map((s) => s.map(([x, y]) => [x * 300, y * 300])), f9),
       at = { x: -f.x / (f.k * 300), y: -f.y / (f.k * 300), s: 1 / (f.k * 300) },
-      forms = [tidyShape(P, 0), tidyShape(P, 0.12), ...(pull ? [tidyShape(pull(P, 0.12, at), 0.12)] : [])];
-    if (!forms.every(USED[kind])) out = BUILD[kind](S, boxOf(S.flat())).map((l, i) => (i ? l : fine(l)));
+      q = pull(P, tidy, at),
+      dot = Math.max(boxOf(S.flat()).w, boxOf(S.flat()).h) < 0.1; // of a dot only the thick pen makes a shape, and each time another one
+    if (dot || !USED[kind](f9 > 0 ? keepCorners(q, P) : q)) out = BUILD[kind](S, boxOf(S.flat())).map((l, i) => (i ? l : fine(l)));
     if (out.flat(2).some((v) => !Number.isFinite(v))) out = mended;
   } catch {
     out = mended; // the kit makes something of everything
