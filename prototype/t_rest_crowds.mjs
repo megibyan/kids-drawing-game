@@ -13,8 +13,9 @@ const tap = async (id) => {
 };
 const go = async (w) => { await B.ev(`G.go('${w}');0`); await B.until(`G.debug().world==='${w}'`); ok(w + ' is there', await ready()); await z(900); };
 // how many are drawn together, how many glass walls were drawn, and how many shaders were looked up anew in ten pictures
+// (a speech bubble or footprints come and go: they are no glass)
 const look = () => B.ev(`(async()=>{const V=G.kit.view,R=V.renderer,o=R.renderBufferDirect,C=V.scene.getObjectByName('crowds');let calls=0,glass=0;
-  R.renderBufferDirect=function(...a){if(a[3].transparent&&a[3].side===2)glass++;return o.apply(this,a)};const p=R.info.programs.length;for(let i=0;i<10;i++){await new Promise(r=>requestAnimationFrame(r));calls=R.info.render.calls}
+  R.renderBufferDirect=function(...a){if(a[3].isMeshStandardMaterial&&a[3].transparent&&a[3].side===2)glass++;return o.apply(this,a)};const p=R.info.programs.length;for(let i=0;i<10;i++){await new Promise(r=>requestAnimationFrame(r));calls=R.info.render.calls}
   R.renderBufferDirect=o;return {crowds:C.children.map(m=>m.count).sort((a,b)=>a-b),glass:glass/10,calls,programs:R.info.programs.length-p,lost:R.getContext().isContextLost()}})()`);
 try {
   await B.go('out/seed.html'); await B.ev(`localStorage.clear();localStorage.setItem('world-last','garden');0`); await B.go('play.html'); await B.until('!!window.G'); await ready();
