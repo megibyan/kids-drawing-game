@@ -25,7 +25,7 @@ const deer = {
   head: [[0.7, 1.7, 0.165], [0.95, 1.53, 0.105]],
   legs: { at: [-0.5, 0.36], y: 0.92, r: [0.135, 0.07, 0.05], foot: 'hoof', h: 0.1, z: 0.13, knee: 0.05 },
   eye: [0.03, 0.03, 0.068],
-  mouth: [0.24, -0.215, 0.05],
+  mouth: [0.25, -0.2, 0.075],
   ear: [-0.06, 0.13, 0.17],
   tail: [-0.66, 1.12, 0.52],
   walk: 'walk',
@@ -37,11 +37,11 @@ const deer = {
 export const ANIMALS = {
   cat: {
     back: [[-0.42, 0.55, 0.2], [0, 0.54, 0.19], [0.28, 0.57, 0.2]],
-    neck: [[0.34, 0.66, 0.17], [0.44, 0.8, 0.16]],
-    head: [[0.54, 0.96, 0.29], [0.72, 0.87, 0.14]],
+    neck: [[0.35, 0.66, 0.15], [0.44, 0.78, 0.125]],
+    head: [[0.56, 0.99, 0.28], [0.75, 0.9, 0.15]],
     legs: { at: [-0.45, 0.32], y: 0.5, r: [0.115, 0.075, 0.062], foot: 'paw', h: 0.09, z: 0.11, knee: 0.04 },
     eye: [0.12, 0.05, 0.088],
-    mouth: [0.27, -0.13, 0.07],
+    mouth: [0.24, -0.125, 0.1],
     ear: [-0.02, 0.21, 0.24],
     tail: [-0.58, 0.62, 0.52],
     look: { eye: L('eye', 'round'), mouth: L('mouth', 'cat'), ear: L('ear', 'point'), tail: L('tail', 'cat'), coat: L('coat', 'fur'), mark: 0, mane: 0 },
@@ -58,7 +58,7 @@ export const ANIMALS = {
     head: [[0.62, 1.14, 0.235], [0.9, 1.03, 0.135]],
     legs: { at: [-0.48, 0.34], y: 0.62, r: [0.13, 0.08, 0.066], foot: 'paw', h: 0.1, z: 0.12, knee: 0.05 },
     eye: [0.1, 0.055, 0.074],
-    mouth: [0.3, -0.19, 0.07],
+    mouth: [0.28, -0.165, 0.11],
     ear: [-0.06, 0.14, 0.3],
     tail: [-0.62, 0.78, 0.36],
     look: { eye: 0, mouth: L('mouth', 'tongue'), ear: L('ear', 'flop'), tail: L('tail', 'cat'), coat: L('coat', 'fur'), mark: 0, mane: 0 },
@@ -75,7 +75,7 @@ export const ANIMALS = {
     head: [[0.45, 0.8, 0.23], [0.62, 0.74, 0.13]],
     legs: { at: [-0.26, 0.26], y: 0.32, r: [0.17, 0.085, 0.062], front: [0.085, 0.062, 0.055], foot: 'paw', long: 1.75, h: 0.07, z: 0.14, knee: 0.05 },
     eye: [0.1, 0.05, 0.078],
-    mouth: [0.24, -0.11, 0.055],
+    mouth: [0.215, -0.105, 0.085],
     ear: [-0.05, 0.18, 0.27],
     tail: [-0.55, 0.45, 0.32],
     look: { eye: 0, mouth: L('mouth', 'teeth'), ear: L('ear', 'long'), tail: L('tail', 'puff'), coat: L('coat', 'fur'), mark: 0, mane: 0 },
@@ -116,7 +116,7 @@ export const ANIMALS = {
     head: [[0.52, 0.33, 0.19], [0.74, 0.28, 0.085]],
     legs: { at: [-0.3, 0.3], y: 0.2, r: [0.09, 0.075, 0.062], foot: 'paw', h: 0.055, z: 0.17, knee: 0.01 },
     eye: [0.08, 0.055, 0.056],
-    mouth: [0.2, -0.105, 0.05],
+    mouth: [0.18, -0.095, 0.07],
     ear: [-0.06, 0.13, 0.15],
     tail: [-0.62, 0.32, 0.1],
     look: { eye: 0, mouth: 0, ear: L('ear', 'round'), tail: L('tail', 'none'), coat: 0, mark: 0, mane: 0 },
@@ -158,7 +158,7 @@ export const ANIMALS = {
     head: [[0.71, 1.78, 0.155], [0.89, 1.73, 0.105]],
     legs: { at: [-0.36, 0.24], y: 0.56, r: [0.16, 0.125, 0.112], foot: 'stump', h: 0.11, z: 0.15, knee: 0.02 },
     eye: [0.05, 0.045, 0.068],
-    mouth: [0.17, -0.085, 0.07],
+    mouth: [0.17, -0.075, 0.085],
     ear: [-0.07, 0.11, 0.16],
     tail: [-0.55, 0.66, 0.5],
     look: { eye: 0, mouth: 0, ear: L('ear', 'none'), tail: 8, coat: L('coat', 'scales'), mark: 0, mane: 0 },
@@ -175,7 +175,7 @@ export const ANIMALS = {
     head: [[0.62, 0.64, 0.245], [0.87, 0.5, 0.145]],
     legs: { at: [-0.4, 0.26], y: 0.46, r: [0.165, 0.13, 0.118], foot: 'stump', h: 0.1, z: 0.16, knee: 0.02 },
     eye: [0.13, 0.055, 0.07],
-    mouth: [0.23, -0.2, 0.065],
+    mouth: [0.2, -0.185, 0.09],
     ear: [-0.02, 0.2, 0.17],
     tail: [-0.62, 0.55, 0.38],
     look: { eye: 0, mouth: 0, ear: L('ear', 'none'), tail: 8, coat: L('coat', 'scales'), mark: 0, mane: 0 },
@@ -226,7 +226,7 @@ export const ANIMALS = {
     head: [[0.66, 0.47, 0.15], [0.84, 0.43, 0.09]],
     legs: { at: [-0.38, 0.24], y: 0.44, r: [0.155, 0.115, 0.105], foot: 'stump', h: 0.1, z: 0.15, knee: 0.02 },
     eye: [0.05, 0.05, 0.064],
-    mouth: [0.17, -0.075, 0.055],
+    mouth: [0.17, -0.07, 0.07],
     ear: [-0.06, 0.12, 0.13],
     tail: [-0.6, 0.55, 0.42],
     look: { eye: 0, mouth: 0, ear: L('ear', 'none'), tail: 8, coat: L('coat', 'scales'), mark: 0, mane: L('mane', 'plates') },
@@ -249,11 +249,11 @@ export const ANIMALS = {
   },
   bigjaw: {
     back: [[-0.24, 0.76, 0.235], [0.02, 0.9, 0.265], [0.18, 1.06, 0.225]],
-    neck: [[0.24, 1.2, 0.185], [0.32, 1.36, 0.18]],
-    head: [[0.44, 1.5, 0.25], [0.72, 1.45, 0.185], [0.86, 1.43, 0.15]],
+    neck: [[0.24, 1.18, 0.165], [0.3, 1.34, 0.155]],
+    head: [[0.42, 1.52, 0.235], [0.72, 1.52, 0.165], [0.92, 1.5, 0.14]],
     legs: { two: 1, at: [-0.05], y: 0.72, r: [0.2, 0.105, 0.078], foot: 'claw', h: 0.12, z: 0.16, knee: -0.1 },
     eye: [0.08, 0.12, 0.07],
-    mouth: [0.36, -0.13, 0.115],
+    mouth: [0.16, -0.1, 0.1],
     ear: [-0.08, 0.2, 0.16],
     tail: [-0.38, 0.72, 0.54],
     look: { eye: 0, mouth: L('mouth', 'fangs'), ear: L('ear', 'none'), tail: 8, coat: L('coat', 'scales'), mark: 0, mane: 0 },
@@ -263,7 +263,15 @@ export const ANIMALS = {
     bend: [0.35, 0.35, 0.45],
     acts: ['roar', 'stomp', 'swing'],
     more(q) {
-      q.nostrils(0.5, 0.06, 0.02);
+      q.nostrils(0.535, 0.085, 0.02);
+      // the lower jaw, and between the two a row of round little teeth: friendly, but a big mouth
+      q.bag.tube([q.head(0.06, -0.12, 0, 0.13), q.head(0.3, -0.2, 0, 0.115), q.head(0.52, -0.185, 0, 0.09)], q.o({ up: [0, 1, 0], flat: 0.62, n: 12, m: 9, bone: q.headBone, col: () => [0.8, 0.78, 0.78, 1] }));
+      for (const z of [-1, 1])
+        for (let i = 0; i < 5; i++) {
+          const u = 0.3 + i * 0.068,
+            w = lerp(0.15, 0.085, i / 4);
+          q.bag.tube([q.head(u, -0.085, z * w, 0.026), q.head(u, -0.13, z * w, 0.022), q.head(u + 0.005, -0.172, z * w, 0.004)], q.o({ n: 6, m: 4, bone: q.headBone, col: () => TONES.white }));
+        }
       for (const z of [-1, 1]) {
         // two short arms
         const c = (t) => q.torso(0.27 + t[0], 0.98 + t[1], z * (0.2 + t[2]), t[3]);
@@ -301,7 +309,7 @@ export const ANIMALS = {
     head: [[0.52, 1.1, 0.235], [0.76, 1.0, 0.15]],
     legs: { at: [-0.34, 0.24], y: 0.42, r: [0.135, 0.09, 0.076], foot: 'paw', h: 0.09, z: 0.14, knee: 0.04 },
     eye: [0.09, 0.055, 0.085],
-    mouth: [0.29, -0.16, 0.08],
+    mouth: [0.27, -0.14, 0.115],
     ear: [-0.08, 0.15, 0.16],
     tail: [-0.5, 0.48, 0.46],
     look: { eye: L('eye', 'round'), mouth: L('mouth', 'fangs'), ear: L('ear', 'none'), tail: L('tail', 'spade'), coat: L('coat', 'scales'), mark: 0, mane: L('mane', 'spikes') },
@@ -322,7 +330,7 @@ function whiskers(q, k = 1) {
   if (k === 1) q.nose(0.325, -0.05, 0.034, TONES.pink);
   for (const z of [-1, 1])
     for (const y of [-0.03, 0.03])
-      q.bag.tube([q.head(0.23, -0.1 + y * 0.6, z * 0.08, 0.008), q.head(0.25, -0.09 + y * 2.2, z * (0.27 * k + 0.05), 0.0055)], q.o({ n: 4, m: 2, round: 0, bone: q.headBone, col: () => TONES.white }));
+      q.bag.tube([q.head(0.22, -0.045 + y * 0.6, z * 0.1, 0.009), q.head(0.13, -0.035 + y * 2.4, z * (0.3 * k + 0.05), 0.0055)], q.o({ n: 4, m: 2, round: 0, bone: q.headBone, col: () => TONES.white }));
 }
 
 // ===================================================================== laying the animal over the drawing
@@ -678,9 +686,9 @@ export function animalBody(plan, K, { puff, UV }) {
         const c = z * 1 > 0 ? 0.97 : 0.9;
         return [c, c, c, 1];
       };
-      bag.tube([[x, y + r[0] * 0.55, Z * 0.86, r[0] * 0.92], [x + dir * bend * 0.3, lerp(y, kn[1], 0.42), Z, r[0] * 0.92], [...kn, r[1]], [an[0], an[1] * (G.foot === 'paw' ? 0.72 : 1), an[2], r[2] * (G.foot === 'paw' ? 1.12 : 1)]], {
+      bag.tube([[x, y + r[0] * 0.95, Z * 0.42, r[0] * 0.75], [x, y + r[0] * 0.25, Z * 0.84, r[0] * 1.02], [x + dir * bend * 0.3, lerp(y, kn[1], 0.5), Z, r[0] * 0.86], [...kn, r[1]], [an[0], an[1] * (G.foot === 'paw' ? 0.72 : G.foot === 'hoof' ? 0.45 : G.foot === 'claw' ? 0.42 : 1), an[2], r[2] * (G.foot === 'paw' ? 1.12 : 1)]], {
         n: 10,
-        m: 11,
+        m: 13,
         paint,
         up: [0, 0, 1],
         round: 0.55,

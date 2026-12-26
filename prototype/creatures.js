@@ -1131,19 +1131,21 @@ export function puffShape(points, { deep = 1, cell = 0.034, fat = 0 } = {}) {
 // ===================================================================== materials: one program for all bodies, one for all small parts
 const FUR = {
   '#include <common>': `#include <common>
-varying vec3 vFur; uniform vec4 uFur, uLook; uniform vec3 uMark;
+varying vec3 vFur, vWay; uniform vec4 uFur, uLook; uniform vec3 uMark;
 float fh(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float fn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),
   mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float furK, own, gloss; vec2 bumpK;
+// where a point lies on the skin as on a flat cloth: seen from the side, at breast and back from the front, on the back from above
+vec2 onSkin(vec3 p){ return abs(vWay.y)>.8?vec2(p.x,p.z+7.):abs(vWay.x)>.72?vec2(p.z+3.,p.y):p.xy; }
 float marks(vec3 p){
   if(uLook.y<.5)return 0.;
-  vec2 q=vec2(p.x+p.z*.55,p.y);
+  vec2 q=onSkin(p); float seam=smoothstep(.02,.16,min(abs(abs(vWay.x)-.72),abs(abs(vWay.y)-.8)));
   if(uLook.y<1.5||uLook.y>4.5){ bool star=uLook.y>4.5; vec2 g=q*(star?3.6:4.4), c=floor(g), f=fract(g)-.5; float a=fh(vec3(c,3.)), b=fh(vec3(c,9.));
-    f-=(vec2(a,b)-.5)*.36; float r=(star?.24:.17)+.15*b, d=length(f);
+    f-=(vec2(a,b)-.5)*.36; float r=((star?.24:.17)+.15*b)*mix(.35,1.,seam), d=length(f);
     if(star){ float t=atan(f.x,f.y)+a*2., w=abs(fract(t*.79577+.5)-.5)*2.; r*=mix(.46,1.25,w*w); }
     return a<.14?0.:smoothstep(r+.03,r-.03,d); }
-  if(uLook.y<2.5) return smoothstep(.1,.32,sin(p.x*19.+fn(p*vec3(5.,3.5,5.))*3.4+p.y*1.5)-.75+1.15*smoothstep(uLook.z*.28,uLook.z*.8,p.y));
+  if(uLook.y<2.5) return smoothstep(.1,.32,sin((p.x+abs(p.z)*.7)*19.+fn(p*vec3(5.,3.5,5.))*2.+p.y*1.2)-.75+1.15*smoothstep(uLook.z*.28,uLook.z*.8,p.y));
   if(uLook.y<3.5) return smoothstep(.55,.585,fn(p*vec3(2.9,2.9,2.2)+vec3(4.2,1.,uLook.w)));
   return smoothstep(uLook.z*.2+.02,uLook.z*.2-.02,p.y+.02*sin(p.x*60.));
 }`,
@@ -1159,7 +1161,7 @@ float marks(vec3 p){
   if(hair9>.01){ furK=mix(.5,fn(q9)*.65+fn(q9*vec3(2.1,1.3,2.1)+7.)*.35,far); diffuseColor.rgb*=1.+hair9*((furK-.5)*.75+(fn(vFur*9.)-.5)*.22); }
   if(coat>1.5&&own<.5){
     if(coat<2.5||(coat>3.5&&coat<4.5)){ // scales, feathers: rows that lie over each other
-      vec2 g=vec2(vFur.x+vFur.z*.8,vFur.y)*(coat<2.5?vec2(12.,14.):vec2(8.,8.5)); float w=length(fwidth(g)), row=floor(g.y); g.x+=.5*mod(row,2.);
+      vec2 g=onSkin(vFur)*(coat<2.5?vec2(12.,14.):vec2(8.,8.5)); float w=length(fwidth(g)), row=floor(g.y); g.x+=.5*mod(row,2.);
       vec2 f=vec2(fract(g.x)-.5,1.-fract(g.y)); float d=length(f*vec2(1.15,.86)), k=(1.-smoothstep(.35,.9,w));
       float edge=smoothstep(.44,.6,d); if(coat>3.5)k*=.6; diffuseColor.rgb*=1.+k*(-.3*edge+.13*(1.-d*1.6)+.07*(fh(vec3(floor(g),5.))-.5)); bumpK=k*f*(1.-edge)*(coat<2.5?1.15:.6);
       if(coat>3.5) diffuseColor.rgb*=1.-k*.12*smoothstep(.07,.0,abs(f.x))*(1.-edge); }
@@ -1186,11 +1188,11 @@ function skinMaterial(map, skin) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vFur; uniform vec4 uLook;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vFur, vWay; uniform vec4 uLook;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
-vFur=position;
+vFur=position; vWay=normal;
 #ifdef USE_COLOR_ALPHA
 if(uLook.x>2.5&&uLook.x<3.5&&color.a>.95) transformed+=normal*(.03*sin(position.x*34.)*sin(position.y*34.+1.)*sin(position.z*34.+2.)+.016);
 #endif`,
@@ -1490,6 +1492,18 @@ function buildBody(plan, K) {
       side ? 1 : 1.1,
     );
     const L = addLeg({ hip: [l.hx - ox, hip + reach * 0.35 - oy, z], rest: [l.x - ox, z], tip: l.tip - oy, side: Math.sign(z), w: l.w });
+    if (side && hip - l.tip > l.w * 1.5) {
+      const P = g.pos;
+      for (let i = 0; i < P.length; i += 3) {
+        const t = (P[i + 1] - l.tip) / (hip - l.tip);
+        if (t > 0.85) continue;
+        const slim = 1 - 0.24 * step(0, 0.3, t) * (1 - step(0.4, 0.85, t)),
+          toe = 1 - step(0.1, 0.3, t),
+          x = P[i] - l.x;
+        P[i] = l.x + x * slim + dir * l.w * toe * (x * dir > 0 ? 0.42 : 0.08);
+        P[i + 2] *= slim * (1 + 0.1 * toe);
+      }
+    }
     const top = hip + reach * 0.3,
       foot = l.tip + Math.min(0.12, (hip - l.tip) * 0.4);
     push(
@@ -1876,7 +1890,7 @@ export function makeCreature(plan, o = {}) {
     pivot.chest.set(lerp(B.mx, B.joints.chest.x, 0.5), B.joints.chest.y, 0);
     for (const k of ['n1', 'n2', 'head']) pivot[k] = new THREE.Vector3(B.joints[k].x, B.joints[k].y, 0);
   }
-  for (const l of B.legs) Object.assign(l, {});
+  if (an) for (const l of B.legs) l.full = Math.hypot(...l.hip.map((v, i) => v - l.knee[i])) + Math.hypot(...l.knee.map((v, i) => v - l.ankle[i]));
   const feet = B.legs.map((l) => ({ l, x: 0, y: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fy: 0, up: 0 }));
 
   // ---------- the face
@@ -1922,7 +1936,7 @@ export function makeCreature(plan, o = {}) {
         V1.z *= s;
         V1.normalize();
         const lift = V1.clone().multiplyScalar(0.006);
-        face.mouths.push({ ...socket(V1, [p[0] + lift.x, p[1] + lift.y], z * s + lift.z, [m.w, m.w, m.w]), host: topW(m.x, m.y), own: !!m.own });
+        face.mouths.push({ ...socket(V1, [p[0] + lift.x, p[1] + lift.y], z * s + lift.z, [m.w, m.w, m.w]), host: topW(m.x, m.y), own: !!m.own, s, w: m.w });
       }
     face.bone = topW(face.e[0].x, face.e[0].y);
   }
@@ -2024,6 +2038,11 @@ export function makeCreature(plan, o = {}) {
       },
     });
   }
+  let most9 = null;
+  const most = () => {
+    if (!most9 || most9.map !== map || most9.v !== (map && map.version)) most9 = { map, v: map && map.version, c: (map && mostPaint(map, plan)) || skin.color };
+    return most9.c;
+  };
   /** All points of this body as it is now: skin, face, ears, tail, mane. One mesh, about 2 ms. */
   function wear() {
     const bag = makeBag(),
@@ -2031,7 +2050,7 @@ export function makeCreature(plan, o = {}) {
       eye = worn('eye') || 0,
       mo = worn('mouth'),
       e0 = face.e[0],
-      paint = (map && mostPaint(map, plan)) || skin.color;
+      paint = most();
     mean[0] = paint.r;
     mean[1] = paint.g;
     mean[2] = paint.b;
@@ -2045,8 +2064,17 @@ export function makeCreature(plan, o = {}) {
     });
     face.mouths.forEach((m, i) => {
       const g = mouthOf(mo || 0);
+      const from = bag.n;
       if (!m.own || mo !== undefined) bag.add(g.shut, m.S, JM + i * 2, 0.5);
       bag.add(g.open, m.S, JM + i * 2 + 1, 0.5);
+      // a mouth is flat and a cheek is round: every point goes out to the skin
+      if (side)
+        for (let k = from; k < bag.n; k++) {
+          const p = bag.pos,
+            l9 = V1.set(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]).applyMatrix4(m.inv).z,
+            H9 = B.height(p[k * 3] + B.ox, p[k * 3 + 1] + B.oy);
+          if (H9 > 0.012) p[k * 3 + 2] = m.s * Math.max(H9 + 0.004 + l9 * m.w * 0.8, m.s * p[k * 3 + 2] - 0.02);
+        }
     });
     // ears and tail the child drew stay until others are chosen
     limb.length = drawnLimbs;
@@ -3613,6 +3641,16 @@ export function makeCreature(plan, o = {}) {
       T2.makeTranslation(-l.rest[0], 0, -l.rest[1]);
       M[l.f].multiplyMatrices(T1, T2);
       K7.fromArray(l.ankle).applyMatrix4(M[l.f]);
+      // a leg is no rubber band: a foot that is too far away comes along
+      const far = K7.distanceTo(hip),
+        most = l.full * 1.07;
+      if (far > most) {
+        K7.sub(hip).multiplyScalar(1 - most / far);
+        V4.sub(K7);
+        T1.setPosition(V4);
+        M[l.f].multiplyMatrices(T1, T2);
+        K7.fromArray(l.ankle).applyMatrix4(M[l.f]);
+      }
       legBones(l, hip, K7);
     });
   }

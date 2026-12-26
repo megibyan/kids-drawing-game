@@ -244,7 +244,7 @@ const IRIS = {
   round: { ring: [0.66, 0.84, 0.93], c: [0.33, 0.15, 0.045] },
   big: { ring: [0.72, 0.98, 1.06], c: [0.05, 0.3, 0.62], spark: 1.25 },
   dots: { ring: [1.3, 1.34, 1.36], c: [0.02, 0.012, 0.02] },
-  sleepy: { ring: [0.6, 0.8, 0.9], c: [0.2, 0.32, 0.1], lid: 0.62 },
+  sleepy: { ring: [0.6, 0.8, 0.9], c: [0.2, 0.32, 0.1], lid: 0.42 },
   lashes: { ring: [0.62, 0.86, 0.95], c: [0.24, 0.1, 0.42], lash: 1 },
   cat: { ring: [0.72, 1.12, 1.2], c: [0.42, 0.62, 0.06], slit: 0.3 },
   star: { ring: [0.62, 1.02, 1.1], c: [0.1, 0.36, 0.7], sign: 'star' },
@@ -299,11 +299,20 @@ function ball(name) {
     const [mx, my] = list.reduce((s, q) => [s[0] + q[0] / list.length, s[1] + q[1] / list.length], [0, 0]);
     pos.push(mx, my, on(mx, my) + 0.01);
     col.push(...k);
-    for (const [x, y] of list) {
-      pos.push(x, y, on(x, y));
-      col.push(...k);
+    // rings, so that it lies on the round ball and does not sink into it
+    const L9 = list.length;
+    for (const f of [0.35, 0.7, 1])
+      for (const [x, y] of list) {
+        const X = lerp(mx, x, f),
+          Y = lerp(my, y, f);
+        pos.push(X, Y, on(X, Y) + 0.01);
+        col.push(...k);
+      }
+    for (let i = 0; i < L9; i++) {
+      const j = (i + 1) % L9;
+      tri.push(o, o + 1 + i, o + 1 + j);
+      for (const r of [0, L9]) tri.push(o + 1 + r + i, o + 1 + r + L9 + i, o + 1 + r + L9 + j, o + 1 + r + i, o + 1 + r + L9 + j, o + 1 + r + j);
     }
-    for (let i = 1; i <= list.length; i++) tri.push(o, o + i, o + (i % list.length) + 1);
   };
   if (D.sign === 'star')
     flat(
@@ -586,7 +595,7 @@ export function ear(bag, name, { at, out, look, s, paint, bone }) {
       l = Math.hypot(side[0], side[2]) || 1,
       d = [side[0] / l, side[2] / l],
       p = (u, y, r) => [at[0] + d[0] * u * s, at[1] + y * s, at[2] + d[1] * u * s, r * s];
-    bag.tube([p(-0.3, 0.02, 0.2), p(0.12, 0.16, 0.3), p(0.42, -0.2, 0.38), p(0.5, -0.72, 0.4), p(0.44, -1.1, 0.24)], {
+    bag.tube([p(-0.3, 0.02, 0.2), p(0.12, 0.12, 0.28), p(0.42, -0.2, 0.34), p(0.5, -0.66, 0.36), p(0.44, -1.0, 0.22)], {
       ...P,
       up: [d[0], 0.25, d[1]],
       flat: 0.3,
@@ -659,16 +668,19 @@ export function tail(bag, name, { at, back, s, paint, bone, hair, tip = null }) 
 export function mane(bag, name, { line, s, hair, paint, bone, head, front, swap = false }) {
   if (name === 'none') return;
   const n = line.length,
-    at = (t) => {
-      const q = clamp(t) * (n - 1),
-        i = Math.min(n - 2, q | 0),
-        f = q - i,
+    far = [0];
+  for (let i = 1; i < n; i++) far.push(far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  const at = (t) => {
+      // t: how far along the line, measured on it
+      const q = clamp(t) * far[n - 1];
+      let i = 0;
+      while (i < n - 2 && far[i + 1] < q) i++;
+      const f = clamp((q - far[i]) / (far[i + 1] - far[i] || 1)),
         A = line[i],
         B = line[i + 1];
       return [lerp(A[0], B[0], f), lerp(A[1], B[1], f), lerp(A[2], B[2], f), lerp(A[3], B[3], f), lerp(A[4], B[4], f)];
     };
-  let len = 0;
-  for (let i = 1; i < n; i++) len += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+  const len = far[n - 1];
   const count = (gap, most) => clamp(Math.round(len / gap), 3, most);
   if (name === 'horse' || name === 'rainbow') {
     const N = count(0.1 * s ** 0.5, 9);
@@ -725,7 +737,7 @@ export function mane(bag, name, { line, s, hair, paint, bone, head, front, swap 
       }
   } else if (name === 'spikes' || name === 'plates') {
     const wide = name === 'plates',
-      N = count(wide ? 0.17 * s : 0.13 * s, 9);
+      N = wide ? count(0.12 * s, 11) : count(0.13 * s, 9);
     for (let i = 0; i < N; i++) {
       const t = (i + 0.4) / N,
         [x, y, , nx, ny] = at(t),
@@ -769,7 +781,7 @@ export function hairOf(paint, own = null) {
   for (let i = 0; i < 5; i++) {
     const q = new THREE.Color(),
       grey = h.s < 0.14;
-    q.setHSL((grey ? 0.07 : h.h + 0.955 + i * 0.008) % 1, grey ? 0.42 : clamp(h.s * 1.05, 0.35, 0.9), h.l > 0.34 ? clamp(h.l * 0.52, 0.2, 0.42) + i * 0.022 : clamp(h.l + 0.34 + i * 0.03, 0.5, 0.78), THREE.SRGBColorSpace);
+    q.setHSL((grey ? 0.07 : h.h + 0.972 + i * 0.008) % 1, grey ? 0.42 : clamp(h.s * 1.05, 0.35, 0.9), h.l > 0.34 ? clamp(h.l * 0.6, 0.26, 0.5) + i * 0.022 : clamp(h.l + 0.34 + i * 0.03, 0.5, 0.78), THREE.SRGBColorSpace);
     out.push([q.r, q.g, q.b, 0.5]);
   }
   return (k) => out[Math.floor((((k % 1) + 1) % 1) * 5)];
@@ -829,7 +841,7 @@ export function foot(bag, name, { x, z, r, h, dir, front = false, paint, bone, t
 /** Points of a wing in its own plane: u away from the body, v up along the back. put(u, v, d) -> [x, y, z]; bone(t) from shoulder to tip. */
 export function featherWing(bag, { put, bone, paint, s, side, col }) {
   for (let row = 0; row < 2; row++) {
-    const N = row ? 5 : 7;
+    const N = row ? 6 : 8;
     for (let i = 0; i < N; i++) {
       const t = i / (N - 1),
         root = [lerp(0.02, 0.62, t) * s, lerp(0.0, 0.34, t) * s],
@@ -837,10 +849,10 @@ export function featherWing(bag, { put, bone, paint, s, side, col }) {
         l = (row ? 0.42 : lerp(0.52, 0.92, Math.sin(t * 2.1))) * s,
         d = (row ? 0.035 : 0) * side,
         p = (k, r) => [...put(root[0] + Math.cos(a) * l * k, root[1] + Math.sin(a) * l * k, d + k * 0.02), r * s];
-      bag.tube([p(-0.12, 0.05), p(0.25, row ? 0.1 : 0.085), p(0.72, row ? 0.1 : 0.09), p(1.02, 0.02)], {
+      bag.tube([p(-0.12, 0.06), p(0.25, row ? 0.12 : 0.115), p(0.74, row ? 0.125 : 0.13), p(1.02, 0.045)], {
         n: 7,
         m: 6,
-        flat: 0.22,
+        flat: 0.16,
         round: 0.5,
         up: put.up,
         paint,

@@ -6,22 +6,95 @@ import { writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 //   world <garden|wild> <w>x<h> [ids]: in the real world: every want made, alive, chosen, changed by the row of buttons, kept after reopening (L-2)
 if (process.argv[2] === 'world') await inWorld(process.argv[3], process.argv[4], process.argv[5]);
-async function inWorld(world, size, only) {
+async function inWorld(world, size = '402x874', only) {
   const { open } = await import('./kit_test.mjs'),
-    T = await open({ world, size }),
-    GARDEN = ['cat', 'dog', 'rabbit', 'duck', 'hedgehog', 'horse'],
-    WILD = ['longneck', 'threehorn', 'plateback', 'bigjaw', 'flyer', 'unicorn', 'pegasus', 'dragon'],
-    ids = only ? only.split(',') : world === 'garden' ? GARDEN : WILD,
+    T = await open({ world, size, name: 'look' }),
+    LIST = { garden: ['cat', 'dog', 'rabbit', 'duck', 'hedgehog', 'horse'], wild: ['longneck', 'threehorn', 'plateback', 'bigjaw', 'flyer', 'unicorn', 'pegasus', 'dragon'] },
+    list = only ? only.split(',') : LIST[world],
     { animalLine } = await animals(),
-    wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  for (const id of ids) {
-    await T.ev(`window.__kit = 0`);
-    // the thing as a save would hold it: outline and painting of the child, and the picked animal
-    const line = animalLine(id).map(([x, y], i) => [x * 0.86 + 0.015 * Math.sin(i * 2.3), y * 0.9 + 0.015 * Math.cos(i * 1.7)]);
-    await T.plant(id, line);
-    await wait(500);
+    wait = (ms) => new Promise((r) => setTimeout(r, ms)),
+    of = (id) => `(()=>{const t=G.kit.things.find(q=>q.data.want==='${id}'),b=t&&G.kit.body(t);return {t,c:b&&(b.friend||b.c)}})()`;
+  try {
+    await T.ev(`[...G.kit.things].forEach(t=>G.kit.remove(t));0`);
+    await T.ev(`G.kit.mode&&G.kit.stage!=='play'&&0`);
+    for (let i = 0; i < 6 && (await T.d()).stage !== 'play'; i++) {
+      const s = (await T.d()).stage;
+      if (s === 'paint') await T.act('done');
+      else if (await T.has('back')) await T.act('back');
+      else break;
+      await wait(400);
+    }
+    await T.ev(`[...G.kit.things].forEach(t=>G.kit.remove(t));0`);
+    const n = list.length,
+      lines = Object.fromEntries(list.map((id) => [id, animalLine(id).map(([x, y], i) => [+(x * 0.88 + 0.02 * Math.sin(i * 2.3)).toFixed(3), +(y * 0.92 + 0.02 * Math.cos(i * 1.7)).toFixed(3)])]));
+    // the way a save holds them: outline and painting of the child, and the picked animal
+    const ms = await T.ev(`(()=>{const k=G.kit,L=${JSON.stringify(lines)},ms=[],col=['#f39a3c','#c98a52','#e9dccb','#ffd62e','#5aa6e0','#b57ae0','#ff9ed0','#36b28a'];
+      Object.entries(L).forEach(([id,P],i)=>{const a=k.artFrom([P],{base:col[i%8]}),t0=performance.now();
+        k.add('${world === 'garden' ? 'animal' : 'friend'}',{parts:{body:a},data:{want:id,out:1,${world === 'garden' ? '' : `[/uni|peg/.test(id)?'uni':'dino']:1`}},x:-1.4+(i%4)*.95,z:i<4?1.2:-.6});ms.push(Math.round(performance.now()-t0))});return ms})()`);
+    console.log('   build ms', JSON.stringify(ms));
+    await wait(1800);
+    await T.pic('all');
+    T.ok('all alive as their animal', await T.ev(`${JSON.stringify(list)}.every(id=>{const q=${of('X').replace("'X'", 'id')};return q.c&&q.c.plan.animal&&q.c.plan.animal.id===id})`));
+    const same = [];
+    for (const id of list) {
+      await T.ev(`G.kit.choose(${of(id)}.t);0`);
+      await T.act('look');
+      T.ok(id + ': the row opens', await T.until(() => T.has('look-dice'), 3000));
+      const rows = await T.ev(`new Set([...document.querySelectorAll('.row [data-act], [data-act]')].filter(b=>b.offsetWidth&&/^(look|close)/.test(b.dataset.act)).map(b=>Math.round(b.getBoundingClientRect().top/12))).size`);
+      if (id === list[0]) {
+        T.ok('at most two rows of buttons: ' + rows, rows <= 2);
+        await T.pic('row');
+      }
+      const k = ['eye', 'mouth', 'ear', 'tail', 'coat', 'mark', 'mane'][list.indexOf(id) % 7];
+      const reach = async (a) => {
+        for (let i = 0; i < 5 && !(await T.has(a)); i++) await T.act('look-more');
+        await T.act(a);
+      };
+      await reach('look-' + k);
+      await wait(120);
+      if (id === list[0]) await T.pic('row-' + k);
+      await reach(`look-${k}-3`);
+      T.ok(`${id}: ${k} 3 is worn at once and kept`, await T.ev(`(()=>{const q=${of(id)};return q.t.data.look.${k}===3&&q.c.wears().${k}===3})()`));
+      await T.act('close-tray');
+      await wait(100);
+      await reach('look-dice');
+      await wait(100);
+      T.ok(id + ': dice', await T.ev(`Object.keys(${of(id)}.t.data.look).length===7`));
+      await reach('look-undo');
+      await wait(100);
+      const undone = await T.ev(`JSON.stringify(${of(id)}.t.data.look||{})`);
+      T.ok(id + ': a way back ' + undone, undone === '{}');
+      await reach('look-undo');
+      await wait(100);
+      T.ok(id + ': and forward again', await T.ev(`Object.keys(${of(id)}.t.data.look||{}).length===7`));
+      await T.act('close-tray');
+      await wait(100);
+      T.ok(id + ': back at its tools', (await T.d()).stage === 'chosen');
+      await T.act('chosen');
+      same.push(await T.ev(`JSON.stringify(${of(id)}.t.data.look)`));
+    }
+    await wait(600);
+    await T.pic('dressed');
+    await T.reopen();
+    await wait(1200);
+    const after = [];
+    for (const id of list) after.push(await T.ev(`(()=>{const q=${of(id)};return q.c&&q.c.plan.animal?JSON.stringify(q.t.data.look):''})()`));
+    T.ok(n + ' kept after reopening, with their look', after.join() === same.join());
+    // riding: it sits on what moves, and comes down when it stops
+    const r = await T.ev(`new Promise(r=>{const q=${of(list[0])},t0=performance.now();let done=0,far=0;const at=()=>{const t=(performance.now()-t0)/1000;return t<2.2?{x:.4*Math.sin(t*3),y:.9,z:.8,tilt:.3*Math.sin(t*3)}:null};
+      q.c.wish('ride',{at,done:()=>done++});const look=()=>{const t=(performance.now()-t0)/1000,p=at();if(t>.8&&p)far=Math.max(far,Math.hypot(q.c.x-p.x,q.c.y-p.y,q.c.z-p.z));t<4?requestAnimationFrame(look):r({done,far:+far.toFixed(2),riding:!!q.c.riding,air:+q.c.air.toFixed(2)})};look()})`);
+    T.ok('ride: stays on the seat, hops down once ' + JSON.stringify(r), r.done === 1 && r.far < 0.12 && !r.riding && r.air < 0.05);
+    const cost = await T.ev(`new Promise(r=>{let n=0,s=0;const L=G.kit.things.map(t=>G.kit.body(t)).filter(b=>b&&b.step);L.forEach(b=>{const f=b.step;b.step=(...a)=>{const q=performance.now();const v=f(...a);s+=performance.now()-q;return v}});const go=()=>++n<120?requestAnimationFrame(go):r(+(s/120).toFixed(2));go()})`);
+    const d = await T.d(),
+      set = await T.ev(`(()=>{const c=${of(list[0])}.c,l=[];for(let i=0;i<12;i++){const t=performance.now();c.setLook({eye:i%8,ear:i%7,mane:i%6,tail:i%8});l.push(performance.now()-t)}return Math.max(...l).toFixed(1)})()`);
+    console.log(`   ${n} animals: a step of all ${cost} ms, calls ${d.calls}, triangles ${d.triangles}; longest setLook ${set} ms`);
+    await T.clean();
+  } catch (e) {
+    T.ok('DRIVER ' + e.message, false);
+    await T.pic('broken');
+    console.log(JSON.stringify(await T.errors()).slice(0, 900));
   }
-  await T.end();
+  process.exit((await T.end()) ? 1 : 0);
 }
 async function animals() {
   const f = `out/animals${process.pid}.mjs`;
@@ -105,7 +178,7 @@ const PLAY = {
     const L = await ev('STAND.LOOKS');
     for (const k in L) {
       const close = k === 'eye' || k === 'mouth';
-      await show('l-' + k, L[k].map((_, i) => ({ id: k === 'mouth' ? 'dog' : k === 'mane' ? 'horse' : 'cat', plain: k === 'mark' || k === 'coat', look: { [k]: i }, ...(close ? { near: 3, turn: 0.5 } : { turn: 0.35 }) })));
+      await show('l-' + k, L[k].map((_, i) => ({ id: k === 'mouth' ? 'dog' : k === 'mane' ? 'horse' : 'cat', plain: k === 'mark' || k === 'coat', look: { [k]: i }, ...(close ? { near: k === "mouth" ? 1.7 : 3, turn: 0.5 } : { turn: 0.35 }) })));
     }
   },
   async walk(speed = 'go') {
