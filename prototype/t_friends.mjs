@@ -52,6 +52,12 @@ if (how === 'drawn' || how === 'half') {
   }
   sheet('parts', 4);
 }
+if (how === 'tex') {
+  await born(list[0], HANDS.shaky(FRIENDS[list[0]]));
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync('out/z-tex.png', Buffer.from((await T.ev(`G.kit.things[0].art.tex.toDataURL()`)).split(',')[1], 'base64'));
+  console.log(await T.ev(`(()=>{const t=G.kit.things[0],c=G.kit.body(t).friend;return JSON.stringify({relief:!!t.art.relief,lines:t.art.lines.length,own:c.plan.eyes,free:c.plan.free.face})})()`));
+}
 if (how === 'keep') {
   // everything is seen exactly once, and the last choice of the child counts
   const see = () =>

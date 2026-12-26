@@ -44,3 +44,10 @@ Fourth round, the animals of the picked pictures (all additions):
   wish('ride', { at: () => ({ x, y, z, tilt, heading? }), done }): hops on, sits at y, tilts to the left with tilt (radians, as the viewer sees it). It ends when at() returns null, at wish('stop'),
     or when the child takes it (other wishes that would move it are not heard); then it hops down and done(c) is called once.   c.riding tells.
   Cost now: ONE skinned mesh of 7-12k triangles and a soft spot = 2 draw calls per animal, whatever it wears.   Try-out: node t_look.mjs sheet (stand.js).
+Fifth round, the friends that are traced along the dots (all additions):
+  readCreature(..., { want, dir }): dir = 1 | -1 when it is known which way the drawing looks (the dots know it); without it the drawing is asked as before.
+  c.setOwn({ horn, spikes, wings, mane, tail }, tint): which kinds the child has drawn or painted itself. The body leaves its own of that kind out, so that each is seen once; the parts come with addPart as before,
+    and on an animal they slide to its brow, back, nape or tail and are made smaller when they are too big for it. tint = { wings: '#..', ... }: colours for what the body brings itself.
+  c.extent() -> { x, y, w, h } of all of it, with wings, horns and tail, in drawing units: for showing it whole.   c.near(true): close to the glass, it flies only a little above the ground.
+  While c.watch(f) is true (c.star9), the others that stand before it on the glass run to the side or behind it, and nobody starts a stroll.
+  wild-life.js: body.owns(kind) tells whether the child made it. The last choice counts: a tail or mane out of the look row takes the place of the drawn one, a new drawing takes the place of the look.
