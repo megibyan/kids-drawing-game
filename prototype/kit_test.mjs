@@ -207,7 +207,12 @@ export async function open({
       await T.tap(...(await T.rect(a)));
       await z(60);
     },
+    async free() {
+      // the question what it shall be: the free pencil
+      if (await T.has('want-free')) await T.act('want-free'), await z(350);
+    },
     async draw(p, ms = 6) {
+      await T.free();
       const { paper: P } = await T.d();
       if (!P) throw Error('no paper');
       await T.drag(

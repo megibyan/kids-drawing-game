@@ -56,7 +56,7 @@ if (part === 'ask' || part === 'no') {
   await b('mouseReleased');
   await z(500);
   if (part === 'no') {
-    T.ok('refused: the card says why, no mirror', (await T.ev(`document.querySelector('.card').textContent.includes('not allowed')`)) && !(await st()));
+    T.ok('refused: the card says why, no mirror', (await T.ev(`document.querySelector('.card').textContent.match(/not allowed|nicht erlaubt/)!==null`)) && !(await st()));
     await T.act('face-no');
     T.ok('back on the stage', !(await T.has('face-no')) && (await T.d()).stage === 'play');
   } else T.ok('held: the mirror opens', await T.until(async () => (await st()) === 'see', 5000));

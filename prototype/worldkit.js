@@ -124,7 +124,7 @@ const dark = (c) => {
 };
 
 /** strokes: [[[x, y], ...], ...] in paper units, y up. Whatever was drawn becomes one body with that outline. */
-export function artFrom(strokes, { tidy = 0.12, neat = null, base = '#fffdf6', finish = 'glass', was = null } = {}) {
+export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain = false, base = '#fffdf6', finish = 'glass', was = null } = {}) {
   strokes = strokes.filter((s) => s.length);
   const n = strokes.reduce((a, s) => a + s.length, 0),
     k = Math.max(1, Math.ceil(n / 1600)); // a very long scribble keeps its form with fewer points
@@ -136,8 +136,9 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, base = '#fffdf6', f
     relief = null;
   try {
     if (S.length) {
-      const B = bodyFromStrokes(S.map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
+      const B = bodyFromStrokes((mend ? mend(S) : S).map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
         f = B.fit;
+      if (plain) B.inside = B.inside.slice(0, B.own); // along a dotted shape a line beside the edge is no decoration
       const q = 1 / (f.k * 300),
         at = { x: r3(-f.x * q), y: r3(-f.y * q), s: r3(q) };
       points = r3s(neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy));
@@ -169,6 +170,15 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, base = '#fffdf6', f
   return { points, relief, lines: S.map(r3s), frame, tex, finish: was ? was.finish : finish };
 }
 /** For grown-ups: a shaky drawing (dotted) and what it becomes. shape = { lines: [stroke, ...], part, color } */
+/** Only the outline, in paper units: what the lines on the paper would become now. */
+export function outlineOf(strokes, { tidy = 0.12, neat = null, mend = null } = {}) {
+  const S = strokes.filter((s) => s.length),
+    B = bodyFromStrokes((mend ? mend(S) : S).map((s) => s.map(([x, y]) => [x * 300, y * 300]))),
+    f = B.fit,
+    q = 1 / (f.k * 300),
+    at = { x: -f.x * q, y: -f.y * q, s: q };
+  return (neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy)).map(([x, y]) => [at.x + x * q, at.y + y * q]);
+}
 export function helpPicture(c, list, t) {
   const x = c.getContext('2d'),
     w = c.width,
@@ -431,7 +441,9 @@ function run(def, host, env) {
     const T = port ? 122 : 12,
       f = Math.max(T + 200, (stage === 'draw' && partOf(job).on === 'scene' ? H : ui.footTop()) - 20),
       r = Math.min((f - T) * 0.48, W * 0.46, 330);
-    return { x: W / 2, y: T + (f - T) / 2, r };
+    const P = { x: W / 2, y: T + (f - T) / 2, r },
+      F = stage === 'draw' && partOf(job).focus && partOf(job).focus(job, kit); // [x, y, half height]: this part of the paper is looked at closely
+    return F ? { x: P.x - (F[0] * r) / F[2], y: P.y + (F[1] * r) / F[2], r: r / F[2] } : P;
   };
   const toGlass = ([a, b], P = paper()) => [P.x + a * P.r, P.y - b * P.r],
     toPaper = ([a, b], P = paper()) => [(a - P.x) / P.r, (P.y - b) / P.r];
@@ -937,6 +949,17 @@ function run(def, host, env) {
   }
 
   // ---- drawing: a job goes through 'draw' and 'paint' and ends as a thing or as a part of one
+  /** How this job's lines are helped: closed where they were left open, tidied as the grown-ups like it. */
+  const helped = (P, j) => ({ tidy: helpFor(P), neat: P.neat && ((p, t, f) => P.neat(p, t, f, j, kit)), mend: P.mend && ((s) => P.mend(s, j, kit)), plain: !!P.focus && !!P.focus(j, kit) });
+  let seen9 = null; // what the lines would become, shown under them while the child draws
+  function foresee() {
+    seen9 = null;
+    const P = stage === 'draw' && partOf(job);
+    if (P && P.mend && strokes.length) seen9 = guard(() => outlineOf(strokes, helped(P, job)), null);
+  }
+  /** The other hand: with it every line on one side is drawn on the other side as well. */
+  let twin = false;
+  const twinOf = (s) => (twin && partOf(job).twin && s.length > 1 && (s.every((p) => p[0] < 0.045) || s.every((p) => p[0] > -0.045)) ? s.map(([a, b]) => [-a, b]) : null);
   function begin(j) {
     if (!KINDS[j.kind]) return;
     if (!j.id && things.length >= max) {
@@ -963,6 +986,8 @@ function run(def, host, env) {
       return;
     }
     stage = 'draw';
+    twin = !!j.twin;
+    foresee();
     save();
     say();
     const P = partOf(job);
@@ -991,7 +1016,7 @@ function run(def, host, env) {
   function drawn() {
     if (!strokes.length || stage !== 'draw') return;
     const P = partOf(job),
-      art = artFrom(strokes, { tidy: helpFor(P), neat: P.neat, base: P.base, finish: P.finish || 'glass', was: job.back || job.had }),
+      art = artFrom(strokes, { ...helped(P, job), base: P.base, finish: P.finish || 'glass', was: job.back || job.had }),
       S = strokes.flat().map((p) => toGlass(p));
     job.fresh = true;
     if (P.on === 'scene' && !job.id && V) {
@@ -1345,6 +1370,7 @@ function run(def, host, env) {
       job.back = a;
       strokes = a.lines.map((s) => s.map((p) => p.slice()));
       stage = 'draw';
+      foresee();
       ding(3);
       save();
       say();
@@ -1434,13 +1460,29 @@ function run(def, host, env) {
           'Take the last line back',
           PIC.undo,
           () => {
-            strokes.pop();
+            if (strokes.pop().twin) strokes.pop();
+            foresee();
             ding(1);
             save();
             say();
           },
           { off: !strokes.length },
         ),
+        ...(P.twin
+          ? [
+              button(
+                'twin',
+                'Draw both sides at once',
+                PIC.twin,
+                () => {
+                  twin = !twin;
+                  ding(twin ? 5 : 2);
+                  say();
+                },
+                { on: twin },
+              ),
+            ]
+          : []),
         button('ready', 'Ready', PIC.check, drawn, { bg: '#1f9d57', gap: 1, off: !strokes.length }),
       ];
     }
@@ -1598,7 +1640,7 @@ function run(def, host, env) {
         const P = partOf({ kind: t.kind, part }),
           a = t.parts[part];
         if (!P.neat || !a || !a.lines || !a.lines.length) continue;
-        const b = guard(() => artFrom(a.lines, { tidy: helpFor(P), neat: P.neat }), null);
+        const b = guard(() => artFrom(a.lines, helped(P, { id: t.id, kind: t.kind, part, data: t.data })), null);
         if (!b || JSON.stringify(b.points) === JSON.stringify(a.points)) continue;
         a.points = b.points;
         a.thumb = null;
@@ -2127,6 +2169,7 @@ function run(def, host, env) {
       if (await openJob()) {
         strokes = linesOf(a.strokes);
         stage = 'draw';
+        foresee();
       }
     } else if (a.s === 'paint') {
       const art = await openArt(a.art);
@@ -2538,6 +2581,13 @@ function run(def, host, env) {
       return;
     }
     if (d.draw) {
+      const s = twinOf(strokes[strokes.length - 1]);
+      if (s) {
+        s.twin = true;
+        strokes.push(s);
+        sparkle(toGlass(s[s.length - 1]), 6);
+      }
+      foresee();
       ding(4, 0, 0.04);
       sparkle(d.q, 6);
       save();
@@ -2729,7 +2779,16 @@ function run(def, host, env) {
         x.restore();
       }
       x.lineCap = x.lineJoin = 'round';
-      const L = strokes.map((s) => s.map((p) => toGlass(p, P)));
+      if (seen9 && strokes.length) {
+        // the cloth is there already while it is being drawn
+        x.beginPath();
+        seen9.forEach((p) => x.lineTo(...toGlass(p, P)));
+        x.closePath();
+        x.fillStyle = Q.cloth || 'rgba(255,255,255,.5)';
+        x.fill();
+      }
+      const T = down && down.draw && strokes.length ? twinOf(strokes[strokes.length - 1]) : null,
+        L = (T ? [...strokes, T] : strokes).map((s) => s.map((p) => toGlass(p, P)));
       for (const [c, w] of scene
         ? [
             ['rgba(70,50,130,.4)', 20],

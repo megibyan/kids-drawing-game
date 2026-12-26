@@ -26,6 +26,10 @@ export const PIC = {
     '<circle cx="24" cy="24" r="7"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.300 11.300l4.200 4.200M32.500 32.500l4.200 4.200M36.700 11.300l-4.200 4.200M15.500 32.500l-4.200 4.200"/>',
     30,
   ),
+  twin: pic(
+    '<path d="M24 7v35" stroke="#1b2a63" stroke-width="2.600" stroke-dasharray=".1 5"/><path d="M20 14C10 4 4 10 6 18c1 5 5 6 8 6-5 2-6 9-2 12 4 2 8-4 8-10z" fill="#ff7eb6" stroke="#1b2a63" stroke-width="2.200"/><path d="M28 14c10-10 16-4 14 4-1 5-5 6-8 6 5 2 6 9 2 12-4 2-8-4-8-10z" fill="#ffd257" stroke="#1b2a63" stroke-width="2.200"/>',
+    70,
+  ),
   undo: pic(
     '<path d="M12 40h15a11 11 0 0 0 0-22H12" stroke="#2b78f0" stroke-width="6"/><path d="M20 6L7 18l13 12z" fill="#2b78f0" stroke="#2b78f0" stroke-width="3"/>',
     70,

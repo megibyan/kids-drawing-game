@@ -7,6 +7,7 @@ import { holesOf, sparksOf } from './relief.js';
 import { finishIcons } from './finish.js';
 import { makeBody, CAST } from './dress-body.js';
 import { Mover } from './dress-pose.js';
+import { WANTS, wantsFor, wantPic, mend, magnet, drawGuide } from './dress-want.js';
 import { CLOTH_BONES, CUTS, ClothMover, wearCloth, readPlace, kindOf, clothTime, clothSamples, boxOf, cutLegs } from './cloth.js';
 import { buildStage, SETS, MOODS, WALL } from './dress-stage.js';
 import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
@@ -36,7 +37,7 @@ let S = null; // what belongs to the running world: made in start(), forgotten i
 const kids = (kit) => kit.things.filter((t) => t.kind === 'child');
 const clothes = (kit) => kit.things.filter((t) => t.kind === 'cloth');
 const wornBy = (kit, id) => clothes(kit).filter((t) => t.data.on === id);
-const isSignOf = (t) => !!t.data.slot && kindOf(t.data.slot, pointsOf(t)) === 'sign';
+const isSignOf = (t) => !!t.data.slot && !t.data.want && kindOf(t.data.slot, pointsOf(t)) === 'sign';
 const who = (kit) => kids(kit).find((t) => t.id === kit.state.cur) || kids(kit)[0] || null;
 const figure = (kit, id) => {
   const t = id && kit.find(id),
@@ -180,13 +181,14 @@ class Figure {
   wear(c) {
     this.off(c.id, true);
     const points = pointsOf(c),
-      k = kindOf(c.data.slot, points),
+      k = kindOf(c.data.slot, points, !!c.data.want),
       sign = k === 'sign',
       same = wornBy(this.kit, this.t.id).filter((q) => q !== c && q.data.slot === 'body' && this.worn.has(q.id) && this.worn.get(q.id).info.kind !== 'sign');
     const layer = c.data.slot === 'body' && !sign ? Math.min(4, RANK[k] + same.filter((q) => RANK[this.worn.get(q.id).info.kind] === RANK[k]).length) : 0;
     const w = wearCloth(this.body, {
       points,
       slot: c.data.slot,
+      whole: !!c.data.want, // the child said what it is: never a patch
       fabric: FABRIC[c.art.finish] || 'silk',
       paint: paintOf(c),
       relief: reliefOf(c.art),
@@ -508,7 +510,7 @@ function cheer(kit, t) {
 function moveTo(kit, t, slot) {
   const b = boxOf(pointsOf(t)),
     to = { head: [0, 1.1 + b.h / 2], face: [0, 0.94], body: [0, 0.79 - b.h / 2], back: [0, 0.77 - b.h / 2], wings: [0, 0.66], hand: [0.36, 0.59] }[slot];
-  if (slot === 'body' && kindOf('body', pointsOf(t)) === 'sign') to[1] = 0.6;
+  if (slot === 'body' && !t.data.want && kindOf('body', pointsOf(t)) === 'sign') to[1] = 0.6;
   if (t.data.slot !== slot) shift(t, to[0] - b.cx, to[1] - b.cy);
   t.data.fixed = 1;
   const id = kit.find(t.data.on) ? t.data.on : (who(kit) || {}).id;
@@ -580,9 +582,31 @@ const kidsTray = (kit) =>
 function draw(kit, view, t) {
   const f = t || who(kit) || bringKid(kit, 'a');
   kit.state.cur = f.id;
-  kit.begin({ kind: 'cloth', data: { on: f.id, view } });
-  if (view === 'back') kit.ghost('draw-back', () => ghostPath(kit, CAPE));
+  const start = (want) => {
+    const w = WANTS[want];
+    kit.tray(null);
+    kit.begin({ kind: 'cloth', twin: !!w && !w.one, data: { on: f.id, view, ...(w ? { want, slot: w.slot, fixed: 1 } : {}) } });
+    if (w) kit.ghost('draw-' + want, () => ghostPath(kit, w.lines[0]));
+    else if (view === 'back') kit.ghost('draw-back', () => ghostPath(kit, CAPE));
+  };
+  kit.choose(null);
+  wantTray(kit, view, start);
 }
+/** What shall it be? The free pencil comes first; every other picture lies dotted on the child to draw along, or to draw differently. */
+function wantTray(kit, view, start, page = 0) {
+  const n = perRow(kit),
+    cells = (kit.port ? n * 2 : n) - 1, // the way back takes one
+    all = [
+      { id: 'want-free', name: 'Draw whatever you like', pic: ART.free, bg: '#fff1c4', tap: () => start(null) },
+      ...wantsFor(view).map((id) => ({ id: 'want-' + id, name: WANT_NAMES[id], pic: wantPic(pic, id), tap: () => start(id) })),
+    ];
+  if (all.length <= cells) return kit.tray(all);
+  const size = cells - 1,
+    last = Math.ceil(all.length / size) - 1,
+    at9 = page > last ? 0 : page;
+  kit.tray([...all.slice(at9 * size, (at9 + 1) * size), { id: 'want-more', name: 'More to draw', pic: ART.more, bg: '#fff1c4', tap: () => wantTray(kit, view, start, at9 + 1) }]);
+}
+const WANT_NAMES = { dress: 'A dress', crown: 'A crown', trousers: 'Trousers', top: 'A shirt', skirt: 'A skirt', hat: 'A hat', mask: 'A mask', shoes: 'Shoes', wand: 'A magic wand', cape: 'A cape', wings: 'Wings' };
 const ghostPath = (kit, P) => {
   const q = kit.paper();
   return P.map(([x, y]) => [q.x + x * q.r, q.y - y * q.r]);
@@ -893,7 +917,8 @@ function goal(kit) {
     if (t) {
       const d = (H * UNIT) / (2 * tv * P.r),
         y = MID + ((P.y - H / 2) * UNIT) / P.r;
-      return [t.x, y, t.z + d, t.x, y, t.z];
+      const x = t.x + ((W / 2 - P.x) * UNIT) / P.r;
+      return [x, y, t.z + d, x, y, t.z];
     }
   }
   if (stage === STAGE) return editorView(kit, footOf(kit), tv);
@@ -936,7 +961,17 @@ function shoot(kit, dt) {
 }
 
 // ---------------------------------------------------------------- the world
-const CLOTH = { base: '#fff7ea', tidy: 0.06, neat: (p, t, f) => neat(p, t, -f.x / f.s), demo: DRESS, under: underDoll };
+const wantOf = (job, kit) => (job && job.data && job.data.want) || (job && job.id && ((kit.find(job.id) || {}).data || {}).want) || null;
+const CLOTH = {
+  base: '#fff7ea',
+  tidy: 0.06,
+  neat: (p, t, f, job, kit) => neat(kit ? magnet(p, t, f, wantOf(job, kit)) : p, t, -f.x / f.s),
+  mend: (s, job, kit) => mend(s, wantOf(job, kit)),
+  focus: (job, kit) => (WANTS[wantOf(job, kit)] || {}).focus,
+  twin: true,
+  demo: DRESS,
+  under: underDoll,
+};
 // for grown-ups: a dress and a crown as a small child draws them, a little shaky and longer on one side
 const shaky = (p, n = 9) => {
   const o = [];
@@ -1184,6 +1219,7 @@ function underDoll(x, P, job, kit) {
   g.addColorStop(1, 'rgba(255,250,236,0)');
   x.fillStyle = g;
   x.fillRect(0, 0, kit.W, kit.H);
+  drawGuide(x, P, wantOf(job, kit), kit.calm ? 0 : performance.now() / 1000);
 }
 
 export const dressWorld = makeWorld({
