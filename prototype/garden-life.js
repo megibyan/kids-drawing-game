@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { readCreature, makeCreature } from './creatures.js';
 import { groundAt } from './garden-place.js';
 import { coarser, levels } from './garden-slim.js';
+import { playDropped, playLeave } from './garden-play.js';
 
 const TAU = Math.PI * 2,
   rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
@@ -572,6 +573,13 @@ export function makeAnimal(t, kit, worldOf) {
     use = levels(o, G.userData.lists);
   });
   const follow = () => root.position.set(c.x, kit.ground(c.x, c.z), c.z);
+  // While it plays on something, a call has to wait until it is down again (garden-play.js sees `later` and lets it off).
+  const wish = c.wish;
+  c.wish = (what, a) => {
+    if (!me.ride || !['come', 'go', 'run', 'eat', 'play'].includes(what)) return wish(what, a);
+    me.later = () => wish(what, a);
+    return c;
+  };
   const me = {
     root,
     c,
@@ -579,6 +587,43 @@ export function makeAnimal(t, kit, worldOf) {
     busy: 0,
     fresh: 0,
     world,
+    /** How it is carried along by a swing, a slide or a boat. at(dt) -> { x, y, z, tilt, fit, h }: place of its feet, how far it leans on the glass,
+        its size there, the way it looks. When creatures.js knows the wish `ride`, only rideOn, rideOff and rideStep change. */
+    ride: null,
+    fit: 1,
+    later: null,
+    wish9: wish,
+    rideOn(at) {
+      me.ride = at;
+      c.go = null;
+      c.root.rotation.order = 'ZYX'; // so that leaning is always leaning to the side of the glass
+    },
+    rideOff() {
+      me.ride = null;
+      c.held = null;
+      if (c.mode === 'sit') c.mode = 'awake';
+      me.size9(1);
+    },
+    /** Its size without what a small window or boat makes of it. */
+    full: () => base * t.s * me.small,
+    size9(k) {
+      me.fit = k;
+      c.size = me.full() * k; // not resize(): that wobbles, and this happens in every picture
+    },
+    rideStep(dt) {
+      const q = me.ride(dt),
+        y = kit.ground(q.x, q.z);
+      if (!me.ride) return;
+      c.x = q.x;
+      c.z = q.z;
+      c.air = q.y - y;
+      c.held = { x: q.x, z: q.z, y: c.air };
+      if (q.h !== undefined) c.heading = q.h;
+      me.size9(q.fit);
+      c.update(dt, world);
+      c.root.rotation.z = q.tilt;
+      root.position.set(q.x, q.y, q.z);
+    },
     /** Half the length of the whole drawing, tail and all. */
     half: () => plan.box.w * 0.5 * c.size + 0.06,
     /** From middle to middle on both sides, at the depth z. */
@@ -591,13 +636,14 @@ export function makeAnimal(t, kit, worldOf) {
       use(on ? 'coarse' : 'full');
       if (Math.abs(k - me.small) < 0.003) return;
       me.small = lerp(me.small, k, 1 - Math.exp(-dt * 3));
-      c.resize(base * t.s * me.small);
+      c.resize(me.full() * me.fit);
     },
     small: 1,
     step(dt) {
+      if (last.s !== t.s) me.resized(t.s);
+      if (me.ride) return me.rideStep(dt);
       // somebody else moved the root (thrown back from the bin, the screen turned): the creature goes along
       if (Math.hypot(root.position.x - c.x, root.position.z - c.z) > 0.6) c.place(root.position.x, root.position.z);
-      if (last.s !== t.s) me.resized(t.s);
       c.still(kit.chosen === t); // who is chosen does not stroll away from under the finger
       c.update(dt, world);
       // whoever was put or grew half off the screen comes back in
@@ -611,16 +657,19 @@ export function makeAnimal(t, kit, worldOf) {
       c.update(dt, world);
     },
     held(on) {
-      if (on) c.wish('wake');
-      else {
+      if (on) {
+        playLeave(kit, t);
+        c.wish('wake');
+      } else {
         c.held = null;
         me.put = performance.now(); // the child's place counts
         c.home = c.home && { ...c.home, x: root.position.x, z: root.position.z };
+        playDropped(kit, t);
       }
     },
     resized(s) {
       last.s = s;
-      c.resize(base * s * me.small);
+      c.resize(base * s * me.small * me.fit);
     },
     tap() {
       c.wish(Math.random() < 0.5 ? 'giggle' : 'jump');

@@ -53,4 +53,11 @@ export default {
   'Another trunk': 'Ein anderer Stamm',
   'Another stem': 'Ein anderer Stiel',
   'A surprise': 'Eine Überraschung',
+  // the playground (garden-play.js)
+  'Something for the animals': 'Etwas für die Tiere malen',
+  'A house for the animals': 'Ein Haus für die Tiere',
+  'A ball for the animals': 'Ein Ball für die Tiere',
+  'A swing for the animals': 'Eine Schaukel für die Tiere',
+  'A slide for the animals': 'Eine Rutsche für die Tiere',
+  'A boat for the animals': 'Ein Boot für die Tiere',
 };

@@ -13,16 +13,11 @@ import { TREES, FLOWERS, ANIMALS, FRUIT, WINGS, NAMES, picture, firstPaint } fro
 import { GROW, footed } from './garden-grow.js';
 import { makeWants } from './wants.js';
 import { neat } from './help.js';
+import * as PLAY from './garden-play.js';
 
 // What other parts of the game add when they are there: things for the animals to play with, and how an animal looks.
 /* eslint-disable no-undef */
-let PLAY = null,
-  LOOK = null;
-try {
-  PLAY = require('./garden-play.js');
-} catch {
-  /* not built yet */
-}
+let LOOK = null;
 try {
   LOOK = require('./creature-look.js');
 } catch {

@@ -22,3 +22,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)
 - [A picked shape is built, not guessed](a-picked-shape-is-built-not-guessed.md)
 - [Lending the camera, growing a mesh under the finger](lending-the-camera.md)
+- [A new thing swells for a moment: do not measure it then](size-while-it-pops-up.md)
