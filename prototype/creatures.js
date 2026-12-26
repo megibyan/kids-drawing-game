@@ -2951,11 +2951,11 @@ export function makeCreature(plan, o = {}) {
         return Math.max(0.42, 0.52 * e.w + Math.abs(e.x)) * q.size * (q === C ? C.grow : 1);
       },
       ray = (x, z) => (x - eye.x) / Math.max(0.5, eye.z - z), // where it is on the glass, from left to right
-      over = (q, x, z) => (half(q) + 0.1) / Math.max(0.5, eye.z - z) + half(C) / Math.max(0.5, eye.z - C.z) - Math.abs(ray(x, z) - ray(C.x, C.z)),
+      over = (q, x, z) => (half(q) + 0.2) / Math.max(0.5, eye.z - z) + half(C) / Math.max(0.5, eye.z - C.z) - Math.abs(ray(x, z) - ray(C.x, C.z)),
       O = (w.others || []).filter((q) => q !== C && q.wish && q.plan);
     for (const q of O) {
       if (q.held || q.riding || q.z < C.z - 0.25 || over(q, q.x, q.z) <= 0) continue;
-      if (q.aside9 && q.go && q.aside9 > clock) continue; // on its way
+      if (q.go && q.go.aside && q.aside9 > clock) continue; // on its way; sent elsewhere meanwhile, it is asked again
       let best = null;
       for (const dz of [-0.6, -1, -1.5, -2.1, 0.1])
         for (let k = 0; k <= 12; k++) {

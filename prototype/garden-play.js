@@ -678,9 +678,11 @@ function makeBoat(t, kit) {
     fit9 = best ? clamp((best.a * 0.86) / (b9.half * me.size * t.s), 0.4, 1) : 1;
   };
   me.foot = () => (pond ? [pond.a, pond.b] : [rx * 1.06 * t.s, rz * 1.06 * t.s]);
-  me.front = () => {
-    const [w, d] = me.foot();
-    return [me.root.position.x + w * 0.35, 0, me.root.position.z + d + 0.3];
+  // a boat is wide: who stands behind it gets on from there and does not have to find the way round
+  me.front = (c = null) => {
+    const [w, d] = me.foot(),
+      P = me.root.position;
+    return [P.x + w * 0.35, 0, c && c.z < P.z ? P.z - d - 0.3 : P.z + d + 0.3];
   };
   me.hop = 0.5;
   me.begin = (v) => {
@@ -958,7 +960,7 @@ function call(kit, t) {
 }
 const far = (kit, q, x, z) => Math.hypot(kit.body(q).c.x - x, kit.body(q).c.z - z);
 function walkTo(kit, v, t, b) {
-  const [x, , z] = kit.body(t).front(),
+  const [x, , z] = kit.body(t).front(b.c),
     c = b.c;
   v.arrived = false;
   v.goal = [x, z];
@@ -1136,7 +1138,7 @@ export function playStep(dt, now, kit, g) {
         // it was called elsewhere (a tap on the grass), or it got stuck for a moment
         if (c.go && !c.go.soft) end(kit, S, v, false);
         else walkTo(kit, v, t, b);
-      } else if (Math.hypot(me.front()[0] - v.goal[0], me.front()[2] - v.goal[1]) > 0.4) walkTo(kit, v, t, b);
+      } else if (Math.hypot(me.front(c)[0] - v.goal[0], me.front(c)[2] - v.goal[1]) > 0.4) walkTo(kit, v, t, b);
     } else if (v.phase === 'play') {
       if (!b.c.ball) v.long = 0;
       if (v.w > v.long || g.night > 0.6 || kit.chosen === q) end(kit, S, v, kit.chosen !== q);
