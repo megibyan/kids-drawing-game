@@ -506,6 +506,7 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
       scene.traverseVisible((o) => { if (!o.material) return; if (mats1(o).every(fits)) { const k = mats1(o).length > 1 ? '' : sig(o); if (k && !got.has(k)) { got.add(k); todo.push(() => { lowGood(o); return low(o.material); }); } } else if (o.material.isShaderMaterial) todo.push(() => { ask1(o); asked[kind(o)].add(o.material); return o.material; }); }); }
     if (phase < 3) {
       if (todo.length) { // asking also has its price, and it shows only at the next question: so each is followed by one, and that sets the pace
+        if (opt.hurry && !first && most > 1) { while (todo.length) { made++; wait9.push(todo.shift()()); } return first; } // a cover hides the place and nobody draws on it: all at once is 1.4 times as fast
         if (share < 2 && polls % (quiet === null ? 4 : 2)) return first; let m; for (const f of todo.splice(0, share)) { made++; wait9.push(m = f()); } const q = performance.now(); linked(m); share = performance.now() - q < 6 ? Math.min(most, 8, share * 2) : 1; return first; }
       if (polls % 2 && wait9.length) return first; while (wait9.length && linked(wait9[0])) wait9.shift(); if (wait9.length) return first;
       if (!first) { // every kind of thing is drawn once by itself before the whole picture: many first drawings in one picture would be a freeze

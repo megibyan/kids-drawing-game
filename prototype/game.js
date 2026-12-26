@@ -156,11 +156,11 @@ export function game({ host, look: firstLook = 'room', keep = true, save: saveOu
   // The frosted window. It is the paper for the first drawing, and it hides a place that is still being made ready.
   let veil = false, unseen = [], held = null, heldAt = 0;
   const ills = []; const ill = (e) => { const t = String(e && e.message || e).slice(0, 90); if (ills.length < 4 && !ills.includes(t)) ills.push(t); }; // for the line in the grown-ups' panel; it stays on the device
-  function pane() { if (F) F.dispose(); F = createFrost({ width: W, height: H, dpr: ink.width / W, tint: look, calm: calm(), own: true }); ui.view.after(F._canvas); F._canvas.className = 'f'; }
-  function frost() { if (!F) pane(); ui.view.after(F._canvas); L.tod(tNow, lNow); fresh9 = true; }
+  function pane() { if (F) F.dispose(); F = createFrost({ width: W, height: H, dpr: ink.width / W, tint: look, calm: calm(), own: true, cover: veil }); ui.view.after(F._canvas); F._canvas.className = 'f'; }
+  function frost() { if (!F || (F.only && stage === 'draw')) pane(); ui.view.after(F._canvas); L.tod(tNow, lNow); fresh9 = true; }
   let fresh9 = false;
   function opened() { fresh9 = false; // the place can be drawn for the first time
-    if (F) { const b = bird.visible; bird.visible = false; L.render(); F.backdrop(ui.view); bird.visible = b; } blurAt = L.whole ? 0 : now + .4; veilAt = now + 1.4; }
+    if (F) { const b = bird.visible; bird.visible = false; L.render(); F.backdrop(ui.view); bird.visible = b; } blurAt = L.whole ? 0 : now + .4; veilAt = now + (F && F.only ? .1 : 1.4); }
   let blurAt = 0, veilAt = 0;
   function settled() { // the full look is there (or has been waited for long enough): lift the veil, take the pictures that were waiting
     if (blurAt && L.whole) { blurAt = 0; if (F && stage === 'draw') { const b = bird.visible; bird.visible = false; L.render(); F.backdrop(ui.view); bird.visible = b; } }
@@ -178,7 +178,7 @@ export function game({ host, look: firstLook = 'room', keep = true, save: saveOu
   function* placeBit(lk, saved, after) {
     hops = []; home = null;
     const old = saved || (L && stage !== 'draw' && stage !== 'grow' ? snap() : null), growing = stage === 'grow'; last9 = [lk, saved || old, after]; if (L) { if (L.tree) landAll(); streams = []; flyKeep = L.ff.slice(); L.dispose(); } look = lk; tNow = tGoal = times[look] ?? .5; sel = null; editing = null; hung = []; rings = []; rockets = []; layout(); L = null; veil = stage !== 'draw'; pane(); yield;
-    const lab = yield* labBit(ui.fresh(), { look, width: W, height: H, dpr: dpr * K * (asleep ? .25 : 1), dense: .8, time: tNow, lamp: lNow }); yield; if (window.BREAK9 > 0) { window.BREAK9--; throw new Error('test break'); } L = lab; if (hidden && !asleep) L.resize(W, H, dpr * K); cam(); fly = []; hold = null; work = null; bird = L.makeBird(); bird.position.copy(perch()); sky = createSky(L.scene, L.cam, L.glowTex); if (show2) endShow(true); 
+    const lab = yield* labBit(ui.fresh(), { look, width: W, height: H, dpr: dpr * K * (asleep ? .25 : 1), dense: .8, time: tNow, lamp: lNow, hurry: veil }); yield; if (window.BREAK9 > 0) { window.BREAK9--; throw new Error('test break'); } L = lab; if (hidden && !asleep) L.resize(W, H, dpr * K); cam(); fly = []; hold = null; work = null; bird = L.makeBird(); bird.position.copy(perch()); sky = createSky(L.scene, L.cam, L.glowTex); if (show2) endShow(true); 
     unseen = []; held = null; L.old = []; keptS.slice(-4).forEach((k, n) => { const hs = restore(k, n > 0); hs.forEach((h) => face(h, L.tree)); L.glow(9, 0, tNow); if (!k.pic) unseen.push([k, L.tree]); stand(L.tree, k); }); flakes.forEach((c) => L.addFlake(c)); flyKeep.forEach((f) => L.addFly({ ...f })); falling();
     if (old) { world = old.world; painted = old.painted; snowed = old.snowed; bin = old.bin || []; form = old.form || null; cover = old.cover || { d: 1, leaf: null }; moldLog = []; hung = restore(old, keptS.length > 0); stage = 'deco'; } else if (growing && world.length) { L.build(plan(world), keptS.length > 0); stage = 'deco'; } else { L.build(plan([[0, 1]]), keptS.length > 0); L.keepNext = false; L.tree.visible = false; stage = 'draw'; }
     L.later(giftSample((m) => L.hero(m)), true); walked.clear(); hung.forEach((h) => learnWalk(h.mesh)); gifts.forEach((o) => { if (o.g) { o.g.dispose(); o.g = null; o.sent = false; } }); gifts.forEach((o) => standGift(o)); befriend(); awaken(); frost(); if (woke) tuneIn(); tidyUsed = tidy; if (lit) litAt = now; t0 = idle = now; qual = { n: -40, t: 0 }; if (after) after(); say(); resized();
