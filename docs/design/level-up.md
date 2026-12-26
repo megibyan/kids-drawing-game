@@ -82,3 +82,11 @@ Beside it in `look`: `browC` '#rrggbb'; `beard` 0 none, 1 stubble, 2 moustache, 
 3 parted right, 4 swept back, 5 high forehead; `vol` -1..1 fullness of the hair; `extra` as before, glasses also by shape (round, square, large).
 Exaggerate: what differs from the average of that age is drawn 1.5 to 2 times stronger, inside friendly limits. Never uglier: no wrinkles, scars, spots or weight jokes.
 The numbers are coarse on purpose. No picture and no point of a face is stored, logged or sent.
+
+## F. Voice and hidden switches
+The owner on a real device: did not understand how the voice is used, and had no chance to find the switches for voice and mirror behind the gear.
+**Rule:** a permission is asked where the thing is, at the moment it is wanted; the switch behind the gear is only the second way, for taking it back.
+
+Stream `voice`, files `dress-play.js`, `voice.js`, `ios/App/Voice.swift`, `t_play*.mjs`: a microphone beside the red button of the own play, off at first; a tap brings the card for
+grown-ups (press and hold, as for the mirror), after that a tap turns it on or off. While recording it is seen that the voice is heard (the microphone moves with the loudness);
+when watching it is seen and heard that this is the own voice (the child on the stage moves its mouth with it). Afterwards one tap says the scene again. Never a recording without a visible sign.
