@@ -183,7 +183,7 @@ function noseOf(K) {
     size,
     rx: Math.min(lerp(0.0185, 0.0205, g) * size * by(val(f, 'noseWide'), 0.75, 0.38), 0.039 + 0.012 * val(f, 'eyeGap')),
     y: 0.907 + 0.014 * (size - 1) - (l > 0 ? 0.02 : 0.018) * l + 0.014 * t,
-    out: lerp(0.016, 0.054, g) * by(big, 0.5, 0.42) * by(l, 0.28, 0.24),
+    out: lerp(0.015, 0.041, g) * by(big, 0.36, 0.4) * by(l, 0.12, 0.2),
   };
 }
 /** 0 light .. 1 very dark skin, in three steps: there a nose is told by light more than by shade. */
@@ -209,13 +209,13 @@ function noseHill(K) {
     slim = lerp(0.0085, 0.0138, g) * by(val(f, 'noseWide'), 0.4, 0.3),
     at = (b) => (top - b) / (top - y),
     side = (b) => {
-      if (b < y) return out * (1 - smooth((y - b) / under));
+      if (b < y) return out * Math.max(0, 1 - ((y - b) / under) ** 2.6) ** 0.7; // round below, never a point
       const v = clamp(at(b));
       return Math.max(
         0,
         out *
-          (0.92 * v ** 1.25 + 0.08 * smooth(v / 0.3) * (1 - v) +
-            (hump > 0 ? 0.44 * bump(v, 0.45, 0.17) : 0.34 * bump(v, 0.62, 0.22)) * hump +
+          (lerp(0.12 + 0.86 * v, 1, smooth((v - 0.55) / 0.42)) +
+            (hump > 0 ? 0.42 * Math.min(1, 0.042 / out) * bump(v, 0.42, 0.16) : 0.34 * bump(v, 0.62, 0.22)) * hump +
             (t > 0 ? 0.12 * t * (bump(v, 0.97, 0.12) - 1.5 * bump(v, 0.62, 0.2)) : -0.16 * t * bump(v, 0.74, 0.18))),
       ) * smooth(v / 0.12);
     },

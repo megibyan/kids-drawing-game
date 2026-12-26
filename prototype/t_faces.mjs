@@ -65,6 +65,7 @@ if (part === 'zoom') {
   // single looks, big: node t_faces.mjs zoom 834x1194 '[{"f":{"noseHump":1}}]'
   for (const l of JSON.parse(only)) {
     await like({ hair: 'tousle', len: 0, top: 4, skin: 2, hairC: 2, iris: 4, grown: 1, ...l });
+    await yaw(+(process.env.YAW || 0));
     await z(200);
     shots.push((await shot('z', 0.7), shots.pop()) + '=' + JSON.stringify(l.f || l).replace(/["{}]/g, ''));
   }
