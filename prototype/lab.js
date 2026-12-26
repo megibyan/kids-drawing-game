@@ -119,26 +119,51 @@ export function tidyShape(closed, t) { // 0 keeps every spike the child drew; on
   if (best) { const k = clamp((t - .55) / .35); p = p.map((a, i) => [lerp(a[0], best[i][0], k), lerp(a[1], best[i][1], k)]); }
   const [r] = fitShape(p); r.push(r[0].slice()); return r;
 }
+/** 1 where a closed line (without its first point again) turns a clear corner, seen over w points to both sides; only the sharpest point of each. */
+function cornerAt(P, w) {
+  const n = P.length, a = P.map((p, i) => { const b = P[(i + n - w) % n], c = P[(i + w) % n], u = Math.atan2(p[1] - b[1], p[0] - b[0]), v = Math.atan2(c[1] - p[1], c[0] - p[0]); return Math.abs(Math.atan2(Math.sin(v - u), Math.cos(v - u))); });
+  return a.map((v, i) => { if (v < .8) return 0; for (let k = 1; k <= w; k++) if (a[(i + k) % n] > v || a[(i + n - k) % n] >= v) return 0; return 1; });
+}
+/** The tidied outline gets back the clear corners of the drawn one: the nearest point goes there. Both closed, in the same units. */
+export function keepCorners(tidied, drawn) {
+  const D = drawn.slice(0, -1), o = tidied.slice(0, -1).map((p) => p.slice()); if (D.length < 30) return tidied;
+  cornerAt(D, 5).forEach((c, i) => { if (!c) return; let b = -1, d = .075; o.forEach((p, k) => { const e = Math.hypot(p[0] - D[i][0], p[1] - D[i][1]); if (e < d) { d = e; b = k; } }); if (b >= 0) o[b] = D[i].slice(); });
+  o.push(o[0].slice()); return o;
+}
 // Any drawing becomes one solid body with exactly the outline that was drawn. A loop is filled, an open line stays a line, loose parts get joined.
-export function bodyFromStrokes(S) { // S: arrays of [x,y], y up. Returns { points (closed), inside: lines to draw on the toy, same units }
+export function bodyFromStrokes(S, fine = 0) { // fine: 0 = the soft line of a thick pen, 1 = corners as they were drawn // S: arrays of [x,y], y up. Returns { points (closed), inside: lines to draw on the toy, same units }
   let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const s of S) for (const [x, y] of s) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); }
   const N = 300, k = 246 / Math.max(b - a, d - c, 50), X = (x) => (x - (a + b) / 2) * k + N / 2, Y = (y) => N / 2 - (y - (c + d) / 2) * k, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d', { willReadFrequently: true }); g.lineCap = g.lineJoin = 'round'; g.strokeStyle = '#000';
   S = S.map((s) => { let L = 0, x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; s.forEach(([x, y], i) => { if (i) L += Math.hypot(x - s[i - 1][0], y - s[i - 1][1]); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }); const z = Math.max(x1 - x0, y1 - y0, 1), e = s[s.length - 1]; return L > 2.1 * z && Math.hypot(e[0] - s[0][0], e[1] - s[0][1]) < .3 * z ? [...s, s[0]] : s; }); // a nearly closed line is closed
-  let W = 24; const pen = (s) => { g.lineWidth = W; g.beginPath(); s.forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.lineTo(X(s[s.length - 1][0]) + .1, Y(s[s.length - 1][1])); g.stroke(); };
+  let W = 24, bridged = false; const pen = (s) => { g.lineWidth = W; g.beginPath(); s.forEach(([x, y]) => g.lineTo(X(x), Y(y))); g.lineTo(X(s[s.length - 1][0]) + .1, Y(s[s.length - 1][1])); g.stroke(); };
   const solid = () => { const D = g.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N).fill(1), q = [0]; m[0] = 0; for (let h = 0; h < q.length; h++) { const p = q[h], x = p % N; for (const o of [x ? p - 1 : -1, x < N - 1 ? p + 1 : -1, p - N, p + N]) if (o >= 0 && o < N * N && m[o] && D[o * 4 + 3] < 110) { m[o] = 0; q.push(o); } } return m; }; // everything the lines enclose
   const at = (m, [x, y]) => m[Math.round(Y(y)) * N + Math.round(X(x))] || 0, draw = (L) => { g.clearRect(0, 0, N, N); L.forEach(pen); };
   let inside = []; if (S.length > 1) { const wide = (s) => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity; for (const [x, y] of s) { a = Math.min(a, x); b = Math.max(b, x); c = Math.min(c, y); d = Math.max(d, y); } return (b - a) * (d - c); }, big = S.reduce((p, s) => wide(s) > wide(p) ? s : p); draw([big]); const m0 = solid(); /* inside the biggest line alone is inside anyway: many dots cost nothing */ inside = S.filter((s) => { if (s !== big && s.filter((p) => at(m0, p)).length / s.length > .93) return true; draw(S.filter((q) => q !== s)); const m = solid(); return s.filter((p) => at(m, p)).length / s.length > .93; }); } let main = S.filter((s) => !inside.includes(s)); if (!main.length) main = [inside.shift()];
   draw(main); let m = solid(); if (m.reduce((p, v) => p + v, 0) < 9500) { W = 36; draw(main); m = solid(); } // a thin line gets a bit more body to paint on
   for (let t = 0; t < 40; t++) { // join loose parts with the shortest bridge
     const id = new Int32Array(N * N), parts = []; for (let i = 0; i < N * N; i++) if (m[i] && !id[i]) { const q = [i], e = []; id[i] = parts.length + 1; for (let h = 0; h < q.length; h++) { const p = q[h]; let edge = false; for (const o of [p - 1, p + 1, p - N, p + N]) { if (!m[o]) edge = true; else if (!id[o]) { id[o] = parts.length + 1; q.push(o); } } if (edge) e.push([p % N, p / N | 0]); } parts.push(e); }
-    if (parts.length < 2) break; let best = [1e9]; const step = Math.max(2, Math.round(parts[0].length / 260)); for (let j = 1; j < parts.length; j++) for (let p = 0; p < parts[0].length; p += step) for (let q = 0; q < parts[j].length; q += 3) { const A = parts[0][p], B = parts[j][q], e = (A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2; if (e < best[0]) best = [e, A, B]; } g.lineWidth = W; g.beginPath(); g.moveTo(...best[1]); g.lineTo(...best[2]); g.stroke(); m = solid();
+    if (parts.length < 2) break; bridged = true; let best = [1e9]; const step = Math.max(2, Math.round(parts[0].length / 260)); for (let j = 1; j < parts.length; j++) for (let p = 0; p < parts[0].length; p += step) for (let q = 0; q < parts[j].length; q += 3) { const A = parts[0][p], B = parts[j][q], e = (A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2; if (e < best[0]) best = [e, A, B]; } g.lineWidth = W; g.beginPath(); g.moveTo(...best[1]); g.lineTo(...best[2]); g.stroke(); m = solid();
+  }
+  // the same with a thin pen: spikes stay pointed and the gaps between them open. Lines that enclose nothing keep the thick pen, and a shape that only the thick pen closes stays as it is.
+  function crisp() {
+    const w = W, thin = lerp(w, 7, fine), r = (w - thin) / 2, ring = (q, R) => Array.from({ length: q }, (_, i) => [Math.round(Math.cos(i * TAU / q) * R), Math.round(Math.sin(i * TAU / q) * R)]);
+    const less = (a, R) => { const o = new Uint8Array(N * N), D = ring(16, R); for (let y = 14; y < N - 14; y++) for (let x = 14; x < N - 14; x++) { const k = y * N + x; o[k] = a[k] && D.every(([u, v]) => a[k + u + v * N]) ? 1 : 0; } return o; };
+    const more = (a, R) => { const o = a.slice(); for (let y = 14; y < N - 14; y++) for (let x = 14; x < N - 14; x++) if (a[y * N + x]) for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) if (u * u + v * v <= R * R) o[(y + v) * N + x + u] = 1; return o; };
+    W = thin; g.lineJoin = 'miter'; g.miterLimit = 4; draw(main); W = w; g.lineJoin = 'round'; const a = solid(), sum = (l) => l.reduce((p, v) => p + v, 0);
+    if (sum(a) < .82 * sum(less(m, r))) return null;
+    const fat = more(less(a, 6), 7), seen = new Uint8Array(N * N); let o = a;
+    for (let i = 0; i < N * N; i++) if (a[i] && !fat[i] && !seen[i]) { const q = [i]; seen[i] = 1; let x0 = N, x1 = 0, y0 = N, y1 = 0; for (let h = 0; h < q.length; h++) { const p = q[h], x = p % N, y = p / N | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const e of [p - 1, p + 1, p - N, p + N]) if (a[e] && !fat[e] && !seen[e]) { seen[e] = 1; q.push(e); } }
+      if (Math.max(x1 - x0, y1 - y0) > 34) { const l = new Uint8Array(N * N); for (const p of q) l[p] = 1; const f = more(l, Math.round(r)); if (o === a) o = a.slice(); for (let k = 0; k < N * N; k++) if (f[k]) o[k] = 1; } }
+    const s = o.indexOf(1), q = [s], id = new Uint8Array(N * N); id[s] = 1; for (let h = 0; h < q.length; h++) for (const e of [q[h] - 1, q[h] + 1, q[h] - N, q[h] + N]) if (o[e] && !id[e]) { id[e] = 1; q.push(e); }
+    return q.length > .97 * sum(o) ? id : null;
   }
   // where a single line runs across the inside of its own shape, keep it as a drawn line
   const deep = (x, y) => { for (let i = 0; i < 8; i++) if (!m[Math.round(y + Math.sin(i * TAU / 8) * W * .85) * N + Math.round(x + Math.cos(i * TAU / 8) * W * .85)]) return false; return true; };
   const own = inside.length; for (const s of main) { let run = []; const end = () => { if (run.length > 7 && run.length > s.length * .2) inside.push(run); run = []; }; for (const p of s) if (deep(X(p[0]), Y(p[1]))) run.push(p); else end(); end(); }
+  if (fine > 0 && !bridged) m = crisp() || m;
   const on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && m[y * N + x], s0 = m.indexOf(1), out = [], R8 = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]], sx = s0 % N, sy = s0 / N | 0; let x = sx, y = sy, dir = 6; // walk round the outer edge
   for (let n = 0; n < 9000; n++) { out.push([x, y]); let f = false; for (let i = 0; i < 8; i++) { const e = (dir + 6 + i) % 8, nx = x + R8[e][0], ny = y + R8[e][1]; if (on(nx, ny)) { x = nx; y = ny; dir = e; f = true; break; } } if (!f || (x === sx && y === sy && n > 8)) break; }
-  let P = out.filter((_, i) => i % 2 === 0).map(([x, y]) => [x, -y]); for (let t = 0; t < 4; t++) P = P.map((p, i) => [0, 1].map((q) => (P[(i + P.length - 1) % P.length][q] + 2 * p[q] + P[(i + 1) % P.length][q]) / 4));
+  let P = out.filter((_, i) => i % 2 === 0).map(([x, y]) => [x, -y]); const turns = fine > 0 ? cornerAt(P, 5) : null; for (let t = 0; t < 4; t++) P = P.map((p, i) => turns && turns[i] && t > 1 - fine ? p : [0, 1].map((q) => (P[(i + P.length - 1) % P.length][q] + 2 * p[q] + P[(i + 1) % P.length][q]) / 4));
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y] of P) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const f = 2 / Math.max(x1 - x0, y1 - y0), fit = ([x, y]) => [(x - (x0 + x1) / 2) * f, (y - (y0 + y1) / 2) * f];
   const points = P.map(fit); points.push(points[0].slice()); return { points, own, fit: { k: k * f, x: (N / 2 - (a + b) / 2 * k - (x0 + x1) / 2) * f, y: (-N / 2 - (c + d) / 2 * k - (y0 + y1) / 2) * f }, inside: inside.map((s) => s.map(([x, y]) => fit([X(x), -Y(y)]))) };
 }

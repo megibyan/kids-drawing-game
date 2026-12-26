@@ -140,7 +140,8 @@ export function makeFx(kit) {
     m.geometry.attributes.position.array.set(p, i * 12);
     for (let k = 0; k < 4; k++) m.geometry.attributes.color.array.set([c.r, c.g, c.b, Array.isArray(a) ? a[k] : a], i * 16 + k * 4);
   };
-  const dark = C(0x3c4a30);
+  const dark = C(0x3c4a30),
+    edge = new THREE.Vector3();
   let land = null; // the ground of a journey
   const floor = (x, z) => (land ? land(x, z) : kit.ground(x, z));
   return {
@@ -264,11 +265,12 @@ export function makeFx(kit) {
         const k = Math.min(1, b.t / 0.16) * smooth((1.7 - b.t) / 0.25),
           h = b.c.spot('head'),
           s = 0.46 * k * (0.7 + 0.5 * b.c.size),
-          x = h.x + 0.62 * s + 0.12,
+          side = (b.side = b.side || (kit.px(edge.set(h.x + 1.2 * b.c.size + 0.12, h.y, h.z))[0] > kit.W - 76 ? -1 : 1)), // never behind the buttons on the right
+          x = h.x + side * (0.62 * s + 0.12),
           y = h.y + s * 0.95 + 0.1;
         const u = (b.i % 2) / 2,
           v = b.i < 2 ? 0.5 : 0;
-        talk.geometry.attributes.uv.array.set([u, v, u + 0.5, v, u + 0.5, v + 0.5, u, v + 0.5], n * 8);
+        talk.geometry.attributes.uv.array.set(side > 0 ? [u, v, u + 0.5, v, u + 0.5, v + 0.5, u, v + 0.5] : [u + 0.5, v, u, v, u, v + 0.5, u + 0.5, v + 0.5], n * 8);
         quad(talk, n++, [x - s, y - s, h.z, x + s, y - s, h.z, x + s, y + s, h.z, x - s, y + s, h.z], C(0xffffff), 1);
       }
       if (n) talk.geometry.attributes.uv.needsUpdate = true;
