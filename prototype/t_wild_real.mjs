@@ -132,9 +132,14 @@ if (process.argv[1].endsWith('t_wild_real.mjs')) {
         await z(1800);
         await T.pic(w);
       }
-    const n = await T.ev('WILD9.X.used||0');
+    // one use every 5 to 10 s: two more must come within 25 s
+    const uses = () => T.ev('JSON.stringify(WILD9.X.used||[])').then(JSON.parse),
+      t0 = (await T.ev('G.kit.now')) || 0,
+      late = async () => (await uses()).filter((q) => q[1] > t0);
     for (let i = 0; i < 5; i++) await z(3000), await T.pic('use-' + i);
-    T.ok('the friends use the gifts by themselves', (await T.ev('WILD9.X.used')) > n + 1);
+    await T.until(async () => (await late()).length > 1, 10000);
+    console.log('   uses', JSON.stringify(await uses()), 'from', t0.toFixed(1));
+    T.ok('the friends use the gifts by themselves', (await late()).length > 1);
   } else if (who === 'keep') {
     // every step survives closing and turning
     const [W, H] = size.split('x'),

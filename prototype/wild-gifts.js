@@ -484,13 +484,17 @@ export function useGifts(dt, kit, X) {
   if (X.w.night > 0.5) return;
   const gifts = kit.things.filter((t) => HOW[t.kind] && kit.body(t)),
     F = X.friends().filter((c) => c.mode === 'awake' && !c.held && !c.hold && !c.act && !(c.go && !c.go.soft));
-  if (!gifts.length || !F.length) return;
+  if (!gifts.length || !F.length) {
+    X.useIn = 1; // everybody is busy: ask again soon
+    return;
+  }
   // the newest gift is visited most
   const t = gifts[Math.max(0, gifts.length - 1 - Math.floor(Math.random() ** 2 * gifts.length))],
     p = kit.body(t).root.position,
     c = F.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) + (a.used9 || 0) * 0.8 - Math.hypot(b.x - p.x, b.z - p.z) - (b.used9 || 0) * 0.8)[0];
   c.used9 = (c.used9 || 0) + 1; // so that everybody has a turn
-  X.used = (X.used || 0) + 1;
+  (X.used = X.used || []).push([t.kind, Math.round(kit.now * 10) / 10]);
+  if (X.used.length > 20) X.used.shift();
   HOW[t.kind](c, t, kit.body(t), kit, X);
 }
 export { C };
