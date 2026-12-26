@@ -563,9 +563,14 @@ export function createPlays(kit, help) {
     const w = wide(),
       T = s.who.map(get);
     T.forEach((t, k) => t && place(t, s.from[k][0] * w, s.from[k][1]));
-    if (s.voice) voicePlay(id);
+    let loud = kit.sound;
+    if (s.voice && loud) voicePlay(id);
     let n = 0;
     for (let t = 0; t < s.len + 0.4; t += yield) {
+      if (s.voice && loud !== kit.sound) {
+        loud = kit.sound; // the button for the sound holds for the voice as well
+        loud ? voicePlay(id, t) : voiceHush();
+      }
       for (; n < s.tr.length && s.tr[n][0] <= t; n++) {
         const [, k, a, b, c] = s.tr[n],
           q = T[k];
