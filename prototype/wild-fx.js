@@ -140,14 +140,27 @@ export function makeFx(kit) {
     for (let k = 0; k < 4; k++) m.geometry.attributes.color.array.set([c.r, c.g, c.b, Array.isArray(a) ? a[k] : a], i * 16 + k * 4);
   };
   const dark = C(0x3c4a30);
+  let land = null; // the ground of a journey
+  const floor = (x, z) => (land ? land(x, z) : kit.ground(x, z));
   return {
+    /** Another land from now on: what was left behind in the old one is gone. */
+    on(f) {
+      land = f;
+      prints.length = pi = 0;
+      trails.clear();
+      bubbles.length = 0;
+    },
+    /** The camera is put to its place by somebody else in every picture; the trembling goes on. */
+    free() {
+      off = [0, 0];
+    },
     colours(l) {
       colours = l.map(C);
     },
     print(x, z, h, s) {
       const c = Math.cos(h) * s,
         d = Math.sin(h) * s,
-        y = (a, b) => kit.ground(a, b) + 0.015,
+        y = (a, b) => floor(a, b) + 0.015,
         P = [
           [-1, 1],
           [1, 1],
@@ -165,7 +178,7 @@ export function makeFx(kit) {
     trail(c) {
       let t = trails.get(c);
       if (!t) trails.set(c, (t = []));
-      const y = kit.ground(c.x, c.z) + (c.air || 0) + 0.34 * c.size,
+      const y = (land ? c.y : kit.ground(c.x, c.z)) + (c.air || 0) + 0.34 * c.size,
         l = t[t.length - 1];
       if (!l || Math.hypot(l.x - c.x, l.z - c.z) > 0.13) t.push({ x: c.x, y, z: c.z, w: 0.36 * c.size, t: 0 });
       if (t.length > 36) t.shift();
