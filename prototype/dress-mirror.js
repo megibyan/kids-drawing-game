@@ -287,7 +287,7 @@ export function createMirror(kit, help) {
   }
   /** No picture came: the mirror goes as if nothing had been. */
   function sorry() {
-    if (state !== 'wait' && state !== 'see') return;
+    if (state === 'out' || dead) return;
     kit.ding(1);
     help.away();
   }
@@ -516,6 +516,7 @@ export function createMirror(kit, help) {
     if (!faceOn()) return help.away(); // a grown-up switched it off
     if (!faceLive()) start();
     dark += dt;
+    if (dark > 3 && dark - dt <= 3 && state !== 'wait' && !starting) faceStop(); // the pictures just ended (a call, another app): the next step starts anew
     if (dark > GIVE_UP) return sorry();
     U.uSee.value += ((state === 'wait' || dark > 1.5 ? 0 : 1) - U.uSee.value) * (1 - Math.exp(-dt * 6));
 

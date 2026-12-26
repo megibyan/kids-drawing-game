@@ -7,6 +7,7 @@ const { z } = T;
 const FAKE = `(()=>{
   const c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=384;let run=0,t=0;
   const F=window.FK={calls:[],allow:${part !== 'no'},start:true,skin:'#9a6240',hair:'#3a2417',face:true,open:0,pucker:0,blink:0,look:null,frames:0};
+  F.stopNow=()=>{clearInterval(run);F.on=false};
   F.look={skin:F.skin,hair:F.hair,hairSure:.9,bald:0,len:.7,curl:.75,up:0,glasses:.9,iris:'#5a3a20',faceRatio:.8,eyeRatio:.36,eyeSize:.2,light:.8,tags:{}};
   const e=(x,y,a,b,f)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,0,0,7);g.fill()};
   const draw=()=>{t+=1/24;const x=.5+.07*Math.sin(t*.9),y=.5,r=.12*Math.sin(t*1.3),ya=.35*Math.sin(t*.7);
@@ -119,6 +120,8 @@ if (part === 'ask' || part === 'no') {
       T.ok('hidden page: the camera is off', (await T.ev(`Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'));!FK.on`)) === true);
       await T.ev(`Object.defineProperty(document,'hidden',{value:false,configurable:true});document.dispatchEvent(new Event('visibilitychange'));0`);
       T.ok('and on again afterwards', await T.until(on, 3000), p0);
+      await T.ev('FK.stopNow();0');
+      T.ok('the pictures ended by themselves: they come again', !(await on()) && (await T.until(on, 6000)));
       await T.turn();
       await z(1200);
       await room('turned');
