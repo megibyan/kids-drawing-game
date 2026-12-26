@@ -19,3 +19,10 @@ cost nothing in the picture.
 - `node t_speed.mjs <world>` measures; `node t_same.mjs <world> <old page> <new page>` compares. Figures may stand differently when the order of the
   dice changes: look at the pictures, not only at the number.
 - Not proven by a Mac: how long the graphics chip of a phone takes, heat, the delay of a real finger.
+
+## Smooth edges are measured, not judged by eye
+
+Only one of the two buffers of the composer is multisampled. The last pass drew on the glass and still swapped them, so every second
+picture had stairs at its edges (garden: 0.14 of the strong edges hard in one picture, 0.50 in the next). It was so before the speed work
+too; one picture looked at alone shows it or hides it by chance. The last pass must not swap (`Finish.needsSwap = false`), and a comparison
+takes two pictures in a row: `t_same.mjs` fails when the edges got harder, by day, at dusk, at night and while a finger draws.

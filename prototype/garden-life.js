@@ -534,8 +534,9 @@ export function makeButterfly(t, kit, spotFor) {
 // ---------------------------------------------------------------- an animal
 // A garden animal is hardly ever drawn flying: a shape that the reader takes for wings, though it stands on two or more legs, is read again as a
 // walker seen from the side. Two humps joined by a waist without legs stay what they are.
-function readSide(art) {
-  const plan = readCreature(art.points, art.relief, art.tex);
+function readSide(art, want) {
+  const plan = readCreature(art.points, art.relief, art.tex, { want });
+  if (plan.animal) return plan;
   if (plan.gait !== 'flutter' || footed(art.points) < 2) return plan;
   return readCreature(art.points, art.relief, art.tex, { view: 'side' });
 }
@@ -564,12 +565,14 @@ export function makeAnimal(t, kit, worldOf) {
     root = new THREE.Group(),
     last = { s: t.s },
     world = Object.create(worldOf, { bounds: { value: { ...worldOf.bounds }, writable: true } }); // the same garden, but a long animal has to stop earlier
-  const plan = readSide(art);
+  const plan = readSide(art, t.data.want);
   const c = makeCreature(plan, {
     kind: 'pet',
     size: base * t.s,
     calm: kit.calm,
     texture: kit.skin(art),
+    want: t.data.want,
+    look: t.data.look,
     anchor: root,
     say: (n, C, x) => worldOf.say(n, C, x),
   });

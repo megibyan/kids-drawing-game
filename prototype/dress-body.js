@@ -135,7 +135,6 @@ export function solid(prims) {
     return d;
   };
 }
-
 export function gradient(f, p, e = 0.003) {
   return V.unit([
     f(p[0] + e, p[1], p[2]) - f(p[0] - e, p[1], p[2]),

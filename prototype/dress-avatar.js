@@ -1,17 +1,24 @@
 // The editor of a child: hair, eyes, skin and small things on the face, chosen by pictures and seen on the figure at once.
-// What was chosen is data of the thing: t.data.look = { hair, len, hairC, eye, iris, skin, extra }, only what differs from CAST has to be there.
+// What was chosen is data of the thing: t.data.look = { hair, len, hairC, eye, iris, skin, extra, f, beard, top, vol }, only what differs from CAST has to be there.
 // state.looks keeps the look of every child of CAST, so it is the same child again when it comes back.
 import { PIC, clamp } from './worldkit.js';
 import { CAST, STYLES, EYES, HAIRS, IRISES, SKINS, X, withLook, lookOf } from './dress-body.js';
-import { faceOf, EDIT } from './dress-pics.js';
+import { faceOf, EDIT, ART } from './dress-pics.js';
 import { faceCan, faceOn } from './face.js';
 import { createMirror } from './dress-mirror.js';
+import { mePic, partButton, tuneRow } from './dress-tune.js';
+import { perRow } from './wants.js';
 
 export const STAGE = 'avatar';
 const PI = Math.PI,
   castOf = (k) => CAST.find((c) => c.id === k) || CAST[0],
   isLook = (l) => !!l && typeof l === 'object' && !Array.isArray(l),
-  same = (a, b) => JSON.stringify(lookOf(a)) === JSON.stringify(lookOf(b)) && a.hairC === b.hairC && a.skin === b.skin && a.iris === b.iris,
+  NEW = ['f', 'beard', 'beardC', 'browC', 'top', 'vol'], // of the second round: a child of CAST has none of them
+  more = (l) => JSON.stringify(NEW.map((k) => (l && l[k] && (k !== 'f' || Object.keys(l.f).length) ? (k === 'f' ? Object.entries(l.f).sort() : l[k]) : 0))),
+  alike = (k, a, b) => {
+    const [p, q] = [a, b].map((l) => withLook(castOf(k), l));
+    return JSON.stringify(lookOf(p)) === JSON.stringify(lookOf(q)) && p.hairC === q.hairC && p.skin === q.skin && p.iris === q.iris && more(a) === more(b);
+  },
   copy = (l) => (isLook(l) ? { ...l } : null);
 let E = null; // the open editor: { id, begin, redo, page, yaw, ... }
 
@@ -40,7 +47,13 @@ const ROWS = {
   eye: { name: 'Eyes', list: Object.keys(EYES), close: true },
   iris: { name: 'Colour of the eyes', list: IRISES.map((_, i) => i), close: true },
   skin: { name: 'Skin', list: SKINS.map((_, i) => i) },
-  extra: { name: 'Freckles and glasses', list: [0, X.freckles, X.rosy, X.round, X.square] },
+  extra: { name: 'Freckles and glasses', list: [0, X.freckles, X.rosy, X.round, X.square, ...(X.large ? [X.large] : [])] },
+};
+/** The first row has eight buttons at most; behind three of them everything lies in order. A place that begins with t- is a row of dress-tune.js. */
+const GROUPS = {
+  g1: { name: 'Hair', pic: (K) => EDIT.hair(K), list: ['hair', 'len', 'hairC', 't-hair', 't-beard'] },
+  g2: { name: 'Eyes', pic: (K) => EDIT.eye(K), list: ['eye', 'iris', 't-eyes', 't-brows'] },
+  g3: { name: 'Face', pic: (K) => partButton(K, {}, 'face').pic, list: ['t-face', 't-nose', 't-mouth', 'extra'] },
 };
 const NAMES = {
   fuzz: 'Very short hair',
@@ -65,7 +78,7 @@ const NAMES = {
   dots: 'Little button eyes',
 };
 const LENS = ['Short hair', 'Middle hair', 'Long hair'],
-  EXTRAS = { 0: 'Nothing on the face', 1: 'Freckles', 2: 'Rosy cheeks', 4: 'Round glasses', 8: 'Blue glasses' };
+  EXTRAS = { 0: 'Nothing on the face', 1: 'Freckles', 2: 'Rosy cheeks', 4: 'Round glasses', 8: 'Blue glasses', 16: 'Large glasses' };
 const nameOf = (row, v) => (row === 'len' ? LENS[v] : row === 'extra' ? EXTRAS[v] : NAMES[v] || ROWS[row].name);
 /** Freckles, red cheeks and one pair of glasses can be worn together; a second tap takes them off again. */
 const mixExtra = (now, v) => (!v ? 0 : v >= X.round ? (now & 3) | (now & v ? 0 : v) : now ^ v);
@@ -118,11 +131,10 @@ function pick(kit, row, v, i) {
 }
 /** Where the way back leads: to the look at the beginning; from there to what was just left; and else to the child as it once came. */
 function wayBack(t) {
-  const K = kidOf(t),
-    first = withLook(castOf(t.data.k), E.begin);
-  if (!same(K, first)) return { look: E.begin, redo: copy(t.data.look) || {} };
+  const same = (l) => alike(t.data.k, t.data.look, l);
+  if (!same(E.begin)) return { look: E.begin, redo: copy(t.data.look) || {} };
   if (E.redo) return { look: E.redo, redo: null };
-  if (!same(K, withLook(castOf(t.data.k)))) return { look: null, redo: copy(t.data.look) };
+  if (!same(null)) return { look: null, redo: copy(t.data.look) };
   return null;
 }
 function undo(kit) {
@@ -149,6 +161,8 @@ function surprise(kit) {
     iris: other('iris'),
     skin: other('skin'),
     extra: any([0, 0, 0, X.freckles, X.rosy, X.round, X.square, X.freckles | X.round]),
+    ...any([{}, {}, { top: 1 }, { top: 2 }, { top: 3 }, { top: 4 }]),
+    f: Object.fromEntries(['wide', 'long', 'noseBig', 'eyeBig', 'browThick', 'mouthWide'].map((k) => [k, any([-0.5, 0, 0, 0.5])]).filter((q) => q[1])),
   });
   react(kit, t, 'all', 5);
   kit.play('surprise');
@@ -182,28 +196,17 @@ export function leaveEditor(kit) {
   E = null;
 }
 // ---------------------------------------------------------------- the magic mirror
-/** From the editor or straight from the tray. Without the word of a grown-up there is first a card that asks for it. */
-export function openMirror(kit, t) {
-  if (!faceOn()) {
-    kit.askFace(() => openMirror(kit, t));
-    return;
-  }
-  const q = t || kidIn(kit);
-  if (!q) return;
-  if (kit.stage !== STAGE) openEditor(kit, q);
-  if (!E || E.mirror || kit.stage !== STAGE) return;
-  E.page = null;
-  E.yaw = 0;
-  E.shake = 9;
-  const id = q.id,
-    me = () => kit.find(id);
-  E.mirror = createMirror(kit, {
-    begin: copy(q.data.look),
-    fig: () => figOf(kit, me()),
-    kid: () => kidOf(me()),
-    cast: () => castOf(me().data.k),
-    put: (look) => me() && put(kit, me(), look),
+let said = false, // the card was closed without a yes: until the game is opened again the mirror leads straight to the editor
+  asking = null; // { id } the child that waits behind the card
+const mirrorFor = (kit, id, more) =>
+  createMirror(kit, {
+    begin: copy(kit.find(id).data.look),
+    fig: () => figOf(kit, kit.find(id)),
+    kid: () => kidOf(kit.find(id)),
+    cast: () => castOf(kit.find(id).data.k),
+    put: (look) => kit.find(id) && put(kit, kit.find(id), look),
     say: () => kit.say(),
+    pane: () => E && E.pane,
     away: () => {
       if (E && E.mirror) {
         E.mirror.close();
@@ -211,12 +214,48 @@ export function openMirror(kit, t) {
       }
       kit.say();
     },
+    ...more,
   });
+/** From the stage, the first row, the editor or the tray. Without the word of a grown-up there is first a card that asks for it. */
+export function openMirror(kit, t) {
+  const q = t || kidIn(kit);
+  if (!q) return;
+  if (!faceOn()) {
+    asking = { id: q.id };
+    kit.askFace(() => openMirror(kit, kit.find(q.id)));
+    return;
+  }
+  asking = null;
+  if (kit.stage !== STAGE) openEditor(kit, q);
+  if (!E || E.mirror || kit.stage !== STAGE) return;
+  E.page = null;
+  E.yaw = 0;
+  E.shake = 9;
+  E.mirror = mirrorFor(kit, q.id);
   kit.play('whoosh');
   kit.ding(3);
   kit.say();
 }
-export const mirrorButton = (kit, t) => ({ id: 'mirror', name: 'The magic mirror', pic: EDIT.mirror(kidOf(t)), bg: '#fff1c4', tap: () => openMirror(kit, t) });
+/** The big mirror never leads nowhere: no camera here, or nobody allowed it, and it opens like a door to combs and colours. */
+export function toMirror(kit, t) {
+  if (!t) return;
+  if (faceCan() && (faceOn() || !said)) return openMirror(kit, t);
+  openEditor(kit, t);
+  if (!E || E.mirror) return;
+  E.mirror = mirrorFor(kit, t.id, { toy: true });
+  kit.play('whoosh');
+  kit.say();
+}
+/** The card was closed. A yes has opened the mirror already. */
+export function stepAsk(kit) {
+  if (!asking || kit.covered) return;
+  const t = kit.find(asking.id);
+  asking = null;
+  if (faceOn()) return;
+  said = true;
+  if (kit.stage === 'play') toMirror(kit, t);
+}
+export const mirrorButton = (kit, t) => ({ id: 'mirror', name: 'Me as a doll', pic: mePic(kidOf(t)), bg: '#fff1c4', tap: () => toMirror(kit, t) });
 /** The place stands still: nobody looks into the camera now. */
 export const restEditor = () => E && E.mirror && E.mirror.rest();
 export const theMirror = () => (E && E.mirror) || null; // for tests
@@ -236,29 +275,62 @@ export function editorButtons(kit) {
   const glass = E.mirror && E.mirror.buttons();
   if (glass) return glass;
   const K = { ...kidOf(t), eyed: 1 },
+    look = copy(t.data.look) || {},
     turn = (page) => () => {
       E.page = page;
+      E.leaf = null; // where the thing lies that is worn now
       kit.ding(page ? 4 : 2);
       kit.say();
     },
-    row = ROWS[E.page];
-  if (row) {
-    const now = lookOf(K);
+    row = ROWS[E.page],
+    group = GROUPS[E.page];
+  if (group)
     return [
       { id: 'look-back', name: 'Back', pic: PIC.back, tap: turn(null) },
-      ...row.list.map((v, i) => ({
-        id: `look-${E.page}-${v}`,
-        name: nameOf(E.page, v),
-        pic: faceOf({ ...withLook(K, { [E.page]: v }), eyed: 1 }, 88, !!row.close),
-        on: E.page === 'extra' && v ? (now.extra & v) > 0 : now[E.page] === v,
-        tap: () => pick(kit, E.page, v, i),
-      })),
+      ...group.list.map((id) => (ROWS[id] ? { id: 'look-' + id, name: ROWS[id].name, pic: EDIT[id](K), tap: turn(id) } : { ...partButton(K, look, id.slice(2), turn(id)), id: 'look-' + id })),
+    ];
+  const home = E.page && Object.keys(GROUPS).find((g) => GROUPS[g].list.includes(E.page.replace('nose2', 'nose')));
+  if (row) {
+    const now = lookOf(K),
+      n = perRow(kit),
+      cells = kit.port ? n * 2 : n,
+      paged = row.list.length > cells - 1,
+      size = paged ? cells - 2 : cells - 1,
+      leaves = Math.ceil(row.list.length / size),
+      leaf = Math.min(E.leaf ?? Math.max(0, Math.floor(row.list.indexOf(now[E.page]) / size)), leaves - 1);
+    return [
+      { id: 'look-back', name: 'Back', pic: PIC.back, tap: turn(home || null) },
+      ...row.list
+        .map((v, i) => ({
+          id: `look-${E.page}-${v}`,
+          name: nameOf(E.page, v),
+          pic: faceOf({ ...withLook(K, { [E.page]: v }), eyed: 1 }, 88, !!row.close),
+          on: E.page === 'extra' && v ? (now.extra & v) > 0 : now[E.page] === v,
+          tap: () => pick(kit, E.page, v, i),
+        }))
+        .slice(leaf * size, (leaf + 1) * size),
+      // the arrow goes round, so there is always more behind it
+      ...(paged ? [{ id: 'look-more', name: 'More pictures', pic: ART.more, bg: '#fff1c4', tap: () => ((E.leaf = (leaf + 1) % leaves), kit.ding(4), kit.say()) }] : []),
     ];
   }
+  if (E.page && E.page.startsWith('t-'))
+    return tuneRow(
+      K,
+      look,
+      E.page.slice(2),
+      (l, i, end) => {
+        E.redo = null;
+        put(kit, t, l);
+        react(kit, t, E.page.slice(2) === 'hair' ? 'hair' : 'tune', end ? 0 : i);
+        kit.say();
+      },
+      (p) => turn(p ? 't-' + p : home || null)(),
+    );
   const w = wayBack(t);
   return [
-    ...(faceCan() ? [mirrorButton(kit, t)] : []),
-    ...Object.keys(ROWS).map((id) => ({ id: 'look-' + id, name: ROWS[id].name, pic: EDIT[id](K), tap: turn(id) })),
+    ...(faceCan() ? [{ ...mirrorButton(kit, t), tap: () => openMirror(kit, t) }] : []),
+    ...Object.keys(GROUPS).map((id) => ({ id: 'look-in-' + id, name: GROUPS[id].name, pic: GROUPS[id].pic(K), tap: turn(id) })),
+    { id: 'look-skin', name: ROWS.skin.name, pic: EDIT.skin(K), tap: turn('skin') },
     { id: 'look-dice', name: 'A surprise', pic: EDIT.dice, bg: '#fff1c4', tap: () => surprise(kit) },
     {
       id: 'look-undo',

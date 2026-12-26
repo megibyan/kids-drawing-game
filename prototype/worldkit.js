@@ -1612,8 +1612,10 @@ function run(def, host, env) {
     if (tray)
       return [
         button('close-tray', 'Back', PIC.back, () => {
+          const up = tray && tray.up; // a row inside a row (creature-look.js) goes back one step
           tray = null;
           ding(2);
+          if (up) guard(up);
           say();
         }),
         ...tray,

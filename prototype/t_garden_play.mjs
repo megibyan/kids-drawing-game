@@ -74,6 +74,11 @@ async function make(kind, lines = BAD[kind], pic = false) {
 }
 const quick = (kind, x = 0, zz = -1, o = {}) =>
   T.ev(`(() => { const k = G.kit, W = ${JSON.stringify(BAD[kind].map((l) => shaky(l)))}, t = k.add('${kind}', { art: k.artFrom(W, { base: ${JSON.stringify({ house: '#fffdf6', ball: '#ffd23d', swing: '#ff7eb6', slide: '#4a9dff', boat: '#fffdf6' }[kind])} }), x: ${x}, z: ${zz}, s: ${o.s || 1}, data: { want: '${kind}' } }); return t.id; })()`);
+const lines9 = async () => {
+  const { build } = await import('esbuild');
+  await build({ stdin: { contents: "export { animalLine } from './creature-animals.js'", resolveDir: '.' }, bundle: true, format: 'esm', platform: 'node', outfile: 'out/lines9.mjs', logLevel: 'error' });
+  return import(new URL('out/lines9.mjs', import.meta.url).href);
+};
 const PARTS = {
   async shapes() {
     await put('tree', TREE, -1.2, -1.6, { s: 1.5 });
@@ -115,6 +120,32 @@ const PARTS = {
       await bare();
       await z(700);
       ok('nobody hangs in the air', await T.ev(`G.kit.things.filter((t) => t.kind === 'animal').every((t) => { const b = G.kit.body(t); return !b.ride && b.c.air < 0.9 && Math.abs(b.c.size - b.full()) < 0.05 * b.full(); })`));
+    }
+  },
+  /** Every animal one can pick, on everything one can ride: it gets on, fits, and comes off again. */
+  async kinds() {
+    await back();
+    await put('tree', TREE, 1.3, -2.2, { s: 1.2 });
+    const { animalLine } = await lines9(),
+      C = { cat: '#ff9d3d', dog: '#b98a5a', rabbit: '#f2ece2', duck: '#ffd23d', hedgehog: '#a5734a', horse: '#9a5a30' };
+    for (const w of Object.keys(C)) {
+      const pet = await put('animal', [animalLine(w)], 1.2, 0.8, { c: C[w], s: 1, data: { want: w } });
+      await z(300);
+      await T.ev(`(() => { const b = G.kit.body(G.kit.find('${pet}')); b.fresh = 0; b.c.hold = false; })();0`);
+      for (const k of KINDS.filter((q) => q !== 'ball')) {
+        const id = await quick(k, -0.4, -0.8);
+        await z(400);
+        await T.ev('G.kit.garden.play.dueIn = 0;0');
+        ok(`${w} on the ${k}`, await on(k, 20000));
+        await z(1000);
+        await T.pic(w + '-' + k);
+        const fit = await T.ev(`G.kit.body(G.kit.find('${pet}')).fit`);
+        ok(`it is not made tiny: ${fit?.toFixed(2)}`, fit > 0.4);
+        await bare();
+        await z(500);
+        ok('and stands on the ground again', await T.until(() => T.ev(`(() => { const b = G.kit.body(G.kit.find('${pet}')); return !b.ride && b.c.air < 0.3 && Math.abs(b.c.size - b.full()) < 0.05 * b.full(); })()`), 3000));
+      }
+      await T.ev(`G.kit.remove(G.kit.find('${pet}'));0`);
     }
   },
   async call() {

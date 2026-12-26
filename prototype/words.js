@@ -1,7 +1,7 @@
 // Words in the player's language. The English text is the key; anything missing from the table stays English.
 // Only what is shown or read aloud goes through t(). What is saved or compared (toy names, colour names, ids) stays English.
 // A number in the text matches {n}: 'Card 3' finds 'Card {n}'. In the game it is imported as tr, because t is often time there.
-import KIT from './words-kit.js'; import GARDEN from './words-garden.js'; import WILD from './words-wild.js'; import DRESS from './words-dress.js';
+import KIT from './words-kit.js'; import GARDEN from './words-garden.js'; import WILD from './words-wild.js'; import DRESS from './words-dress.js'; import CREATURES from './words-creatures.js';
 const XMAS = {
   // places, finishes, colours
   'Dining room': 'Esszimmer', Forest: 'Wald', 'Toy table': 'Spieltisch', 'Ice garden': 'Eisgarten',
@@ -48,7 +48,7 @@ const XMAS = {
   'Red ribbon': 'Rote Schleife', 'Orange ribbon': 'Orange Schleife', 'Yellow ribbon': 'Gelbe Schleife', 'Green ribbon': 'Grüne Schleife', 'Turquoise ribbon': 'Türkise Schleife', 'Blue ribbon': 'Blaue Schleife', 'Purple ribbon': 'Lila Schleife', 'Pink ribbon': 'Rosa Schleife', 'White ribbon': 'Weiße Schleife',
 };
 // each world brings its own words (words-<world>.js); what Christmas already says is not said differently elsewhere
-const DE = { ...KIT, ...GARDEN, ...WILD, ...DRESS, ...XMAS };
+const DE = { ...CREATURES, ...KIT, ...GARDEN, ...WILD, ...DRESS, ...XMAS };
 export const lang = /^de\b/i.test(window.LANG_OVERRIDE || navigator.language || '') ? 'de' : 'en', words = DE;
 document.documentElement.lang = lang;
 const own = (k) => Object.prototype.hasOwnProperty.call(DE, k);
