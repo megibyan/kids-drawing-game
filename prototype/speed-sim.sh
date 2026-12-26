@@ -5,7 +5,10 @@
 set -e; cd "$(dirname "$0")"; game=$(cd "$(dirname "${1:?game.js}")" && pwd)/$(basename "$1"); set_=$PWD/out/simset; app=$PWD/out/simapp; id=app.treeidrew.game
 [ -d "$app/Build" ] || { (cd ../ios && ./make-project.sh >/dev/null && xcodebuild -project GrowMyTree.xcodeproj -scheme GrowMyTree -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$app" CODE_SIGNING_ALLOWED=NO build 2>&1 | tail -3); }
 bundle=$(ls -d "$app"/Build/Products/Debug-iphonesimulator/*.app); cp "$game" "$bundle/web/game.js"
-rm -rf "$set_"; mkdir -p "$set_"; s() { xcrun simctl --set "$set_" "$@"; }
+# times mean nothing on a busy Mac: run it as ../../quiet.sh ./speed-sim.sh ... (the lock names the process that holds it)
+q=$(cat ../../locks/quiet/pid 2>/dev/null || echo 0); [ "$q" = "$PPID" ] || { echo "run it through ../../quiet.sh"; exit 1; }
+# everything below touches only the device set in our own out folder
+mkdir -p "$set_"; s() { xcrun simctl --set "$set_" "$@"; }
 trap 's shutdown all >/dev/null 2>&1; s delete all >/dev/null 2>&1; rm -rf "$set_"' EXIT
 rt=$(xcrun simctl list runtimes | grep SimRuntime.iOS | grep -v unavailable | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9]+-[0-9]+$' | tail -1); dev=$(s create speed "iPhone 17" "$rt")
 s boot "$dev"; s bootstatus "$dev" >/dev/null; s install "$dev" "$bundle"
