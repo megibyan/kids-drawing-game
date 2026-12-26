@@ -1057,8 +1057,8 @@ function buttons(kit) {
     list.push(
       B('make-path', 'Draw a path or a pond', pic(PATHPIC), start(kit, 'path')),
       B('make-fly', 'Draw a butterfly', drawIt(FLYPIC), start(kit, 'fly')),
-      playButton(kit),
     );
+  if (some || (g && g.pets().length)) list.push(playButton(kit));
   return [
     ...list,
     B('rain', 'Let it rain', pic(RAINPIC), () => {

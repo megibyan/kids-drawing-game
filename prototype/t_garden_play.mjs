@@ -41,7 +41,11 @@ const pets = async (n) => {
 };
 const play = () => T.ev('G.kit.garden.play.visits.map((v) => ({ kind: v.kind, phase: v.phase, a: v.a, pet: v.pet, t: v.t, out: v.out || 0 }))'),
   back = async () => {
-    if ((await T.d()).stage === 'draw') await T.ev(`G.kit.things.length||0`), (await T.has('back')) && (await T.act('back'));
+    if (!(await T.d()).things.length) await put('tree', TREE, 1.7, -2.6, { s: 0.7 }); // the very first drawing has no way back
+    await z(200);
+    if ((await T.d()).stage === 'draw' && (await T.has('back'))) await T.act('back');
+    await T.until(async () => (await T.d()).stage !== 'draw', 2000);
+    await z(400);
   },
   one = (kind) => T.ev(`(G.kit.things.filter((t) => t.kind === '${kind}').at(-1) || {}).id`),
   on = (kind, ms = 9000) => T.until(async () => (await play()).some((v) => v.kind === kind && (v.phase === 'on' || v.phase === 'play')), ms),
@@ -92,6 +96,7 @@ const PARTS = {
     }
   },
   async use() {
+    await back();
     // nobody touches anything: every thing is used by itself, and the animals come off it again
     await pets(3);
     await put('tree', TREE, 1.1, -2, { s: 1.4 });
@@ -111,8 +116,9 @@ const PARTS = {
     }
   },
   async call() {
-    const P = async (id) => T.ev(`(() => { const f = G.kit.frameOf(G.kit.find('${id}')); return [f.x, f.y]; })()`);
+    const P = async (id) => ((t) => [t.x, t.y])((await T.d()).things.find((t) => t.id === id));
     // no animal yet: the thing itself answers
+    await back();
     for (const k of KINDS) {
       const id = await quick(k, 0, -0.8);
       await z(900);
@@ -153,8 +159,9 @@ const PARTS = {
     }
   },
   async flick() {
+    await back();
     const id = await quick('ball', 0, 0),
-      at = () => T.ev(`(() => { const t = G.kit.find('${id}'), f = G.kit.frameOf(t), p = G.kit.body(t).root.position; return { x: f.x, y: f.y, px: p.x, pz: p.z, v: G.kit.body(t).speed() }; })()`);
+      at = async () => ({ ...(await T.d()).things.find((t) => t.id === id), ...(await T.ev(`(() => { const b = G.kit.body(G.kit.find('${id}')), p = b.root.position; return { px: p.x, pz: p.z, v: b.speed() }; })()`)) });
     await z(900);
     for (const [dx, dy, t] of [[90, -40, 'right'], [-140, 20, 'left'], [0, -110, 'away'], [40, 90, 'near']]) { // prettier-ignore
       const a = await at();
@@ -171,6 +178,7 @@ const PARTS = {
     await T.pic('ball');
   },
   async crowd() {
+    await back();
     await put('tree', TREE, -1.3, -2, { s: 1.5 });
     await pets(12);
     for (const [i, k] of KINDS.entries()) await quick(k, -1 + i * 0.5, -1.5 + (i % 3) * 0.6);
@@ -209,6 +217,7 @@ const PARTS = {
     }
   },
   async fingers() {
+    await back();
     await pets(8);
     for (const [i, k] of KINDS.entries()) await quick(k, -1 + i * 0.5, -1.5 + (i % 3) * 0.6);
     await z(3000);

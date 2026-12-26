@@ -240,6 +240,8 @@ export function planHouse(art) {
   }
   eave = clamp(eave, 0.34 * H, 0.86 * H);
   const room = (x, y, w, h) => [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => cut(P, y + (j * h) / 2).some(([a, b]) => x + (i * w) / 2 > a + 0.05 && x + (i * w) / 2 < b - 0.05)));
+  // a hand draws no straight floor: the door stands above the highest bump under it
+  const floor = (x, w) => Math.max(...[-0.6, -0.3, 0, 0.3, 0.6].map((i) => (cut(P, x + i * w, true)[0] || [0.2])[0])) + 0.045;
   let door = null;
   const wins = [];
   if (art.relief && art.relief.h) {
@@ -249,7 +251,7 @@ export function planHouse(art) {
         h = B.y1 - B.y0;
       if (w < 0.1 || h < 0.1) continue;
       const x = (B.x0 + B.x1) / 2;
-      if (!door && B.y0 < 0.3 * H && h > w * 0.95) door = { x, y: Math.max(0.05, Math.min(B.y0, 0.12)), w: clamp(w, 0.26, 0.6), h: clamp(B.y1 - 0.08, 0.4, 0.95) };
+      if (!door && B.y0 < 0.3 * H && h > w * 0.95) door = { x, y: Math.max(floor(x, w), Math.min(B.y0, 0.12)), w: clamp(w, 0.26, 0.6), h: clamp(B.y1 - 0.08, 0.4, 0.95) };
       else if (wins.length < 3) wins.push({ x, y: (B.y0 + B.y1) / 2, w: clamp(w, 0.24, 0.7), h: clamp(h, 0.24, 0.7) });
     }
     if (door && !room(door.x, door.y + door.h / 2, door.w, door.h - 0.02)) door = null;
@@ -266,7 +268,7 @@ export function planHouse(art) {
           x = x0 + (i % 2 ? 1 : -1) * (i >> 1) * 0.05;
         if (room(x, 0.06 + h / 2, w, h) && wins.every((q) => Math.abs(q.x - x) > (q.w + w) / 2 + 0.04 || q.y - q.h / 2 > h + 0.1)) {
           best = 1;
-          door = { x, y: 0.06, w, h };
+          door = { x, y: Math.max(0.05, floor(x, w)), w, h };
         }
       }
   }
@@ -288,7 +290,7 @@ export function planHouse(art) {
           if (best) return wins.push({ x: best[1], y, w: s, h: s });
         }
     };
-    seek(0.42, Math.max(0.42, eave - 0.2), [0.64, 0.56, 0.48, 0.4, 0.32]);
+    seek(0.5, Math.max(0.5, eave - 0.2), [0.64, 0.56, 0.48, 0.4, 0.32]);
     seek(Math.max(eave * 0.95, 0.75), H - 0.2, [0.4, 0.34, 0.28]);
   }
   return { ...S, eave, door, wins };
@@ -333,16 +335,29 @@ export function buildHouse(art, place, mat) {
   const holes = [...(door ? [arch(door.x, door.y, door.w, door.h)] : []), ...wins.map((q) => pane(q.x, q.y, q.w, q.h))];
   painted.push(paint(board(P, holes, 0.1, f - 0.05), Q));
   // side walls and back in one skin
+  let inner;
   {
     const pos = [],
       n = P.length;
     for (let i = 0; i < n; i++) {
       const a = P[i],
         b = P[(i + 1) % n];
-      pos.push(a[0], a[1], f - 0.08, a[0], a[1], -f, b[0], b[1], -f, a[0], a[1], f - 0.08, b[0], b[1], -f, b[0], b[1], f - 0.08);
+      pos.push(a[0], a[1], f - 0.04, a[0], a[1], -f, b[0], b[1], -f, a[0], a[1], f - 0.04, b[0], b[1], -f, b[0], b[1], f - 0.04);
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    // the walls of the room inside: the same skin, a little smaller, and its back
+    const n9 = pos.length / 3,
+      in9 = new Float32Array(pos.length),
+      end = new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x * 0.96, H * 0.02 + y * 0.96))), 1).toNonIndexed();
+    for (let i = 0; i < n9; i++) in9.set([pos[i * 3] * 0.96, H * 0.02 + pos[i * 3 + 1] * 0.96, clamp(pos[i * 3 + 2], -f + 0.06, f - 0.1)], i * 3);
+    inner = new THREE.BufferGeometry();
+    inner.setAttribute('position', new THREE.BufferAttribute(in9, 3));
+    inner.computeVertexNormals();
+    inner.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(n9 * 2), 2));
+    end.translate(0, 0, -f + 0.06);
+    inner = all([inner, end]);
+    g.scale(1.004, 1, 1);
     painted.push(paint(toCreasedNormals(g, 0.7), Q));
     const back = new THREE.ShapeGeometry(new THREE.Shape(P.map(V2)), 1);
     back.translate(0, 0, -f);
@@ -387,8 +402,7 @@ export function buildHouse(art, place, mat) {
   root.add(body);
   // the room behind the windows: dark by day, warm light at night
   const lamp = lampMat(),
-    room = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, y]) => new THREE.Vector2(x * 0.97, y * 0.97 + 0.01))), 1), lamp);
-  room.position.z = -f + 0.12;
+    room = new THREE.Mesh(inner, lamp);
   room.userData.noShadow = 1;
   own.push(room.geometry);
   root.add(room);
@@ -680,7 +694,7 @@ export function buildBoat(art, place, mat) {
     const c = new THREE.CatmullRomCurve3(rim.map(([x, y], i) => new THREE.Vector3(x, y, s * wide(i) * 0.95)));
     solid.push(wood(place, new THREE.TubeGeometry(c, n, 0.032, 6), 0xffe3b0));
   }
-  const S = P.filter((p) => p[1] > deck + 0.05),
+  const S = P.filter((p) => p[1] > deck + 0.14),
     tall = deck < Q.H - 0.12 && S.length > 2;
   let mast = lerp(a, b, 0.5),
     H = Q.H;

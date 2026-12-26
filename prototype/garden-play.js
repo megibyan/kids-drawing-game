@@ -136,7 +136,7 @@ const pose = (p, more) => ({ x: p[0], y: p[1], z: p[2], tilt: 0, fit: 1, ...more
 
 function makeHouse(t, kit) {
   const G = kit.garden,
-    me = common(t, kit, 1.08, 0.24);
+    me = common(t, kit, 1, 0.24);
   firstPaint(t.art, BASE.house, paintHouse(t.art));
   me.mat.map.needsUpdate = true;
   const h = buildHouse(t.art, G.place, me.mat),
@@ -176,7 +176,7 @@ function makeHouse(t, kit) {
       one = a >= c,
       // its feet are not to be seen in a window below
       under = wins.filter((q) => q !== w && Math.abs(q.x - w.x) < (q.w + w.w) / 2 && q.y < w.y).reduce((m, q) => Math.max(m, q.y + q.h / 2), -9),
-      room = under > 0 ? ((w.y - under + 0.1) * k) / Math.max(0.05, (z.eye[1] - z.box.y0) * z.s) : 9,
+      room = under > 0 ? ((w.y - under + 0.02) * k) / Math.max(0.05, (z.eye[1] - z.box.y0) * z.s) : 9,
       big = Math.min(room, (w.h * 1.15 * k) / Math.min(z.h * 0.62, z.w * 0.62));
     return { fit: clamp(Math.min(one ? a : c, big), 0.2, 1), h: b.c.view === 'side' ? ((dir > 0) === one ? 0.2 : PI - 0.2) : PI / 2 };
   };
@@ -184,6 +184,7 @@ function makeHouse(t, kit) {
     v.win = holes.findIndex((_, i) => !stateOf(G).visits.some((q) => q !== v && q.t === t.id && q.win === i));
     if (v.win < 0) v.win = 0;
     v.off = [0, 0.3];
+    v.p ||= v.from;
     v.turnAt = rand(5, 7);
     v.long = rand(14, 24);
   };
@@ -210,7 +211,7 @@ function makeHouse(t, kit) {
     const E = b.c.spot('eye');
     if (a > 0.9) {
       v.off[0] = near(v.off[0], E.x - b.c.x, 9, dt);
-      v.off[1] = near(v.off[1], E.y - (v.y ?? E.y), 9, dt);
+      v.off[1] = near(v.off[1], E.y - v.p.y, 9, dt);
     }
     const inside = me.L(door ? door.x : w.x, 0.05, 0),
       W = me.L(w.x, w.y - w.h * 0.06, f - 0.12),
@@ -334,30 +335,37 @@ function makeBall(t, kit) {
     vy = kit.calm ? 1.4 : v;
     kit.play('squeak');
   };
+  // The way of the hand in the last moment, by the clock and not by pictures: a flick is shorter than a few pictures.
+  const mark = () => {
+    const P = me.root.position,
+      q = performance.now();
+    if (last.length && q - last.at(-1)[2] < 8) last.pop();
+    last.push([P.x, P.z, q]);
+    while (last.length > 2 && q - last[1][2] > 90) last.shift();
+  };
   me.held = (on) => {
     if (on) {
-      last = null;
+      last = [];
+      mark();
       vx = vz = 0;
     } else if (last) {
       // let go in the middle of a movement: it flies on
-      const s = Math.hypot(last[2], last[3]),
-        k = s > 0.7 ? Math.min(1, 5.5 / s) : 0;
-      vx = last[2] * k;
-      vz = last[3] * k;
+      mark();
+      const [a, b] = [last[0], last.at(-1)],
+        s9 = Math.max(0.03, (b[2] - a[2]) / 1000),
+        X = (b[0] - a[0]) / s9,
+        Z = (b[1] - a[1]) / s9,
+        s = Math.hypot(X, Z),
+        k = s > 0.7 ? Math.min(1, 4.5 / s) : 0;
+      vx = X * k;
+      vz = Z * k;
       y = 0.28;
       vy = k ? 1.2 : 0;
       if (k) kit.play('whoosh');
-      me.flown = kit.now;
+      last = null;
     }
   };
-  /** While the finger carries it: remembers how fast it goes. */
-  me.carried = (dt) => {
-    const P = me.root.position;
-    if (last) {
-      const k = Math.min(1, dt * 14);
-      last = [P.x, P.z, lerp(last[2], (P.x - last[0]) / Math.max(dt, 0.004), k), lerp(last[3], (P.z - last[1]) / Math.max(dt, 0.004), k)];
-    } else last = [P.x, P.z, 0, 0];
-  };
+  me.carried = () => last && mark();
   me.step = (dt) => {
     const P = me.root.position,
       B = kit.bounds(),
@@ -428,7 +436,7 @@ function makeBall(t, kit) {
 
 function makeSwing(t, kit) {
   const G = kit.garden,
-    me = common(t, kit, 0.98, 0.62),
+    me = common(t, kit, 0.9, 0.62),
     s = buildSeat(t.art, G.place, me.mat),
     frame = shape(me, buildFrame(G.place), G.place.solidMat),
     hang = new THREE.Group(),
@@ -539,7 +547,7 @@ function makeSlide(t, kit) {
   const G = kit.garden,
     b9 = buildSlide(t.art, G.place),
     { way, dir } = b9,
-    me = common(t, kit, 0.92, -0.38 * dir);
+    me = common(t, kit, 0.84, -0.38 * dir);
   me.turn.add(shape(me, b9.body, me.mat), shape(me, b9.solid, G.place.solidMat));
   me.foot = () => [b9.W * 0.5 * me.K() + 0.1, 0.42 * me.K()];
   me.front = () => me.L(b9.foot - dir * 0.3, 0, 0.12);
@@ -625,7 +633,7 @@ function makeSlide(t, kit) {
 
 function makeBoat(t, kit) {
   const G = kit.garden,
-    me = common(t, kit, 0.95, 0.2);
+    me = common(t, kit, 0.86, 0.2);
   firstPaint(t.art, BASE.boat, paintBoat(t.art));
   me.mat.map.needsUpdate = true;
   const b9 = buildBoat(t.art, G.place, me.mat),
@@ -1128,6 +1136,8 @@ export function playStep(dt, now, kit, g) {
         Object.assign(v, { phase: 'go', a: 0, w: 0, over: 0, done: 0, began: 0, up: 0, s: 0, fly: 0, rung: -1 });
         walkTo(kit, v, t, b);
       } else end(kit, S, v, !me.after);
+    } else if (v.phase === 'on' && g.night > 0.6 && !v.called && (v.kind === 'swing' || v.kind === 'boat')) {
+      v.done = 1; // it gets dark: down, and off to the house or to sleep
     } else if (b.later && v.phase === 'on') {
       // the child calls it: it comes, by the door or with a jump
       if (me.leave) me.leave(v);
@@ -1186,7 +1196,9 @@ function tidyUp(dt, kit, S, T) {
         oz = w.hz + q.hz + 0.06 - Math.abs(dz);
       if (ox <= 0 || oz <= 0) continue;
       const k = q.plant ? 1 : w.q === kit.chosen ? 0.15 : 0.55;
-      if (ox < oz * 1.3) px += Math.sign(dx) * ox * k;
+      // sideways only if there is glass left on that side
+      const left = Math.max(0, reach(kit, w.z) - w.hw - Math.sign(dx) * w.x);
+      if (ox < oz * 1.3 && left > ox * 0.5) px += Math.sign(dx) * ox * k;
       else pz += Math.sign(dz) * oz * k;
     }
     const e = Math.max(0, reach(kit, w.z) - w.hw * 0.94),
@@ -1200,6 +1212,8 @@ function tidyUp(dt, kit, S, T) {
     P.y = kit.ground(P.x, P.z);
     moved = true;
   }
+  if (moved && S.move <= 0 && (S.more = (S.more || 0) + 1) < 4) S.move = 1; // not done yet; but it never goes on for ever
+  if (!moved) S.more = 0;
   if (moved) {
     kit.garden.clearAt = Math.max(kit.garden.clearAt, 0.35);
     kit.view.stale();
