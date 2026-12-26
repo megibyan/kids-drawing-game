@@ -478,15 +478,12 @@ export function createPlays(kit, help) {
       from: A.map((t) => [r2(pos(t).x / wide()), r2(pos(t).z)]),
       tr: [],
       last: {},
-      voice: false,
+      mic: voiceOn(), // stopped even when it had not begun yet, or it would go on alone
     };
     kit.mode('rec');
     [2, 4, 7].forEach((n, i) => kit.ding(n, i * 0.12));
     const R = rec;
-    if (voiceOn())
-      voiceRecord(play.id + '-' + at).then((ok) => {
-        if (rec === R) rec.voice = ok;
-      });
+    if (R.mic) voiceRecord(play.id + '-' + at);
     s.now = undefined;
   }
   function stopRec() {
@@ -503,7 +500,7 @@ export function createPlays(kit, help) {
     s.len = r2(clamp(R.t, 1, LONG));
     s.pic = snap() || s.pic;
     if (!p.pic || i === 0) p.pic = s.pic;
-    if (R.voice)
+    if (R.mic)
       voiceStop().then((n) => {
         s.voice = n > 0.4 ? 1 : 0;
         save();
