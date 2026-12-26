@@ -18,7 +18,8 @@ import { createPlays, MODES, pieceBody, pieceTools, pieceSamples, FRIEND_PIC } f
 import { starArt, starTable, turned } from './star.js';
 import { mirrorSamples } from './dress-mirror.js';
 import { faceCan } from './face.js';
-import { STAGE, kidOf, kidNamed, dataFor, editorButton, editorButtons, editorView, stepEditor, leaveEditor, restEditor, mirrorButton, theMirror } from './dress-avatar.js';
+import { MIRROR } from './dress-glass.js';
+import { STAGE, kidOf, kidNamed, dataFor, editorButton, editorButtons, editorView, stepEditor, leaveEditor, restEditor, mirrorButton, toMirror, stepAsk, theMirror } from './dress-avatar.js';
 
 const PI = Math.PI,
   UNIT = 0.8,
@@ -578,8 +579,8 @@ const hello = (kit, t) => {
 const kidsTray = (kit) =>
   kit.tray([
     ...CAST.map((c) => ({ id: 'kid-' + c.id, name: 'This child', pic: faceOf(kidNamed(kit, c.id)), on: kids(kit).some((t) => t.data.k === c.id), tap: () => pickKid(kit, c.id) })),
-    ...(who(kit) && faceCan() ? [mirrorButton(kit, who(kit))] : []),
-    ...(who(kit) ? [editorButton(kit, who(kit))] : []),
+    // at the very first question "who?" one answer is: me. Later the first row has that button, and here is the comb
+    ...(who(kit) ? [S.first && faceCan() ? mirrorButton(kit, who(kit)) : editorButton(kit, who(kit))] : []),
   ]);
 
 function draw(kit, view, t) {
@@ -925,11 +926,43 @@ function goal(kit) {
       if (t.kind === 'piece') tall = Math.max(tall, 1.5 * t.s + 0.3);
     }
   if (x0 > x1) [x0, x1, z1] = [-0.6, 0.6, 0.3];
-  const hh = Math.max(tall / 1.36, ((x1 - x0) / 2 / th) * tv * (port ? 1.06 : 1.17), port ? 1.75 : 1.28),
+  // the golden mirror stands at the left edge of the picture: nobody has to stand behind it
+  const left = mirrorOn(kit) ? -1 + 2 * MIRROR.share(kit) : -1,
+    arm = left > -1 ? (port ? 0.16 : 0) : 0, // an arm may reach before it
+    grip = stage === 'chosen' && kit.chosen && kit.chosen.kind !== 'child' ? 180 / W : 0, // room for the handle for its size: else it hops to the other side
+    hh = Math.max(tall / 1.36, ((x1 - x0) / 2 / th) * tv * (port ? 1.06 : 1.17), left > -1 ? ((x1 - x0 - arm * 2) / ((port ? 0.95 : 0.86) - grip - left) / th) * tv : 0, port ? 1.75 : 1.28),
     d = hh / tv,
     y = (onStage(kit) ? 2 * (footOf(kit) - (port ? 0.1 : 0.07)) - 1 : port ? 0.42 : 0.5) * hh, // in the show the feet stay above the audience
-    cx = (x0 + x1) / 2;
+    mid = (x0 + x1) / 2,
+    cx = left > -1 ? Math.min(mid, x0 + arm - (left * hh * th) / tv) : mid;
   return [cx, y + d * 0.1, z1 + d, cx, y, z1];
+}
+const mirrorOn = (kit) => (kit.stage === 'play' || kit.stage === 'chosen') && !onStage(kit);
+/** A tap on the golden mirror. While a thing is chosen its own handle comes first. */
+function atMirror(kit, type, id, p) {
+  const M = kit.place && kit.place.mirror;
+  if (!M) return false;
+  if (type === 'down') {
+    if (!mirrorOn(kit) || !M.hit(p)) return false;
+    const t = kit.stage === 'chosen' && kit.chosen,
+      f = t && kit.frameOf(t);
+    if (f && Math.hypot(p[0] - f.x, p[1] - f.y) < Math.hypot(f.w, f.h) + 64) return false;
+    S.glass = { id, p };
+    M.press();
+    kit.ding(6);
+    return true;
+  }
+  const g = S.glass;
+  if (!g || g.id !== id) return false;
+  if (type === 'up' || type === 'cancel') {
+    S.glass = null;
+    if (type === 'up' && mirrorOn(kit) && M.hit(p)) {
+      const t = who(kit) || bringKid(kit, 'a');
+      kit.choose(null);
+      toMirror(kit, t);
+    }
+  }
+  return true;
 }
 function shoot(kit, dt) {
   if (!kit.cam) return;
@@ -1250,8 +1283,8 @@ export const dressWorld = makeWorld({
   *place(kit) {
     return yield* buildStage(kit, SETS.includes(kit.state.set) ? kit.state.set : 'castle');
   },
-  samples: () => [...clothSamples(), ...pieceSamples(), ...(faceCan() ? mirrorSamples() : [])],
-  hands: (type, id, p, kit) => !!S && S.plays.touch(type, id, p),
+  samples: () => [...clothSamples(), ...pieceSamples(), ...mirrorSamples()],
+  hands: (type, id, p, kit) => !!S && (S.plays.touch(type, id, p) || atMirror(kit, type, id, p)),
   kinds: KINDS,
   helpShape: HELPSHAPES,
   helpText: "Dotted: the child's line. Coloured: what it becomes. All clothes change when you close this.",
@@ -1347,6 +1380,7 @@ export const dressWorld = makeWorld({
       f.was = here;
       if (kit.body(t).held9) S.lifting = true;
     }
+    stepAsk(kit);
     stepEditor(kit, dt);
     let made = 0;
     for (const t of clothes(kit)) {
@@ -1387,6 +1421,7 @@ export const dressWorld = makeWorld({
     S.plays.step(dt);
     shoot(kit, dt);
     P.frame(kit.cam, sewing, onStage(kit) ? footOf(kit) : 0.8);
+    P.mirror.step(dt, now, { on: mirrorOn(kit), foot: footOf(kit), kid: who(kit) && kidOf(who(kit)) });
   },
   drop(t, p, kit) {
     if (t.kind !== 'cloth') return false;
@@ -1487,6 +1522,7 @@ export const dressWorld = makeWorld({
     return [
       { id: 'front', name: 'Draw something to wear', pic: ART.front, tap: () => draw(kit, 'front') },
       { id: 'behind', name: 'Draw something for the back', pic: ART.back, tap: () => draw(kit, 'back') },
+      ...(me ? [mirrorButton(kit, me)] : []),
       { id: 'kids', name: 'Who is on the stage', pic: faceOf(me ? kidOf(me) : CAST[0]), tap: () => kidsTray(kit) },
       ...(all.length ? [{ id: 'wardrobe', name: 'Wardrobe', pic: ART.wardrobe, tap: () => wardrobe(kit) }] : []),
       { id: 'places', name: 'Another place', pic: setPic(kit.state.set || 'castle'), tap: () => placeTray(kit) },

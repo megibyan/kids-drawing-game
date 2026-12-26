@@ -30,7 +30,8 @@ The heights of a cut are written twice, in `cutHeight` (form) and in the shader 
 - Checks: `t_real.mjs crown|legs|on|want1|want2|want3` draws like people do; look at the pictures. `t_level.mjs` measures the help.
 
 ## Look of the child (built, `dress-avatar.js`)
-From the tray of the children, the last button (comb and star): 14 hair styles in three lengths, hair colour, eyes, eye colour, skin, freckles,
+From the tray of the children, the last button (comb and star), or through the golden mirror. Eight buttons at most: mirror, hair, eyes, face, skin, dice,
+way back, ready; behind hair, eyes and face their own rows, long lists on pages. 14 hair styles in three lengths, hair colour, eyes, eye colour, skin, freckles,
 rosy cheeks and glasses; a dice for a surprise; one button back to how it was. Every tap shows on the child at once and is saved.
 Kept in `t.data.look`; `state.looks` remembers the look of every child that is not on the stage. Nothing chosen: the child looks as before.
 Hair gives way to a hat or crown. **Checks** `t_avatar.mjs keep|hair|eyes|hats|time`.
@@ -48,6 +49,29 @@ same place and with the same face. A tap opens a window, the wand does it all. T
 - **Privacy:** needs a grown-up's press and hold (card, or the switch behind the gear). No picture is stored, logged or sent; only the look is saved.
   No photo button while the mirror is open. The camera is off behind the panel, the door, a hidden app, lost graphics, and the moment it is over.
 - **Skin colours** may come out a little lighter than measured, never by a visible step, over the whole range: check with a sweep when `SKINS` changes.
+
+**Finding it** (`dress-glass.js`): a golden mirror stands on the stage in every place, before everybody, glints every four seconds and shows the child whose turn
+it is. The camera leaves room for it (`MIRROR.share`), so nobody stands behind it. The first row has the same way as a button: somebody seen from behind
+looks into a mirror and there is the doll. One tap inside dress-up; the first time the grown-up's press and hold is added.
+Without a camera, or when the card was closed without a yes, the mirror opens like a door and the editor is behind it. The card comes again after the next start.
+
+**No doll without a measurement.** Until the skin is known the rubbed glass is only golden magic; the wand and the rubbing are remembered and the doll comes by
+itself. Half answers are put together. When the doll is already out, a fuller answer only fills in what was missing; what is shown or was picked by hand
+stays. A picture says what is missing: light, nearer, look here, one at a time. After 10 seconds without a result (5 when all but the skin is known) the skin
+can be picked, then colour and style of the hair, from a neutral start and never from the child on the stage.
+
+**What to do** is shown by a hand that really rubs. What it wipes does not count, so the work stays the child's; only when nobody helps
+for a while does it open the glass itself.
+
+**More like me** (`dress-tune.js`): person on the left, doll on the right, a finger moves the border. Rows for face, eyes, brows, nose (two pages), mouth, beard
+and hair, less and more, in steps of .25. Two more hair styles and a lighter and a darker skin are one tap away. The editor uses the same rows.
+
+**Checks** `t_mirror.mjs find|ask|no|null|late|partial|bare|fill|eyes|signs|tune|rub|wand|leave|none|whole|door`
+(`door` with `./build-world.sh all`: the camera ends when the world rests). `null` to `eyes`: never the skin of the child on the stage.
+
+**Proposed, not built: from the door straight to the mirror.** On the door the picture of the dress-up world gets a small golden mirror of its own (at least
+2 cm on the glass) at its edge. A tap opens the world with `{ open: 'mirror' }`; `ready()` in `dress.js` then calls `toMirror(kit, who(kit))`. That makes one tap
+from the door. It needs `door.js` and `worlds.js` to hand one word over; card, camera and ways out stay the same.
 
 ## A head of its own (built, `dress-face.js`)
 Without `f`, `beard`, `top`, `vol` a child is built as always. With them, in three layers: the bone of the head is stretched (hats and masks go with it),
