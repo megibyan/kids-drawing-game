@@ -1,6 +1,7 @@
 // The dress-up stage. The child draws over a figure, and what was drawn becomes cloth that the figure wears, twirls and shows.
 // Figures and clothes are things of the kit, so choosing, changing, the bin and saving come from there. A piece of clothing knows
 // in `data` who wears it: on = id of a figure, null = it hangs on a stand on the stage, 'box' = it lies in the wardrobe.
+import { softCover } from './cover.js';
 import * as THREE from 'three';
 import { makeWorld, PIC, pic, at, crayon, badge, clamp, lerp } from './worldkit.js';
 import { holesOf, sparksOf } from './relief.js';
@@ -887,7 +888,7 @@ const FOV = (port) => (port ? 34 : 30);
 function footOf(kit) {
   const key = kit.stage + kit.W + 'x' + kit.H;
   if (S.footKey !== key || (S.footN = (S.footN || 0) + 1) % 40 === 0) {
-    const e = document.querySelector('.xt.wk .row'),
+    const e = kit.root.querySelector('.row'),
       r = e && e.parentNode.parentNode.getBoundingClientRect();
     S.foot = r && r.height ? clamp((e.getBoundingClientRect().top - r.top) / r.height, 0.6, 1) : 0.8;
     S.footKey = key;
@@ -1248,6 +1249,7 @@ export const dressWorld = makeWorld({
       s,
     ),
   colours: ['#6a4a86', '#d8a8b8', '#c98d58'],
+  cover: softCover('dress', ['#6a4a86', '#d8a8b8', '#c98d58']),
   max: 40,
   face: true, // and the one for the camera of the magic mirror
   voice: true, // the grown-ups' panel has the switch for recording voices

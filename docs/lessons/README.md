@@ -7,6 +7,7 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [The silent switch and the sound button](silent-switch.md)
 - [Turning the phone, sharpness, taps next to a friend](turning-and-sharpness.md)
 - [Never wait for ever for the graphics](never-wait-for-ever.md)
+- [Changing worlds: keep them, do not make them again](changing-worlds.md): and why a slowed Chrome hides the cost of shaders
 - [Speed on a phone: shaders, stand-ins, the cost of a picture](speed-on-a-phone.md)
 - [Draw new things from the numbers that are saved](draw-from-saved-numbers.md)
 - [A desktop browser hides faults of the app](desktop-browser-hides-app-faults.md)
@@ -20,3 +21,5 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [What a child has chosen stands still](chosen-stands-still.md)
 - [No result must never look like a result](no-result-is-not-the-old-one.md)
 - [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)
+- [A picked shape is built, not guessed](a-picked-shape-is-built-not-guessed.md)
+- [Lending the camera, growing a mesh under the finger](lending-the-camera.md)
