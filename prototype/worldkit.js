@@ -60,8 +60,8 @@ import SOUNDS from './sound-helper.txt';
 import { createSound } from './sound.js';
 import { COLORS } from './ui.js';
 import { t as tr, lang } from './words.js';
-import { SHAPES, bodyFromStrokes, tidyShape, puffGeometry } from './lab.js';
-import { readInside, reliefGeometry, inkRelief, hasHoles, flip, cutPath, shadeLines, rimLines } from './relief.js';
+import { SHAPES, bodyFromStrokes, keepCorners, tidyShape, puffGeometry } from './lab.js';
+import { readInside, reliefGeometry, inkRelief, unink, rainbowOver, hasHoles, flip, cutPath, shadeLines, rimLines } from './relief.js';
 import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
@@ -125,16 +125,16 @@ const dark = (c) => {
 
 // What the lines become is worked out when the finger goes up (foresee) and asked for again when the tick is tapped: the last answer is kept.
 let lastBody = null;
-function bodyOf(S) {
-  let k = S.length;
+function bodyOf(S, fine = 0) {
+  let k = S.length + fine * 0.37;
   for (const s of S) for (const p of s) k = (k * 1.000123 + p[0] * 7.13 + p[1] * 3.71) % 1e9;
   const n = S.reduce((a, s) => a + s.length, 0);
-  if (!lastBody || lastBody.k !== k || lastBody.n !== n) lastBody = { k, n, B: bodyFromStrokes(S.map((s) => s.map(([x, y]) => [x * 300, y * 300]))) };
+  if (!lastBody || lastBody.k !== k || lastBody.n !== n) lastBody = { k, n, B: bodyFromStrokes(S.map((s) => s.map(([x, y]) => [x * 300, y * 300])), fine) };
   const B = lastBody.B;
   return { ...B, points: B.points.map((p) => p.slice()), inside: B.inside.map((l) => l.slice()) };
 }
 /** strokes: [[[x, y], ...], ...] in paper units, y up. Whatever was drawn becomes one body with that outline. */
-export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain = false, base = '#fffdf6', finish = 'glass', was = null } = {}) {
+export function artFrom(strokes, { tidy = 0.12, fine = 0, neat = null, mend = null, plain = false, base = '#fffdf6', finish = 'glass', was = null } = {}) {
   strokes = strokes.filter((s) => s.length);
   const n = strokes.reduce((a, s) => a + s.length, 0),
     k = Math.max(1, Math.ceil(n / 1600)); // a very long scribble keeps its form with fewer points
@@ -146,12 +146,14 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain 
     relief = null;
   try {
     if (S.length) {
-      const B = bodyOf(mend ? mend(S) : S),
+      if (plain) fine = 0; // along the dots the line itself is the outline
+      const B = bodyOf(mend ? mend(S) : S, fine),
         f = B.fit;
       if (plain) B.inside = B.inside.slice(0, B.own); // along a dotted shape a line beside the edge is no decoration
       const q = 1 / (f.k * 300),
         at = { x: r3(-f.x * q), y: r3(-f.y * q), s: r3(q) };
-      points = r3s(neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy));
+      points = neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy);
+      points = r3s(fine > 0 && points.length > 5 ? keepCorners(points, B.points) : points);
       if (!(points.length > 5) || points.flat().some((v) => !Number.isFinite(v))) throw Error('outline');
       frame = at;
       if (B.inside.length) relief = readInside(B.inside, B.own, points, false) || null;
@@ -162,6 +164,13 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain 
     if (S.length) frame = { x: r3(S[0][0][0]), y: r3(S[0][0][1]), s: 0.3 };
   } // still something alive
   if (was) {
+    let old = was.tex;
+    if (was.relief) {
+      // what was drawn inside is drawn again below, or the child has taken it away
+      old = el(512);
+      old.getContext('2d').drawImage(was.tex, 0, 0);
+      unink(old, was.relief);
+    }
     // the old paint stays where it was on the paper
     const o = was.frame,
       m = o.s / frame.s;
@@ -172,7 +181,7 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain 
     was.points.forEach(([a, b]) => g.lineTo(a * K512, -b * K512));
     g.closePath();
     g.clip();
-    g.drawImage(was.tex, -256, -256);
+    g.drawImage(old, -256, -256);
     g.restore();
     if (was.relief && was.relief.up && hasHoles(relief)) relief = flip(relief);
   }
@@ -181,13 +190,15 @@ export function artFrom(strokes, { tidy = 0.12, neat = null, mend = null, plain 
 }
 /** For grown-ups: a shaky drawing (dotted) and what it becomes. shape = { lines: [stroke, ...], part, color } */
 /** Only the outline, in paper units: what the lines on the paper would become now. */
-export function outlineOf(strokes, { tidy = 0.12, neat = null, mend = null } = {}) {
+export function outlineOf(strokes, { tidy = 0.12, fine = 0, neat = null, mend = null, plain = false } = {}) {
+  if (plain) fine = 0;
   const S = strokes.filter((s) => s.length),
-    B = bodyOf(mend ? mend(S) : S),
+    B = bodyOf(mend ? mend(S) : S, fine),
     f = B.fit,
     q = 1 / (f.k * 300),
     at = { x: -f.x * q, y: -f.y * q, s: q };
-  return (neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy)).map(([x, y]) => [at.x + x * q, at.y + y * q]);
+  const o = neat ? neat(B.points, tidy, at) : tidyShape(B.points, tidy);
+  return (fine > 0 && o.length > 5 ? keepCorners(o, B.points) : o).map(([x, y]) => [at.x + x * q, at.y + y * q]);
 }
 export function helpPicture(c, list, t) {
   const x = c.getContext('2d'),
@@ -993,7 +1004,7 @@ function run(def, host, env) {
 
   // ---- drawing: a job goes through 'draw' and 'paint' and ends as a thing or as a part of one
   /** How this job's lines are helped: closed where they were left open, tidied as the grown-ups like it. */
-  const helped = (P, j) => ({ tidy: helpFor(P), neat: P.neat && ((p, t, f) => P.neat(p, t, f, j, kit)), mend: P.mend && ((s) => P.mend(s, j, kit)), plain: !!P.focus && !!P.focus(j, kit) });
+  const helped = (P, j) => ({ tidy: helpFor(P), fine: help.tidy < 0.06 ? 1 : help.tidy < 0.5 ? 0.5 : 0, neat: P.neat && ((p, t, f) => P.neat(p, t, f, j, kit)), mend: P.mend && ((s) => P.mend(s, j, kit)), plain: !!P.focus && !!P.focus(j, kit) });
   let seen9 = null; // what the lines would become, shown under them while the child draws
   function foresee() {
     seen9 = null;
@@ -1274,6 +1285,34 @@ function run(def, host, env) {
   };
   const filler = () => tool === 'fill',
     painted = (p) => uvAt(p) || (filler() && Math.hypot(p[0] - paper().x, p[1] - paper().y) < paper().r ? [256, 256] : null);
+  /** The outline the paint is seen in; what is modelled freely (an egg) shows the whole sheet. */
+  const onSheet = () => (partOf(job).sheet || (job && job.part === 'egg') ? SHAPES.blob : work.art.points);
+  /** The colour for a pattern: that of the brush, or a lighter or darker one of the same where it would not be seen on what is below. */
+  function seenOn(k, c) {
+    const n = 96,
+      a = el(n).getContext('2d', { willReadFrequently: true }),
+      b = el(n).getContext('2d', { willReadFrequently: true }),
+      G = onSheet();
+    a.drawImage(work.art.tex, 0, 0, n, n);
+    // only where the pattern lies on the shape
+    b.beginPath();
+    G.forEach(([x, y]) => b.lineTo((0.5 + x / 2.3) * n, (0.5 - y / 2.3) * n));
+    b.clip();
+    PATTERNS[k][1](b);
+    const A = a.getImageData(0, 0, n, n).data,
+      M = b.getImageData(0, 0, n, n).data,
+      below = [],
+      v = parseInt(c.slice(1), 16),
+      own = [v >> 16, (v >> 8) & 255, v & 255],
+      far = (p, q) => Math.hypot((p[0] - q[0]) * 0.8, (p[1] - q[1]) * 1.2, (p[2] - q[2]) * 0.6);
+    for (let i = 0; i < n * n; i++) if (M[i * 4 + 3] > 120) below.push([A[i * 4], A[i * 4 + 1], A[i * 4 + 2]]);
+    if (!below.length) return c;
+    const hidden = (q) => below.filter((p) => far(p, q) < 60).length / below.length;
+    if (hidden(own) < 0.3) return c;
+    const mix = (to, t) => own.map((x) => Math.round(x + (to - x) * t)),
+      best = [mix(255, 0.55), mix(0, 0.45), mix(255, 0.8), mix(0, 0.25)].map((q) => [hidden(q), q]).sort((p, q) => p[0] - q[0])[0][1];
+    return '#' + best.map((x) => x.toString(16).padStart(2, '0')).join('');
+  }
   /** The whole body in the colour of the brush. The same again changes nothing, so that one undo always shows. */
   function pour(p) {
     if (work.filled !== pen) {
@@ -1283,11 +1322,7 @@ function run(def, host, env) {
       if (pen === GLIT) glitter(g, 256, 256, 420, 360);
       else {
         if (c) g.fillStyle = c;
-        else {
-          const q = g.createLinearGradient(40, 40, 470, 470);
-          for (let i = 0; i <= 6; i++) q.addColorStop(i / 6, hue(i / 7));
-          g.fillStyle = q;
-        }
+        else g.fillStyle = rainbowOver(g, onSheet());
         g.fillRect(0, 0, 512, 512);
       }
       reink(c && dark(c) ? '#ffffff' : '#1b2a63');
@@ -1399,14 +1434,11 @@ function run(def, host, env) {
       g.save();
       g.fillStyle = g.strokeStyle =
         pen === RAIN
-          ? (() => {
-              const q = g.createLinearGradient(0, 0, 512, 512);
-              for (let i = 0; i <= 6; i++) q.addColorStop(i / 6, hue(i / 7));
-              return q;
-            })()
+          ? rainbowOver(g, onSheet(), 0.5) // on a rainbow each place gets the colour from the other side
           : pen === GLIT
-            ? '#ffd25e'
-            : COLORS[pen][1];
+            ? seenOn(k, '#ffd25e')
+            : seenOn(k, COLORS[pen][1]);
+      if (tool === 'fill') tool = 'thick'; // one touch would cover the pattern again
       PATTERNS[k][1](g);
       g.restore();
       reink('#1b2a63');

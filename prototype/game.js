@@ -1,5 +1,5 @@
 // Playable prototype. The rule: nothing is ready-made. The child draws the tree, the toys, the top, the lights and the snowflakes. Throwaway.
-import { readInside, inkRelief, hasHoles, holesOf, inHole, flip, cutPath, shadeLines, rimLines } from './relief.js';
+import { readInside, inkRelief, rainbowOver, hasHoles, holesOf, inHole, flip, cutPath, shadeLines, rimLines } from './relief.js';
 import { labBit, treeFromStroke, treeFromForm, demoStroke, normaliseShape, tidyShape, bodyFromStrokes, SHAPES } from './lab.js';
 import { screen, COLORS, GUIDES } from './ui.js';
 import { t as tr } from './words.js';
@@ -487,7 +487,7 @@ export function game({ host, look: firstLook = 'room', keep = true, save: saveOu
   const glitter = (g, u, v, n, d) => { g.save(); g.globalAlpha = .5; g.fillStyle = '#ffd25e'; g.beginPath(); g.arc(u, v, d, 0, TAU); g.fill(); g.restore(); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, e = Math.sqrt(Math.random()) * d; g.fillStyle = ['#ffffff', '#fff3b0', '#ffd84a', '#ffb7e0', '#a9e4ff'][i % 5]; g.beginPath(); g.arc(u + Math.cos(a) * e, v + Math.sin(a) * e, 1.5 + Math.random() * 4.5, 0, TAU); g.fill(); } };
   function dab(p) {
     const r = ray(); r.setFromCamera(new L.THREE.Vector2(...ndc(p)), L.cam); const c0 = px(work.m.position.clone()), h = r.intersectObject(work.m.userData.body)[0] || (tool === 'fill' && Math.hypot(p[0] - c0[0], p[1] - c0[1]) < paper().r * .9 ? { uv: { x: .5, y: .5 } } : null); if (!h) { work.lastUv = null; return false; } dabs++; const g = work.g, u = h.uv.x * 512, v = (1 - h.uv.y) * 512, l = work.lastUv || [u, v], R = tool === 'thin' ? 13 : 44, c = brush === RAIN ? hue(now * .5) : COLORS[brush][1];
-    if (tool === 'fill') { if (!work.lastUv) { if (brush === GLIT) glitter(g, 256, 256, 420, 360); else if (brush === RAIN) { const q = g.createLinearGradient(40, 40, 470, 470); for (let i = 0; i <= 6; i++) q.addColorStop(i / 6, hue(i / 7)); g.fillStyle = q; g.fillRect(0, 0, 512, 512); } else { g.fillStyle = c; g.fillRect(0, 0, 512, 512); } { const q = brush === RAIN || brush === GLIT ? '#1b2a63' : facing(c); if (work.spec.relief) inkRelief(g, work.spec.relief, q); else inkOn(g, work.spec.inside, q); } spark(p, 24, 1.8); ding(7); } }
+    if (tool === 'fill') { if (!work.lastUv) { if (brush === GLIT) glitter(g, 256, 256, 420, 360); else if (brush === RAIN) { g.fillStyle = rainbowOver(g, work.spec.points); g.fillRect(0, 0, 512, 512); } else { g.fillStyle = c; g.fillRect(0, 0, 512, 512); } { const q = brush === RAIN || brush === GLIT ? '#1b2a63' : facing(c); if (work.spec.relief) inkRelief(g, work.spec.relief, q); else inkOn(g, work.spec.inside, q); } spark(p, 24, 1.8); ding(7); } }
     else if (brush === GLIT) glitter(g, u, v, tool === 'thin' ? 4 : 12, R * .8); else { g.strokeStyle = c; g.lineWidth = R; g.lineCap = 'round'; g.beginPath(); g.moveTo(l[0], l[1]); g.lineTo(u + .1, v); g.stroke(); }
     work.lastUv = [u, v]; refresh(); if (now - muteTo > .11) { muteTo = now; sfx('paint', { k: 1 - v / 512 }); ding((v / 52) | 0, 0, .022, .4); } return true;
   }

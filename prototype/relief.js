@@ -135,6 +135,26 @@ export function inkRelief(g, r, col) {
   for (const [x, y, q] of r.d || []) { g.beginPath(); g.arc(X(x / Q), Y(y / Q), q / Q * K * 1.02, 0, TAU); g.fill(); }
 }
 
+/** Takes the drawn lines of r out of the paint again: the colour beside them closes over them (for a drawing that is changed). */
+export function unink(tex, r) {
+  const n = tex.width, c = document.createElement('canvas'); c.width = c.height = n; const m = c.getContext('2d', { willReadFrequently: true }); inkRelief(m, r, '#000');
+  const g = tex.getContext('2d'), A = m.getImageData(0, 0, n, n).data, I = g.getImageData(0, 0, n, n), D = I.data, off = new Uint8Array(n * n), left = [];
+  for (let y = 2; y < n - 2; y++) for (let x = 2; x < n - 2; x++) { const k = y * n + x; for (const o of [0, 2, -2, 2 * n, -2 * n]) if (A[(k + o) * 4 + 3] > 8) { off[k] = 1; left.push(k); break; } } // with its soft edge
+  for (let q = left, t = 0; q.length && t < n; t++) { // from the edge inwards
+    const next = [], now = []; for (const k of q) { let s = 0, R = 0, G = 0, B = 0; for (const o of [1, -1, n, -n, n + 1, n - 1, 1 - n, -n - 1]) { const j = k + o; if (off[j]) continue; s++; R += D[j * 4]; G += D[j * 4 + 1]; B += D[j * 4 + 2]; } if (s) { D[k * 4] = R / s; D[k * 4 + 1] = G / s; D[k * 4 + 2] = B / s; D[k * 4 + 3] = 255; now.push(k); } else next.push(k); }
+    if (!now.length) break; for (const k of now) off[k] = 0; q = next;
+  }
+  g.putImageData(I, 0, 0);
+}
+/** All colours of the rainbow over the shape itself, along its longer way; turn: where it begins (0..1). points: closed outline in -1..1. */
+export function rainbowOver(g, points, turn = 0) {
+  const K = 222.6, n = points.length || 1; let x = 0, y = 0, a = 0, b = 0, c = 0; for (const p of points) { x += p[0] / n; y += p[1] / n; }
+  for (const p of points) { const u = p[0] - x, v = p[1] - y; a += u * u; b += u * v; c += v * v; }
+  const w = Math.hypot(a - c, 2 * b) > .25 * (a + c) ? .5 * Math.atan2(2 * b, a - c) : -Math.PI / 4, X = Math.cos(w), Y = Math.sin(w); let lo = 9, hi = -9; for (const p of points) { const t = p[0] * X + p[1] * Y; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  if (!(hi - lo > .01)) { lo = -1; hi = 1; } const m = x * -Y + y * X, at = (t) => [256 + (t * X - m * Y) * K, 256 - (t * Y + m * X) * K], q = g.createLinearGradient(...at(lo), ...at(hi));
+  for (let i = 0; i <= 12; i++) q.addColorStop(i / 12, `hsl(${Math.round(((i / 14 + turn) % 1) * 360)}, 90%, 58%)`); return q;
+}
+
 // ---------------------------------------------------------------- the solid toy
 const made = new WeakMap();
 export function reliefGeometry(points, thick, n, relief) { // the same drawing is only ever worked out once

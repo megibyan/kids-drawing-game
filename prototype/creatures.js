@@ -749,6 +749,9 @@ function readDrawing(outline, inside, texture, wanted, facing = 0) {
       l.kind = Math.sin(l.a) > 0.4 ? 'ear' : 'tail';
     });
   }
+  // three or more points in a row on the back of something with legs are a crest: no ears, and no legs of a spider
+  const crest = view === 'side' ? limbs.filter((l) => l.kind === 'ear' && Math.sin(l.a) > 0.5 && l.end[1] > cy) : [];
+  plan.crest = legs.length > 1 && legs.length < 5 && crest.length > 2 ? crest.length : 0;
   plan.limbs = limbs;
   if (gait === 'flutter' && limbs.length > 4) gait = null; // eight legs are not wings
   plan.limbId = found.id;
@@ -839,11 +842,17 @@ function snakePlan(plan, m, thick) {
 function placeFace(plan) {
   const { D, on, box: b, dir, view, face, limbs } = plan,
     neck = limbs.find((l) => l.kind === 'neck'),
-    ears = plan.ears,
-    many = limbs.length > 4 || limbs.length + plan.legs.length > 7, // a spider: the face belongs to its middle
+    front = (x) => (dir > 0 ? b.x1 - x : x - b.x0) / b.w,
+    raised = view === 'side' && plan.legs.length > 1 && plan.D.some((d, k) => d > 0.07 && front(at(k % N)) < 0.25 && at((k / N) | 0) > b.y0 + 0.72 * b.h),
+    // two points in the middle of the back with a head in front of them are no ears
+    ears = plan.crest || (raised && plan.ears && front(plan.ears.x) > 0.4) ? null : plan.ears,
+    others = limbs.length - (plan.crest || 0),
+    many = others > 4 || others + plan.legs.length > 7, // a spider: the face belongs to its middle
     skull = ears ? ears.y : b.y1,
     notHere = many ? limbs.map((l) => l.id) : limbs.filter((l) => l.kind === 'ear').map((l) => l.id);
   const small = clamp(plan.half * 0.5, 0.07, 0.13);
+  // soft points on the back and a head that rises in front of them: the head is there, not at the thick breast
+  const rises = plan.crest || (raised && !many && !ears && (plan.ears || limbs.some((l) => l.kind === 'ear' && front(l.base[0]) > 0.3 && Math.sin(l.a) > 0.5)));
   if (view === 'snake') {
     const h = plan.spine[2],
       r = clamp(plan.thick * 0.62, 0.07, 0.13),
@@ -862,11 +871,13 @@ function placeFace(plan) {
         y = at((k / N) | 0),
         inNeck = neck && !many && plan.limbId[k] === neck.id;
       if ((ears && y > skull - 0.07) || notHere.includes(plan.limbId[k]) || (many && plan.hipY !== null && y < plan.hipY)) continue;
-      if (neck && !many && !(inNeck && plan.out[k] > neck.far * 0.4)) continue;
+      if (neck && !many && !rises && !(inNeck && plan.out[k] > neck.far * 0.4)) continue;
       const f = dir > 0 ? (b.x1 - x) / b.w : (x - b.x0) / b.w,
         u = (y - b.y0) / b.h;
-      if (!neck && f > (many ? 0.7 : 0.42)) continue;
-      const s = many
+      if ((!neck || rises) && f > (many ? 0.7 : rises ? 0.3 : 0.42)) continue;
+      const s = rises
+        ? Math.min(D[k], 0.14) * 3.2 - Math.abs(f - 0.13) * 1.6 + u * 0.7 // the head is in front of the crest
+        : many
         ? D[k] * 4 - f * 0.4 + u * 0.3
         : ears && !neck
           ? Math.min(D[k], 0.16) * 3.2 - Math.abs(x - ears.x - dir * 0.1) * 1.5 - Math.abs(y - (skull - 0.17)) * 1.3
