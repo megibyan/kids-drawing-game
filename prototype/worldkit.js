@@ -21,6 +21,8 @@
      samples(kit)     -> [Object3D] with every material that appears later, built quietly beforehand
      drop(thing, p, kit)   a carried thing is let go; return true if you used it (e.g. fruit fed to an animal)
      voice: true      the grown-ups' panel gets the switch for recording voices (voice.js); default false
+     face: true       and the one for the magic mirror (face.js); kit.askFace(then) asks a grown-up for it on a card
+     bare(kit)         true: no time of day and no photo now (the magic mirror shows the child itself: that must never get on a card)
      demo: true       ghost finger draws the outline the first time (default true)
      max              most things at once, default 24        day    time of day on the first start, 0..1, default 1
    BUTTON  { id, name (English, needs a German word), pic (svg/html, about 86 px; PIC, pic, at, crayon, badge, brush help), tap(), bg, on, big, gap, off }
@@ -64,6 +66,7 @@ import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
 import { getHelp, setHelp, amount } from './help.js';
+import { faceCan, faceOn, faceSwitch } from './face.js';
 import { voiceOn, voiceSwitch, voiceForget, voiceSome } from './voice.js';
 import { createView } from './worldkit-view.js';
 import { createScreen, PIC, PATTERNS, badge, brush as brushPic, sizer, hand, paintRow } from './worldkit-ui.js';
@@ -1574,7 +1577,7 @@ function run(def, host, env) {
         say();
       }),
     ];
-    if (!busy) {
+    if (!busy && !(def.bare && guard(() => def.bare(kit)))) {
       R.push({ id: 'time', node: ui.time });
       R.push(button('camera', 'Take a picture', PIC.camera, camera));
       if (def.right) R.push(...(guard(() => def.right(kit)) || []));
@@ -1636,6 +1639,33 @@ function run(def, host, env) {
     if (t) t.checked = voiceOn(); // the finger may have moved it although the text stayed the same
     if (mid()) mid().scrollTop = y;
   }
+  // the magic mirror: its switch, and the card that asks for it when a child wants to look into it
+  let noFace = false,
+    faceThen = null;
+  const facePart = () =>
+    `<label class="chk"><input type="checkbox" data-face ${faceOn() ? 'checked' : ''}>${tr('The magic mirror may use the camera')}</label><p>${tr('Only this device looks at the picture. No picture is kept or sent.')}</p>${noFace && !faceOn() ? `<p>${tr('The camera is not allowed. You can change that in the settings of this device.')}</p>` : ''}`;
+  function askFace(then) {
+    faceThen = then;
+    noFace = false;
+    panel = 'face';
+    ding(3);
+    say();
+  }
+  function setFace(v) {
+    return faceSwitch(v).then((is) => {
+      noFace = v && !is;
+      if (panel === 'grown') {
+        voiceSay();
+        const t = root.querySelector('[data-face]');
+        if (t) t.checked = faceOn();
+      } else if (panel === 'face') {
+        if (!is) return say();
+        const go = faceThen;
+        closePanel();
+        if (go) guard(go);
+      }
+    });
+  }
   function showPanel() {
     const veil = (h) => `<div class="veil" data-close>${h}</div>`,
       z = (h) => h.replace(/width="\d+" height="\d+"/, 'width="150" height="150"');
@@ -1647,7 +1677,7 @@ function run(def, host, env) {
       const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.length}. Pictures: ${cards.length}.`),
         old = hasOld();
       ui.panel(
-        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${help.tidy}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.voice ? voicePart() : ''}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
+        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${help.tidy}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
         <div class="end"><button class="ok x" data-act="wipe">${tr(wipe ? 'Tap again to clear this place' : 'Clear this place')}</button>${old ? `<button class="ok x" data-act="unwipe">${tr('Bring back what was cleared')}</button>` : ''}<button class="ok" data-act="close">${tr('Done')}</button></div></section></div>`,
         [
           button('wipe', '', '', () => {
@@ -1666,7 +1696,9 @@ function run(def, host, env) {
       const card = document.querySelector('.xt.wk .card'),
         slide = card && card.querySelector('[data-help]'),
         tick = card && card.querySelector('[data-guide]'),
-        voice = card && card.querySelector('[data-voice]');
+        voice = card && card.querySelector('[data-voice]'),
+        cam = card && card.querySelector('[data-face]');
+      if (cam) cam.onchange = () => setFace(cam.checked);
       if (voice)
         voice.onchange = () => {
           noVoice = false;
@@ -1690,6 +1722,14 @@ function run(def, host, env) {
           save();
         };
       }
+      return;
+    }
+    if (panel === 'face') {
+      ui.panel(
+        `<div class="veil" data-close><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('The magic mirror')}</h3><p>${tr('The child looks into the front camera and sees a cartoon doll that looks like them and copies their face.')}</p><p>${tr('Only this device looks at the picture. No picture is kept or sent.')}</p><p>${tr('What stays is the doll: its hair, its skin, its eyes. You can switch the camera off again behind the gear.')}</p>${noFace ? `<p><b>${tr('The camera is not allowed. You can change that in the settings of this device.')}</b></p>` : ''}</div>
+        <div class="end"><button class="ok x" data-act="face-no">${tr('Not now')}</button><button class="ok" data-act="face-yes">${tr('Press and hold to allow')}</button></div></section></div>`,
+        [button('face-no', '', '', closePanel), button('face-yes', '', '', () => ding(2, 0, 0.05), { hold: () => setFace(true) })],
+      );
       return;
     }
     if (panel === 'cards') {
@@ -2835,6 +2875,7 @@ function run(def, host, env) {
     say,
     at: thingAt,
     ghost: showGhost,
+    askFace,
     body: (t) => bodies.get(t.id) || null,
     find,
     picOf,

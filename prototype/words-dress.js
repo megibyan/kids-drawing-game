@@ -121,4 +121,9 @@ export default {
   'Rosy cheeks': 'Rote Wangen',
   'Round glasses': 'Runde Brille',
   'Blue glasses': 'Blaue Brille',
+  // the magic mirror
+  'The magic mirror': 'Der Zauberspiegel',
+  Magic: 'Zaubern',
+  'Look into the mirror again': 'Noch einmal in den Spiegel schauen',
+  'Other hair': 'Andere Haare',
 };
