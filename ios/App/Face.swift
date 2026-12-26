@@ -791,7 +791,7 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         let now = Self.now
         guard run == mine else { c.resume(returning: NSNull()); return }
         let good = looks.filter(\.whole)
-        if good.count < 3, now < until { queue.asyncAfter(deadline: .now() + 0.1) { self.gather(c, mine, until) }; return }
+        if looks.count < 3, now < until { queue.asyncAfter(deadline: .now() + 0.1) { self.gather(c, mine, until) }; return }
         // a picture in which the light tells nothing must not outvote one in which it does
         let use = good.isEmpty ? looks : good, lit = use.filter(\.skinSure)
         guard var l = FaceLook.middle(lit.isEmpty ? use : lit) ?? quick else { c.resume(returning: ["why": why]); return }
@@ -811,7 +811,7 @@ final class FaceTracking: NSObject, FaceSource, ARSessionDelegate, @unchecked Se
     private let queue: DispatchQueue, session = ARSession()
     private var shot: ((FaceShot) -> Void)?, lost: (() -> Void)?
     private var upright = UIInterfaceOrientation.unknown // on `queue`
-    private var average: FaceMesh?, tried = false, last = 0.0
+    private var average: FaceMesh?, tried = false, last = 0.0, apart: [String: Double]?
     init(_ q: DispatchQueue) { queue = q; super.init() }
 
     func start(_ shot: @escaping (FaceShot) -> Void, lost: @escaping () -> Void) -> Bool {
@@ -856,20 +856,21 @@ final class FaceTracking: NSObject, FaceSource, ARSessionDelegate, @unchecked Se
         let image = CIImage(cvPixelBuffer: frame.capturedImage).oriented(faceWay(turn))
         let a = frame.anchors.lazy.compactMap { $0 as? ARFaceAnchor }.first { $0.isTracked }
         let face = a.flatMap { Self.numbers($0, point) }
-        var known: FaceMarks?, apart: [String: Double]?
+        var known: FaceMarks? // with every picture: whichever is measured needs its own points
+        if face == nil { apart = nil }
         if let a, face != nil {
             if !tried, let g = ARFaceGeometry(blendShapes: [:]) { tried = true; average = FaceMesh(g.vertices, g.triangleIndices.map(Int.init)) }
-            if frame.timestamp - last > 0.08 { // ten times a second is enough
+            let v = a.geometry.vertices
+            if frame.timestamp - last > 0.08, let mesh = average { // the shape: ten times a second is enough, the last one goes with the pictures between
                 last = frame.timestamp
-                let v = a.geometry.vertices
-                if let mesh = average, let usual = ARFaceGeometry(blendShapes: a.blendShapes) { apart = mesh.apart(v, from: usual.vertices) }
-                // the square in the middle, as parts of the whole picture
-                let e = image.extent, side = min(e.width, e.height)
-                func at(_ p: simd_float3) -> CGPoint { let w = a.transform * simd_float4(p.x, p.y, p.z, 1), q = point(simd_float3(w.x, w.y, w.z)); return CGPoint(x: ((e.width - side) / 2 + q.x / 1000 * side) / e.width, y: ((e.height - side) / 2 + q.y / 1000 * side) / e.height) }
-                let l4 = a.leftEyeTransform.columns.3, r4 = a.rightEyeTransform.columns.3, l = simd_float3(l4.x, l4.y, l4.z), r = simd_float3(r4.x, r4.y, r4.z), turned = at(l).x > at(r).x // as in `numbers`
-                func mirrored(_ p: simd_float3) -> CGPoint { let q = at(p); return turned ? CGPoint(x: 1 - q.x, y: q.y) : q }
-                known = average?.marks(v, mirrored) ?? FaceMesh.plain(v, left: l, right: r, mirrored)
+                if let usual = ARFaceGeometry(blendShapes: a.blendShapes) { apart = mesh.apart(v, from: usual.vertices) }
             }
+            // the square in the middle, as parts of the whole picture
+            let e = image.extent, side = min(e.width, e.height)
+            func at(_ p: simd_float3) -> CGPoint { let w = a.transform * simd_float4(p.x, p.y, p.z, 1), q = point(simd_float3(w.x, w.y, w.z)); return CGPoint(x: ((e.width - side) / 2 + q.x / 1000 * side) / e.width, y: ((e.height - side) / 2 + q.y / 1000 * side) / e.height) }
+            let l4 = a.leftEyeTransform.columns.3, r4 = a.rightEyeTransform.columns.3, l = simd_float3(l4.x, l4.y, l4.z), r = simd_float3(r4.x, r4.y, r4.z), turned = at(l).x > at(r).x // as in `numbers`
+            func mirrored(_ p: simd_float3) -> CGPoint { let q = at(p); return turned ? CGPoint(x: 1 - q.x, y: q.y) : q }
+            known = average?.marks(v, mirrored) ?? FaceMesh.plain(v, left: l, right: r, mirrored)
         }
         shot(FaceShot(image: image, face: face, known: known, mesh: apart))
     }

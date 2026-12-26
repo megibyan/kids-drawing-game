@@ -136,7 +136,7 @@ export function hairOf(m) {
    An unusual thing is drawn stronger, as a caricature does: 1.75 times (Rhodes, Brennan, Carey 1987: people are known sooner from such a drawing). At 3 deviations
    the doll is at its end, and it gets there softly. What goes with where somebody's family comes from (nose, lips, the shape of the lids) is taken over
    as it is and never made stronger: a doll that is like the child, not a joke about its people. */
-const AS_IT_IS = ['noseWide', 'noseBend', 'lips', 'eyeOpen', 'eyeTilt'];
+const AS_IT_IS = ['noseWide', 'noseBig', 'noseHump', 'noseBend', 'lips', 'eyeOpen', 'eyeTilt'];
 export const SHAPE = ['wide', 'long', 'jaw', 'chin', 'cheek', 'eyeGap', 'eyeBig', 'eyeOpen', 'eyeTilt', 'browUp', 'browArch', 'browThick', 'noseWide', 'noseLong', 'noseBig', 'noseHump', 'noseTip', 'noseBend', 'mouthWide', 'lips', 'ears'];
 /** one number of the seam: -1..1 in steps of .125 */
 export const strong = (k, z) => {
