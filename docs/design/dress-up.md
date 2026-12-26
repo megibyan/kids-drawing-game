@@ -57,13 +57,22 @@ same place and with the same face. A tap opens a window, the wand does it all. T
 | Green button | watches | scene after scene with curtain, applause and a bow |
 | Shelf | plays it again, throws it away, brings it back | up to six plays |
 
-**Data** `state.plays[]`: `{id, story, pic, scenes: [{set, mood, wish, got, who, from, tr, len, pic, voice}]}`. `tr` is `[time, who, x, z, y?]` or
+**Data** `state.plays[]`: `{id, story, pic, scenes: [{set, mood, wish, got, who, from, tr, len, pic, voice, vat, vl}]}`. `tr` is `[time, who, x, z, y?]` or
 `[time, who, 'a', trick]`; x is a share of the stage, so a play made upright also fits across. `state.gone` is the play thrown away last.
 While a play is open `t.data.home` remembers where everybody stood; it is taken away on the way out and when the app opens again.
 The children wear what they wear today, not what they wore then. Whoever was thrown away is left out.
 
-**Voice** off until a grown-up turns it on; recordings stay on the device and are not part of the cloud save.
+**Voice** off until a grown-up allows it; recordings stay on the device and are not part of the cloud save.
+- **Found where it is used:** a crossed microphone beside the red button. A tap brings the card for grown-ups (press and hold); after that a tap turns it
+  on or off (`voiceRest`, kept on this device). The switch behind the gear takes the permission back.
+- **Seen while recording:** a microphone beside the red square grows with the loudness; the doll that is led (else the child) moves its mouth, with a bubble
+  beside it. If the microphone stops by itself, the sign is crossed. Without a sign nothing is recorded: door, card, panel and turning end it.
+- **Heard at once:** after the red square the scene is shown with the voice (stage `heard`). One tap speaks to the same scene anew; the old voice goes only
+  when the new one is kept. This also gives a voice to a scene that was played without one. Scenes with a voice carry the bubble on their picture.
+- The music steps back and touches make no sound while the microphone is open. The loudness is only read, never saved.
+- `vat`: seconds until the microphone was open, `vl`: length of the voice; a scene lasts until the last word.
 
 **Left out of the approved drawing** the ring "tap where to draw": clothes already find their place by themselves.
 
-**Checks** `t_play.mjs` (whole way), `t_play2.mjs fingers|close|turn|gone|late|wide`, `t_play3.mjs` (voice).
+**Checks** `t_play.mjs` (whole way), `t_play2.mjs fingers|close|turn|gone|late|wide`, `t_play3.mjs` (voice),
+`t_play4.mjs walk|dub|ways|no` (finding and understanding the voice; the pretended microphone speaks).
