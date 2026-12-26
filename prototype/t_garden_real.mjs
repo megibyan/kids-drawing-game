@@ -146,8 +146,8 @@ if (set === 'keep') {
       await T.act('grows');
       const a = await T.ev(SUM);
       for (const k of ['leaf', 'bloom', 'bark', 'dice']) {
-        if (id === 'bush' && k === 'bark') {
-          T.ok('  a bush has no trunk to change', !(await T.has('style-bark')));
+        if ((id === 'bush' && k === 'bark') || (id === 'palm' && k === 'bloom')) {
+          T.ok(`  ${k}: nothing to see on this one, so no button`, !(await T.has('style-' + k)));
           continue;
         }
         const b = await T.ev(SUM);

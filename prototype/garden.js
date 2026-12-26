@@ -229,7 +229,7 @@ const heartLine = Array.from({ length: 25 }, (_, i) => {
     { c: '#2fa58c', p: ringLine(0.34, 1) },
   ],
   BLOOMS = [null, { c: '#ffffff', p: BLOSSOM }, { c: '#ff7eb6', p: BLOSSOM }, { c: '#ffd83a', p: starLine(5, 0.5) }, { c: '#7fb4ff', p: starLine(6, 0.62) }, { c: '#ff5a5a', p: heartLine.map(([a, b]) => [a, -b]) }],
-  HEADS = [null, { c: '#ff5a5a' }, { c: '#ffc81f' }, { c: '#ffffff' }, { c: '#a06bff' }, { c: '#ff8a2a' }, { c: '#4a9cff' }, { c: '#ff7eb6' }],
+  HEADS = [null, { c: '#ff5a5a' }, { c: '#ffc81f' }, { c: '#efe6da' }, { c: '#a06bff' }, { c: '#ff8a2a' }, { c: '#4a9cff' }, { c: '#ff7eb6' }],
   BARKS = [null, ['#77706a', '#f6f1e6'], ['#7c2f1a', '#d9774a'], ['#5a4a86', '#b49cf0'], ['#2f7d78', '#8fe0d0'], ['#a8701a', '#ffd76a']],
   STEMS = [null, '#93cf3a', '#8a3f5a', '#2f8f7a', '#c98a3a'],
   STYLE = { leaf: () => LEAVES, bloom: (t) => (t.kind === 'flower' ? HEADS : BLOOMS), bark: (t) => (t.kind === 'flower' ? STEMS : BARKS) },
@@ -1154,13 +1154,21 @@ const leafShape = (p, c, s = 17) => `<path d="M${p.map(([a, b]) => `${(24 + a * 
     };
     const b = kit.body(t),
       shroom = b && b.p && b.p.kind === 'shroom',
-      bush = t.data.want === 'bush'; // only what can be seen on this one
+      bush = t.data.want === 'bush',
+      palm = t.data.want === 'palm'; // only what can be seen on this one
     return [
       ...(shroom ? [] : [one('leaf', 'Other leaves')]),
-      one('bloom', 'Other blossoms'),
+      ...(palm ? [] : [one('bloom', 'Other blossoms')]),
       ...(shroom || bush ? [] : [one('bark', t.kind === 'flower' ? 'Another stem' : 'Another trunk')]),
       B('style-dice', 'A surprise', pic(DICE), () => {
-        restyle(kit, t, Object.fromEntries(Object.keys(STYLE).map((k) => [k, (((t.data.style || {})[k] || 0) + 1 + ((Math.random() * (STYLE[k](t).length - 1)) | 0)) % STYLE[k](t).length])));
+        const S = {};
+        for (const k in STYLE) {
+          const L = STYLE[k](t),
+            now = (t.data.style || {})[k] || 0,
+            free = L.map((_, i) => i).filter((i) => i !== now && !(k === 'bloom' && t.kind === 'flower' && i && alike(L[i].c, firstColour(t))));
+          S[k] = k === 'bloom' && palm ? 0 : free[(Math.random() * free.length) | 0];
+        }
+        restyle(kit, t, S);
         [3, 6, 9].forEach((n, i) => kit.ding(n, i * 0.07));
       }),
     ];
@@ -1411,7 +1419,7 @@ function whereDrawn(t, kit) {
     d = kit.cam.position.distanceTo(new THREE.Vector3(q[0], 0, q[1])),
     unit = kit.H / (2 * Math.tan((kit.cam.fov * Math.PI) / 360) * d),
     flower = t.kind === 'flower';
-  t.s = r3(clamp(((f.s * P.r) / unit) * (flower ? 0.72 : kit.port ? 0.82 : 0.88), flower ? 0.7 : 0.95, 1.7));
+  t.s = r3(clamp(((f.s * P.r) / unit) * (flower ? 0.72 : t.data.want === 'bush' ? 0.6 : kit.port ? 0.82 : 0.74), flower ? 0.7 : t.data.want === 'bush' ? 0.7 : 0.95, 1.7));
   return [r3(q[0]), r3(q[1])];
 }
 const plantKind = (base) => ({
