@@ -111,6 +111,15 @@ export function canvas(w, h, fn, srgb = true) {
   const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+/** A soft see-through picture. Apple's engine adds a little noise to every gradient, differently in red, green and blue: many faint layers on a clear
+    canvas become coloured specks. So the canvas gives only the transparency; the colour is one flat colour, or is drawn again on a solid ground. */
+export function soft(w, h, fn, flat = [255, 255, 255], ground = null) {
+  const draw = (bg) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); if (bg) { x.fillStyle = bg; x.fillRect(0, 0, w, h); } fn(x, w, h); return x.getImageData(0, 0, w, h).data; };
+  const a = draw(null), k = ground ? draw(ground) : null, d = new Uint8Array(w * h * 4);
+  for (let i = 0; i < d.length; i += 4) { for (let j = 0; j < 3; j++) d[i + j] = k ? k[i + j] : flat[j]; d[i + 3] = a[i + 3]; }
+  const t = new THREE.DataTexture(d, w, h); t.colorSpace = THREE.SRGBColorSpace; t.flipY = true; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+
 // ---------------------------------------------------------------- sky
 export function makeSky(D) {
   const U = { top: { value: C(0) }, mid: { value: C(0) }, low: { value: C(0) }, cloud: { value: C(0) }, sunC: { value: C(0) }, sun: { value: new THREE.Vector3() }, moon: { value: new THREE.Vector3(...D.moon).normalize() }, n: { value: 0 }, au: { value: 0 }, cl: { value: 0 }, sv: { value: 0 }, time: { value: 0 }, aur: { value: D.aurora ?? 1 } };
@@ -177,7 +186,7 @@ let mistTex = null, mistFor = null;
 export function mist(owner, z, y, w, h, col, op, order = -6) {
   if (mistFor !== owner) { // one texture per renderer
     mistFor = owner;
-    mistTex = canvas(256, 64, (x, W, H) => {
+    mistTex = soft(256, 64, (x, W, H) => {
       const R = rng(7); for (let i = 0; i < 46; i++) {
         const a = 40 + R() * (W - 80), b = H * (.5 + (R() - .5) * .22), r = 12 + R() * 16, g = x.createRadialGradient(a, b, 0, a, b, r);
         g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -228,7 +237,7 @@ export function* sprigsBit(curve, n, r, seed = 1, len = .2) {
 
 // ---------------------------------------------------------------- soft dark patch where something touches the ground
 export function blobTexture() {
-  return canvas(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.72)'); g.addColorStop(.7, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
+  return soft(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.72)'); g.addColorStop(.7, 'rgba(255,255,255,.2)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
 }
 export function decal(tex, color, w, d, x, y, z, op, add = false) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: tex, color, transparent: true, opacity: op, depthWrite: false, fog: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));

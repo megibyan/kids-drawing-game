@@ -1,0 +1,22 @@
+// German for garden: English key -> German. A number matches {n}: 'Card 3' finds 'Card {n}'. See words.js.
+export default {
+  Garden: 'Garten',
+  'Draw a tree': 'Einen Baum malen',
+  'Draw a flower': 'Eine Blume malen',
+  'Draw an animal': 'Ein Tier malen',
+  'Draw fruit for the tree': 'Früchte für den Baum malen',
+  'Draw a path or a pond': 'Einen Weg oder Teich malen',
+  'Draw a butterfly': 'Einen Schmetterling malen',
+  'Let it rain': 'Es regnen lassen',
+  'Spring comes': 'Der Frühling kommt',
+  'Summer comes': 'Der Sommer kommt',
+  'Autumn comes': 'Der Herbst kommt',
+  'Winter comes': 'Der Winter kommt',
+  'What grows on it': 'Was daran wächst',
+  'Pull it into shape': 'In Form ziehen',
+  'Bring it to the front': 'Nach vorne holen',
+  'Draw its fruit': 'Seine Früchte malen',
+  'Draw its blossom': 'Seine Blüte malen',
+  'Draw its petal': 'Ihr Blütenblatt malen',
+  'Draw its leaf': 'Sein Blatt malen',
+};

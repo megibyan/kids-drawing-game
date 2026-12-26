@@ -7,7 +7,7 @@ import { finishToy, setHero, finishDay, prewarm, setCalm, bulbs, bulbMaterial, b
 import { dining } from './room.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { reliefGeometry } from './relief.js';
-import { whole, heroKit, reflections, gradePass, blobTexture, decal } from './look-kit.js';
+import { whole, heroKit, reflections, gradePass, blobTexture, decal, soft } from './look-kit.js';
 import { forest, cabin, groundH } from './look-outdoor.js';
 import { iceLand } from './look-ice.js';
 import { craftTable } from './look-felt.js';
@@ -236,7 +236,7 @@ export function* labBit(canvas, opt = {}) {
 
   const world = new THREE.Group(), stage = new THREE.Group(); scene.add(world, stage);
   const R0 = rng(4);
-  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(255,255,255,.62)'); g.addColorStop(.3, 'rgba(255,255,255,.22)'); g.addColorStop(.6, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })();
+  const glowTex = soft(128, 128, (x) => { const g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(255,255,255,.62)'); g.addColorStop(.3, 'rgba(255,255,255,.22)'); g.addColorStop(.6, 'rgba(255,255,255,.05)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); });
   const sprite = (col, s, x, y, z, op = 1, parent = world) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: col, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.position.set(x, y, z); m.scale.setScalar(s); parent.add(m); return m; };
   const blob = blobTexture(), G0 = { turns: [], tall: H0 > W0, world, scene, room, tods, ticks, lamps, sprite, blob, noiseTex };
   const feltTex = noiseTex(256, (x, s) => { const d = x.createImageData(s, s), R = rng(5); for (let i = 0; i < s * s; i++) { const v = 105 + R() * 120; d.data.set([v, v, v, 255], i * 4); } x.putImageData(d, 0, 0); x.globalAlpha = .4; for (let i = 0; i < 500; i++) { x.strokeStyle = R() > .5 ? '#fff' : '#444'; x.beginPath(); const a = R() * s, b = R() * s; x.moveTo(a, b); x.lineTo(a + (R() - .5) * 26, b + (R() - .5) * 26); x.stroke(); } }, 2);

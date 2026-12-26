@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { bakeBit, canvas, sprigsBit, decal, c3, n3, lerp } from './look-kit.js';
+import { bakeBit, canvas, soft, sprigsBit, decal, c3, n3, lerp } from './look-kit.js';
 
 const TAU = Math.PI * 2, Z = -3.6;
 export function* dining({ world, noiseTex, rng, C, sprite, tods, lamps, ticks, blob }) {
@@ -100,7 +100,7 @@ export function* dining({ world, noiseTex, rng, C, sprite, tods, lamps, ticks, b
 
   yield;
   // ---- light falling in through the windows, with a little dust in it
-  const ray = canvas(64, 256, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'destination-in'; const q = x.createLinearGradient(0, 0, W, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.22, 'rgba(0,0,0,1)'); q.addColorStop(.46, 'rgba(0,0,0,.8)'); q.addColorStop(.5, 'rgba(0,0,0,.35)'); q.addColorStop(.54, 'rgba(0,0,0,.8)'); q.addColorStop(.78, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, W, H); });
+  const ray = soft(64, 256, (x, W, H) => { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'destination-in'; const q = x.createLinearGradient(0, 0, W, 0); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(.22, 'rgba(0,0,0,1)'); q.addColorStop(.46, 'rgba(0,0,0,.8)'); q.addColorStop(.5, 'rgba(0,0,0,.35)'); q.addColorStop(.54, 'rgba(0,0,0,.8)'); q.addColorStop(.78, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(0, 0, W, H); });
   const rayM = new THREE.MeshBasicMaterial({ map: ray, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: 2, fog: false }), shafts = [];
   for (const x of X) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2)); g.setIndex([0, 2, 1, 1, 2, 3]); const m = new THREE.Mesh(g, rayM); m.frustumCulled = false; m.renderOrder = 3; world.add(m); shafts.push([m, x]); }
   let day = .5, on1 = 1; const pools = () => { const k = n3([.5, .34, .2], day) * (.35 + .65 * on1); pool.material.opacity = k * .55; back.material.opacity = k * .75; pool.material.color.copy(c3([0xffb878, 0xffcb98, 0xfff2dc], day)); back.material.color.copy(c3([0xff9a62, 0xffc08c, 0xfff4e2], day)); pl.intensity = 13 * on1 * n3([1, .8, .5], day); pl2.intensity = 9 * on1 * n3([1.1, .75, .4], day); };

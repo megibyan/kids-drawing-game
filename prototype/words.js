@@ -1,14 +1,15 @@
 // Words in the player's language. The English text is the key; anything missing from the table stays English.
 // Only what is shown or read aloud goes through t(). What is saved or compared (toy names, colour names, ids) stays English.
 // A number in the text matches {n}: 'Card 3' finds 'Card {n}'. In the game it is imported as tr, because t is often time there.
-const DE = {
+import KIT from './words-kit.js'; import GARDEN from './words-garden.js'; import WILD from './words-wild.js'; import DRESS from './words-dress.js';
+const XMAS = {
   // places, finishes, colours
   'Dining room': 'Esszimmer', Forest: 'Wald', 'Toy table': 'Spieltisch', 'Ice garden': 'Eisgarten',
   Glass: 'Glas', Glitter: 'Glitzer', Wool: 'Wolle', 'Shiny foil': 'Glanzfolie', Sugar: 'Zucker', Lantern: 'Laterne',
   Red: 'Rot', Orange: 'Orange', Yellow: 'Gelb', Green: 'Grün', Turquoise: 'Türkis', Blue: 'Blau', Purple: 'Lila', Pink: 'Rosa', Brown: 'Braun', White: 'Weiß', Black: 'Schwarz', Rainbow: 'Regenbogen',
   'Many colours': 'Bunt', 'Warm white': 'Warmweiß',
   // around the tree
-  'Drawing area': 'Malfläche', 'Leave the show': 'Vorstellung beenden', 'Photo for the toy': 'Foto für den Anhänger', 'Change the place': 'Anderen Ort wählen', 'All my trees': 'Alle meine Bäume',
+  'Drawing area': 'Malfläche', 'Leave the show': 'Vorstellung beenden', 'Photo for the toy': 'Foto für den Anhänger', 'Change the place': 'Anderen Ort wählen', 'Garden with animals': 'Garten mit Tieren', 'All my trees': 'Alle meine Bäume',
   'For grown-ups': 'Für Erwachsene', 'For grown-ups: press and hold': 'Erwachsene: lang drücken', 'Bring back what was taken away': 'Weggenommenes zurückholen',
   'Time of day': 'Tageszeit', Night: 'Nacht', Sunset: 'Abendrot', Day: 'Tag', 'Lamp on or off': 'Lampe an oder aus', 'Take a picture of the tree': 'Den Baum fotografieren', 'Lights on the tree on or off': 'Lichter am Baum an oder aus', 'Sound is on': 'Ton ist an', 'Sound is off': 'Ton ist aus',
   'Take the last line back': 'Letzten Strich zurücknehmen', Ready: 'Fertig', Done: 'Fertig', Undo: 'Rückgängig', Back: 'Zurück', Close: 'Schließen', Saved: 'Gespeichert',
@@ -16,11 +17,11 @@ const DE = {
   'Colour it again': 'Neu anmalen', Smaller: 'Kleiner', Bigger: 'Größer', 'Put it back in the box': 'Zurück in die Kiste legen', 'Throw it away': 'Wegwerfen',
   'Draw the shape of this tree again': 'Die Form dieses Baums neu malen', 'Thin branches': 'Dünne Zweige', 'Normal branches': 'Normale Zweige', 'Thick branches': 'Dichte Zweige', Needles: 'Nadeln', 'Choose another kind of tree': 'Eine andere Baumart wählen', 'Fir tree': 'Tannenbaum', 'Nordmann fir': 'Nordmanntanne', 'Spruce with cones': 'Fichte mit Zapfen', 'Pine with long needles': 'Kiefer mit langen Nadeln', 'Blue spruce': 'Blaufichte', 'Snowy fir': 'Verschneite Tanne', 'Golden larch': 'Goldene Lärche', 'Little hearts instead of needles': 'Kleine Herzen statt Nadeln', 'Little stars instead of needles': 'Kleine Sterne statt Nadeln', 'Draw your own leaf': 'Ein eigenes Blatt malen',
   Toys: 'Anhänger', 'Draw lights on the tree': 'Lichter an den Baum malen', 'Paint the tree': 'Den Baum anmalen', 'Change the tree: its shape and its branches': 'Den Baum verändern: Form und Zweige', 'Pull the tree into shape and change its branches': 'Den Baum in Form ziehen und die Zweige verändern',
-  'Sky: snowflakes, snow, fireworks, fireflies': 'Himmel: Schneeflocken, Schnee, Feuerwerk, Glühwürmchen', 'Rubber: take things away': 'Radiergummi: Dinge wegnehmen', 'Start the show': 'Vorstellung starten',
+  'Sky: snowflakes, snow, fireworks, glowing lights': 'Himmel: Schneeflocken, Schnee, Feuerwerk, fliegende Lichter', 'Rubber: take things away': 'Radiergummi: Dinge wegnehmen', 'Start the show': 'Vorstellung starten',
   'Draw a new toy': 'Einen neuen Anhänger malen', 'All your toys': 'Alle deine Anhänger', 'Wrap a present': 'Ein Geschenk einpacken', 'Wrap one more present': 'Noch ein Geschenk einpacken', 'Change the wrapping': 'Die Verpackung ändern', 'Throw this present away': 'Dieses Geschenk wegwerfen', 'Draw the top of the tree': 'Die Baumspitze malen',
   'Tree lights on or off': 'Baumlichter an oder aus', 'Take the last lights off': 'Letzte Lichterkette abnehmen',
-  'Draw your own snowflake': 'Eine eigene Schneeflocke malen', 'Change snowflake {n}': 'Schneeflocke {n} ändern', 'Paint with snow': 'Mit Schnee malen', Fireworks: 'Feuerwerk', Fireflies: 'Glühwürmchen', 'Throw this snowflake away': 'Diese Schneeflocke wegwerfen', 'Let it snow': 'Schneien lassen',
-  'Take away the snowflake you drew': 'Deine gemalte Schneeflocke wegnehmen', 'Take away the fireworks': 'Das Feuerwerk wegnehmen', 'Take away the fireflies': 'Die Glühwürmchen wegnehmen', 'Take away the falling snow': 'Den fallenden Schnee wegnehmen',
+  'Draw your own snowflake': 'Eine eigene Schneeflocke malen', 'Change snowflake {n}': 'Schneeflocke {n} ändern', 'Paint with snow': 'Mit Schnee malen', Fireworks: 'Feuerwerk', 'Lights fly to the tree': 'Lichter fliegen zum Baum', 'Throw this snowflake away': 'Diese Schneeflocke wegwerfen', 'Let it snow': 'Schneien lassen',
+  'Take away the snowflake you drew': 'Deine gemalte Schneeflocke wegnehmen', 'Take away the fireworks': 'Das Feuerwerk wegnehmen', 'Take away the glowing lights': 'Die fliegenden Lichter wegnehmen', 'Take away the falling snow': 'Den fallenden Schnee wegnehmen',
   // making a toy
   'Hang it on the tree': 'An den Baum hängen', 'Thin brush': 'Dünner Pinsel', 'Big brush': 'Dicker Pinsel', 'Fill the whole toy': 'Den ganzen Anhänger ausmalen', 'What it is made of': 'Woraus er gemacht ist', 'Put a photo on the toy': 'Ein Foto auf den Anhänger setzen', 'Draw the shape again': 'Die Form neu malen',
   'Trace a star': 'Einen Stern nachmalen', 'Trace a heart': 'Ein Herz nachmalen', 'Trace a cat': 'Eine Katze nachmalen', 'Trace a fish': 'Einen Fisch nachmalen', 'Trace a rocket': 'Eine Rakete nachmalen', 'Trace a ball': 'Eine Kugel nachmalen',
@@ -46,6 +47,8 @@ const DE = {
   'Draw on the paper again': 'Wieder auf das Papier malen', 'Colour the whole paper': 'Das ganze Papier anmalen', 'Stamp your toy': 'Mit deinem Anhänger stempeln', 'Wrap the present': 'Das Geschenk einpacken',
   'Red ribbon': 'Rote Schleife', 'Orange ribbon': 'Orange Schleife', 'Yellow ribbon': 'Gelbe Schleife', 'Green ribbon': 'Grüne Schleife', 'Turquoise ribbon': 'Türkise Schleife', 'Blue ribbon': 'Blaue Schleife', 'Purple ribbon': 'Lila Schleife', 'Pink ribbon': 'Rosa Schleife', 'White ribbon': 'Weiße Schleife',
 };
+// each world brings its own words (words-<world>.js); what Christmas already says is not said differently elsewhere
+const DE = { ...KIT, ...GARDEN, ...WILD, ...DRESS, ...XMAS };
 export const lang = /^de\b/i.test(window.LANG_OVERRIDE || navigator.language || '') ? 'de' : 'en', words = DE;
 document.documentElement.lang = lang;
 const own = (k) => Object.prototype.hasOwnProperty.call(DE, k);

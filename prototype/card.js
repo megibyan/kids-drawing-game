@@ -1,5 +1,6 @@
 // The picture card: a photo of the tree that the child frames, draws on, decorates and keeps.
 // Also holds the drawing kit (pens, overlay shell, little pictures) that gift.js shares.
+import { swallow } from './tap.js';
 import { COLORS } from './ui.js';
 import { t as tr } from './words.js';
 
@@ -160,7 +161,7 @@ export function shell(host, { label, on, tint, counts }) {
     for (const c of list.length ? list : [e]) { p.x = c.clientX - a.left; p.y = c.clientY - a.top; if (Math.hypot(p.x - p.x0, p.y - p.y0) > 8) p.moved = true; if (p.wait) { if (!p.moved) continue; p.wait = false; on.begin(p); } on.extend(p); }
   }
   function up(e) {
-    e.stopPropagation(); const s = press.get(e.pointerId); if (s) { press.delete(e.pointerId); s.b.classList.remove('dn'); const [x, y] = pos(e); if (e.type === 'pointerup' && s.late && Math.hypot(x - s.x, y - s.y) < info.b * .6) on.act(s.k, s.b, 'up', e.timeStamp); else if ('hold' in s.b.dataset) on.act(s.k, s.b, 'off'); lastPointer = performance.now(); return; }
+    swallow(); e.stopPropagation(); const s = press.get(e.pointerId); if (s) { press.delete(e.pointerId); s.b.classList.remove('dn'); const [x, y] = pos(e); if (e.type === 'pointerup' && s.late && Math.hypot(x - s.x, y - s.y) < info.b * .6) on.act(s.k, s.b, 'up', e.timeStamp); else if ('hold' in s.b.dataset) on.act(s.k, s.b, 'off'); lastPointer = performance.now(); return; }
     const p = live.get(e.pointerId); if (!p) return; live.delete(e.pointerId); if (p.wait) { if (e.type === 'pointerup' && performance.now() - p.t < 260) { on.begin(p); on.finish(p); } return; } on.finish(p);
   }
   // Keyboards and switch control only send a click.
@@ -170,7 +171,7 @@ export function shell(host, { label, on, tint, counts }) {
   ears.forEach(([k, f]) => root.addEventListener(k, f, { passive: false }));
   const eye = new ResizeObserver(() => { if (!closed) lay(); }); eye.observe(host);
   return { root, area, info, put, mid, lay, live, get closed() { return closed; }, show: () => { lay(); requestAnimationFrame(() => root.classList.remove('in')); }, settle: () => { for (const [id, p] of live) { live.delete(id); if (!p.wait) on.finish(p); } },
-    close: () => { if (closed) return; closed = true; eye.disconnect(); root.classList.add('out'); setTimeout(() => { ears.forEach(([k, f]) => root.removeEventListener(k, f)); root.remove(); }, 170); } }; // stays long enough to swallow the click that follows the last touch
+    close: () => { if (closed) return; closed = true; swallow(); eye.disconnect(); root.classList.add('out'); setTimeout(() => { ears.forEach(([k, f]) => root.removeEventListener(k, f)); root.remove(); }, 170); } }; // stays long enough to swallow the click that follows the last touch
 }
 export const button = (k, name, html, cls = '', extra = '') => `<button class="q ${cls}" data-k="${k}" aria-label="${tr(name)}"${/\bon\b/.test(cls) ? ' aria-pressed="true"' : ''} ${extra}>${html}</button>`;
 export const penRow = (pen) => PENS.map((p, i) => button(`pen:${i}`, p.name, '', i === pen ? 'pen on' : 'pen', `style="background:${p.css}"`)).join('');
