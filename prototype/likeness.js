@@ -1,4 +1,5 @@
 // From what the camera measured to a doll of this game: a cartoon that is like the child, made only of what the editor can also choose.
+// `look.f` and the values beside it: docs/design/level-up.md, section E. An older doll passes over what it does not know.
 // Skin lies on the line through the palette (a number between two places), hair and eyes are the measured colour, moved a little towards a clean one.
 import { SKINS, HAIRS, IRISES, X } from './dress-body.js';
 
@@ -53,35 +54,134 @@ const clean = (n, list, k) => {
   return hexOf(unlab(q));
 };
 
-/** Three hair styles, the likeliest first. All of them suit every child: which one it is, only the child knows. */
+/* What every hair style looks like from the front, read off its recipe in dress-body.js, one row for each length: how far it falls beside the face (0 chin and higher,
+   .5 shoulder, 1 below), curls, how high it stands on top, how full it is (-1..1, 0 = lies loosely on the head), how much of the forehead it covers.
+   `odd`: a camera from the front cannot tell it from its plainer sister, so that one comes first. */
+const FRONT = {
+  fuzz: [null, { len: 0, curl: 0, up: 0, vol: -0.9, fringe: 0 }, { len: 0, curl: 0.95, up: 0, vol: -0.5, fringe: 0, odd: 0.1 }],
+  tousle: [
+    { len: 0, curl: 0.1, up: 0, vol: -0.35, fringe: 0.1 },
+    { len: 0.1, curl: 0.2, up: 0.05, vol: 0.15, fringe: 0.65 },
+    { len: 0.3, curl: 0.2, up: 0.05, vol: 0.15, fringe: 0.8 },
+  ],
+  bowl: [
+    { len: 0, curl: 0, up: 0, vol: -0.15, fringe: 0.35, odd: 0.05 },
+    { len: 0.12, curl: 0, up: 0, vol: 0, fringe: 0.9 },
+    { len: 0.3, curl: 0, up: 0, vol: 0.05, fringe: 1 },
+  ],
+  bob: [
+    { len: 0.22, curl: 0, up: 0, vol: 0, fringe: 0 },
+    { len: 0.38, curl: 0, up: 0, vol: 0.1, fringe: 0 },
+    { len: 0.52, curl: 0, up: 0, vol: 0.1, fringe: 0 },
+  ],
+  long: [
+    { len: 0.35, curl: 0, up: 0, vol: 0, fringe: 0.95 },
+    { len: 0.6, curl: 0, up: 0, vol: 0, fringe: 0.95 },
+    { len: 1, curl: 0, up: 0, vol: 0, fringe: 0.45 },
+  ],
+  wavy: [
+    { len: 0.4, curl: 0.5, up: 0, vol: 0.15, fringe: 0 },
+    { len: 0.65, curl: 0.45, up: 0, vol: 0.15, fringe: 0 },
+    { len: 1, curl: 0.5, up: 0, vol: 0.15, fringe: 0 },
+  ],
+  curly: [
+    { len: 0, curl: 1, up: 0, vol: 0, fringe: 0.1 },
+    { len: 0.15, curl: 1, up: 0.1, vol: 0.4, fringe: 0.3 },
+    { len: 0.7, curl: 0.9, up: 0.1, vol: 0.4, fringe: 0.3 },
+  ],
+  afro: [
+    { len: 0, curl: 1, up: 0.15, vol: 0.35, fringe: 0, odd: 0.05 },
+    { len: 0.1, curl: 1, up: 0.6, vol: 0.8, fringe: 0 },
+    { len: 0.2, curl: 1, up: 1, vol: 1, fringe: 0 },
+  ],
+  puffs: [null, { len: 0, curl: 0.95, up: 0.6, vol: 0.5, fringe: 0, knots: 2, odd: 0.15 }, null],
+  locs: [null, { len: 0.5, curl: 0.6, up: 0, vol: 0, fringe: 0, odd: 0.3 }, { len: 1, curl: 0.6, up: 0, vol: 0.05, fringe: 0, odd: 0.3 }],
+  braids: [null, { len: 0.75, curl: 0.25, up: 0, vol: -0.4, fringe: 0, odd: 0.3 }, { len: 1, curl: 0.25, up: 0, vol: -0.4, fringe: 0, odd: 0.3 }],
+  pony: [null, { len: 0.05, curl: 0, up: 0.1, vol: -0.5, fringe: 0, odd: 0.25 }, null],
+  buns: [null, { len: 0, curl: 0, up: 0.5, vol: -0.3, fringe: 0, knots: 2, odd: 0.05 }, null],
+  bun: [{ len: 0, curl: 0, up: 0.6, vol: -0.4, fringe: 0, knots: 1 }, { len: 0.05, curl: 0, up: 0.95, vol: -0.3, fringe: 0, knots: 1 }, null],
+};
+const USUAL = { len: 0.2, curl: 0.1, up: 0, vol: -0.1, fringe: 0.3 }, // for what was not seen
+  WEIGH = { len: 2.4, curl: 1.8, up: 1.4, vol: 0.7, fringe: 0.9 };
+/** Three hair styles, the best match first: every style in every length against what was measured. Three different ones, so there is a real choice. */
 export function hairOf(m) {
-  const len = clamp(num(m.len)),
-    curl = clamp(num(m.curl)),
-    up = clamp(num(m.up)),
-    tag = (...k) => Math.max(0, ...Object.entries(m.tags || {}).map(([n, v]) => (k.some((q) => n.toLowerCase().includes(q)) ? num(v) : 0))),
-    n = len > 0.62 ? 2 : len > 0.26 ? 1 : 0,
+  if (num(m.bald) > 0.6)
+    return [
+      { hair: 'fuzz', len: 0 },
+      { hair: 'fuzz', len: 1 },
+      { hair: 'tousle', len: 0 },
+    ];
+  const tag = (...k) => Math.max(0, ...Object.entries(m.tags || {}).map(([n, v]) => (k.some((q) => n.toLowerCase().includes(q)) ? num(v) : 0))),
+    said = { locs: tag('dreadlock', 'locs'), braids: tag('braid', 'pigtail'), pony: tag('ponytail') },
     L = [];
-  const add = (hair, l = n) => L.some((q) => q.hair === hair) || L.push({ hair, len: l });
-  if (num(m.bald) > 0.6) add('fuzz', 0);
-  if (tag('dreadlock', 'locs') > 0.4) add('locs', Math.max(1, n));
-  if (tag('braid', 'pigtail') > 0.4) add('braids', Math.max(1, n));
-  if (tag('ponytail') > 0.4) add('pony', 1);
-  if (up > 0.5) (curl > 0.6 ? ['afro', 'puffs'] : ['bun', 'buns']).forEach((h) => add(h, 1));
-  if (curl > 0.6) (n === 0 ? ['curly', 'afro', 'fuzz'] : n === 1 ? ['curly', 'afro', 'puffs'] : ['curly', 'locs', 'puffs']).forEach((h) => add(h));
-  else if (curl > 0.35) (n === 0 ? ['tousle', 'curly', 'bowl'] : ['wavy', 'curly', 'pony']).forEach((h) => add(h));
-  else (n === 0 ? ['tousle', 'bowl', 'pony'] : n === 1 ? ['bob', 'wavy', 'bowl'] : ['long', 'wavy', 'pony']).forEach((h) => add(h, h === 'pony' ? Math.max(1, n) : n));
-  return L.slice(0, 3);
+  for (const [hair, rows] of Object.entries(FRONT)) {
+    const best = rows
+      .map((r, len) => {
+        if (!r) return null;
+        let d = num(said[hair]) > 0.4 ? -1 : r.odd || 0;
+        for (const k of Object.keys(WEIGH)) d += WEIGH[k] * (clamp(num(m[k], USUAL[k]), k === 'vol' ? -1 : 0) - r[k]) ** 2;
+        if (Number.isFinite(m.knots)) d += 0.5 * Math.min(2, Math.abs(m.knots - (r.knots || 0)));
+        return { hair, len, d };
+      })
+      .filter(Boolean)
+      .reduce((a, b) => (b.d < a.d ? b : a));
+    L.push(best);
+  }
+  return L.sort((a, b) => a.d - b.d)
+    .slice(0, 3)
+    .map(({ hair, len }) => ({ hair, len }));
 }
+
+/* The face. `m.shape` says how far each number is from the average of that age, in standard deviations (Face.swift; what was not seen is missing).
+   An unusual thing is drawn stronger, as a caricature does: 1.75 times (Rhodes, Brennan, Carey 1987: people are known sooner from such a drawing). At 3 deviations
+   the doll is at its end, and it gets there softly. What goes with where somebody's family comes from (nose, lips, the shape of the lids) is taken over
+   as it is and never made stronger: a doll that is like the child, not a joke about its people. */
+const AS_IT_IS = ['noseWide', 'noseBig', 'noseHump', 'noseBend', 'lips', 'eyeOpen', 'eyeTilt'];
+export const SHAPE = ['wide', 'long', 'jaw', 'chin', 'cheek', 'eyeGap', 'eyeBig', 'eyeOpen', 'eyeTilt', 'browUp', 'browArch', 'browThick', 'noseWide', 'noseLong', 'noseBig', 'noseHump', 'noseTip', 'noseBend', 'mouthWide', 'lips', 'ears'];
+/** one number of the seam: -1..1 in steps of .125 */
+export const strong = (k, z) => {
+  const as = AS_IT_IS.includes(k);
+  return Math.round(clamp(Math.tanh((z / 3) * (as ? 1 : 1.75)), as ? -0.625 : -1, as ? 0.625 : 1) * 8) / 8 || 0;
+};
 /** { look, hairs } for the doll. `was` = the look that is saved, with extra: what the camera could not see stays exactly as it is. */
 export function likeness(m, was) {
   const hairs = hairOf(m),
     skin = read(m.skin),
-    hair = num(m.bald) > 0.6 ? null : read(m.hair),
+    bald = num(m.bald) > 0.6,
+    hair = bald ? null : read(m.hair),
     iris = read(m.iris),
-    look = { ...was, ...hairs[0] };
+    brow = read(m.browC),
+    beard = read(m.beardC),
+    look = { ...was, ...(Number.isFinite(m.len) || bald ? hairs[0] : {}) }; // the outline of the hair may come later or never
   if (skin !== null) look.skin = skinAt(skin);
   if (hair !== null && num(m.hairSure, 1) > 0.25) look.hairC = clean(hair, NATURAL, 0.4);
   if (iris !== null) look.iris = clean(iris, IRISES.slice(0, 7), 0.6);
-  look.extra = (num(was && was.extra) & 3) | (num(m.glasses) > 0.5 ? X.round : 0);
+  // shape: only what was measured is new, 0 needs no word
+  const f = { ...(was && was.f) };
+  for (const k of SHAPE) if (m.shape && Number.isFinite(m.shape[k])) f[k] = strong(k, m.shape[k]);
+  for (const k of Object.keys(f)) if (!f[k]) delete f[k];
+  if (Object.keys(f).length) look.f = f;
+  else delete look.f;
+  if (brow !== null) look.browC = clean(brow, NATURAL, 0.3);
+  if (Number.isInteger(m.beard) && m.beard >= 0 && m.beard < 6) {
+    delete look.beard;
+    delete look.beardC;
+    if (m.beard) {
+      look.beard = m.beard;
+      if (beard !== null) look.beardC = clean(beard, NATURAL, 0.3);
+      else if (look.hairC) look.beardC = look.hairC;
+    }
+  }
+  if (Number.isInteger(m.top) && m.top >= 0 && m.top < 6) {
+    if (m.top && !bald) look.top = m.top;
+    else delete look.top;
+  }
+  if (Number.isFinite(m.vol)) {
+    const v = Math.round(clamp(m.vol, -1) * 8) / 8;
+    if (v && !bald) look.vol = v;
+    else delete look.vol;
+  }
+  const frame = num(m.glasses) > 0.5 ? (m.frame === 'square' ? X.square : m.frame === 'large' ? X.large || X.round : X.round) : 0;
+  look.extra = (num(was && was.extra) & 3) | frame;
   return { look, hairs };
 }

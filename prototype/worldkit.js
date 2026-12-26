@@ -20,7 +20,7 @@
      hands(type, id, p, kit) 'down' | 'move' | 'up' | 'cancel' of every finger, several at once; true at 'down' keeps that finger from the kit
      samples(kit)     -> [Object3D] with every material that appears later, built quietly beforehand
      drop(thing, p, kit)   a carried thing is let go; return true if you used it (e.g. fruit fed to an animal)
-     voice: true      the grown-ups' panel gets the switch for recording voices (voice.js); default false
+     voice: true      the grown-ups' panel gets the switch for recording voices (voice.js); default false. kit.askVoice(then) asks for it on a card
      face: true       and the one for the magic mirror (face.js); kit.askFace(then) asks a grown-up for it on a card
      bare(kit)         true: no time of day and no photo now (the magic mirror shows the child itself: that must never get on a card)
      demo: true       ghost finger draws the outline the first time (default true)
@@ -51,7 +51,7 @@
      places  px(Vector3) -> [x, y], ground(x, z), floorAt(p) -> [x, z] | null, plane(p, z) -> [x, y, z], ray(p) -> Raycaster
      show    say() redraw the buttons, mode(name) your own mode ('play' leaves it), tray(list|null) row with a way back, burst(x, y, z, n, power, colour)
              ghost(key, points | () => points): the finger shows it once, ever; points in logical px
-     sound   ding(0..11, delay, volume), play(name): draw paint rub puff hang snow boom whoosh unwrap surprise shutter giggle squeak step open close applause grow
+     sound   soft(true|false) the music steps back while a voice is recorded or heard, ding(0..11, delay, volume), play(name): draw paint rub puff hang snow boom whoosh unwrap surprise shutter giggle squeak step open close applause grow
      keep    save(ms = 800), env, prewarm([Object3D])
 
    EXAMPLE: see stub-world.js, a complete small world.                                                                                                             */
@@ -344,6 +344,9 @@ function run(def, host, env) {
   const ui = createScreen(host, { photo }),
     { root, ink } = ui,
     x = ink.getContext('2d');
+  let asleep = !!env.hidden, // nobody sees this world: it is being got ready, or it rests (worlds.js)
+    met = !asleep, // the child has been here
+    late = null;
   const kindOf = (t) => KINDS[t.kind] || {},
     partOf = (j) => ((KINDS[j.kind] || {}).parts || {})[j.part || 'body'] || {},
     canOf = (t) => ({ recolour: true, redraw: true, size: true, move: true, bin: true, ...kindOf(t).can }),
@@ -530,7 +533,7 @@ function run(def, host, env) {
       },
       { once: true },
     );
-    V = createView(c, { width: W, height: H, dpr: dpr * K, light: def.light, calm });
+    V = createView(c, { width: W, height: H, dpr: dpr * K * (asleep ? 0.25 : 1), light: def.light, calm, patient: asleep });
     V.scene.add(world, stuff);
     V.cam.add(table);
     setCam();
@@ -1691,6 +1694,15 @@ function run(def, host, env) {
   }
   /** The panel is written anew, but stays where the grown-up had moved it. */
   function voiceSay() {
+    if (panel === 'voice' && !dead) {
+      // the answer to the card, also when the question of the system was read for a long time
+      noVoice = !voiceOn();
+      if (noVoice) return say();
+      const go = voiceThen;
+      closePanel();
+      if (go) guard(go);
+      return;
+    }
     if (dead || panel !== 'grown') return;
     const mid = () => root.querySelector('.card .mid'),
       y = mid() ? mid().scrollTop : 0;
@@ -1698,6 +1710,15 @@ function run(def, host, env) {
     const t = root.querySelector('[data-voice]');
     if (t) t.checked = voiceOn(); // the finger may have moved it although the text stayed the same
     if (mid()) mid().scrollTop = y;
+  }
+  // the card that asks for the microphone where the child wants it
+  let voiceThen = null;
+  function askVoice(then) {
+    voiceThen = then;
+    noVoice = false;
+    panel = 'voice';
+    ding(3);
+    say();
   }
   // the magic mirror: its switch, and the card that asks for it when a child wants to look into it
   let noFace = false,
@@ -1784,6 +1805,14 @@ function run(def, host, env) {
       }
       return;
     }
+    if (panel === 'voice') {
+      ui.panel(
+        `<div class="veil" data-close><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr("The child's own voice in the play")}</h3><p>${tr('Your child plays a scene with the fingers and speaks for the dolls. Afterwards the dolls speak with the voice of your child.')}</p><p>${tr('The microphone listens only after the red button and until the red square, 30 seconds at most. All that time a microphone is seen moving.')}</p><p>${tr('Recordings stay on this device. Behind the gear you can switch the microphone off again and delete them all.')}</p>${noVoice ? `<p><b>${tr('The microphone is not allowed. You can change that in the settings of this device.')}</b></p>` : ''}</div>
+        <div class="end"><button class="ok x" data-act="voice-no">${tr('Not now')}</button><button class="ok" data-act="voice-yes">${tr('Press and hold to allow')}</button></div></section></div>`,
+        [button('voice-no', '', '', closePanel), button('voice-yes', '', '', () => ding(2, 0, 0.05), { hold: () => voiceSwitch(true) })],
+      );
+      return;
+    }
     if (panel === 'face') {
       ui.panel(
         `<div class="veil" data-close><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('The magic mirror')}</h3><p>${tr('The child looks into the front camera and sees a cartoon doll that looks like them and copies their face.')}</p><p>${tr('Only this device looks at the picture. No picture is kept or sent.')}</p><p>${tr('What stays is the doll: its hair, its skin, its eyes. You can switch the camera off again behind the gear.')}</p>${noFace ? `<p><b>${tr('The camera is not allowed. You can change that in the settings of this device.')}</b></p>` : ''}</div>
@@ -1845,6 +1874,7 @@ function run(def, host, env) {
   }
   const closePanel = () => {
       if (panel === 'grown' && help.tidy !== helpWas) tidyAll();
+      if (panel === 'voice' && !voiceOn()) voiceSwitch(false); // as for the mirror below
       if (panel === 'face' && !faceOn()) faceSwitch(false); // gone without a yes: an answer that comes later counts no more
       panel = null;
       wipe = 0;
@@ -2082,7 +2112,7 @@ function run(def, host, env) {
     });
   }
   function flush() {
-    if (!loaded || dead) return;
+    if (!loaded || dead || !met || asleep) return; // a resting world has saved; the save may be somebody else's by now
     saveAt = 0;
     const put = (s) => guard(() => (env.save ? env.save(s) !== false : mem.set(KEY, s)), false),
       sizes = [
@@ -2931,6 +2961,7 @@ function run(def, host, env) {
   }
   const kit = {
     THREE,
+    root,
     world,
     stuff,
     state,
@@ -2965,6 +2996,8 @@ function run(def, host, env) {
     ghost: showGhost,
     seen9: () => seen9,
     askFace,
+    askVoice,
+    soft: (v) => snd.soft && snd.soft(v),
     body: (t) => bodies.get(t.id) || null,
     find,
     picOf,
@@ -3107,13 +3140,18 @@ function run(def, host, env) {
     say();
   }
   (text ? read(text).catch(ill) : Promise.resolve()).then(() => {
+    const go = () => {
+      late = null;
+      loaded = true;
+      paintCover();
+      begun(!!text);
+      making = build();
+    };
     if (dead) return;
-    loaded = true;
-    paintCover();
-    begun(!!text);
-    making = build();
+    if (asleep) late = go;
+    else go();
   });
-  raf = requestAnimationFrame(frame);
+  if (!asleep) raf = requestAnimationFrame(frame);
   const glass = (a, b) => {
     const o = root.getBoundingClientRect();
     return [Math.round(o.left + a * K), Math.round(o.top + b * K)];
@@ -3124,6 +3162,72 @@ function run(def, host, env) {
       if (v && !paused && def.rest) guard(() => def.rest(kit));
       paused = !!v; // the door stands before the place
       if (!v) idle = now;
+    },
+    /** Got ready while another world is played in: a little work, and true when nothing is left to do. Nothing moves, sounds or is saved meanwhile. */
+    work(ms) {
+      if (dead || !asleep) return true;
+      if (late) return (late(), false);
+      if (!loaded) return false;
+      if (retryAt) {
+        if (performance.now() > retryAt) {
+          retryAt = 0;
+          making = build();
+        }
+        return false;
+      }
+      if (making) return (slice(ms), false);
+      if (!V || !place) return tries > 5;
+      if (V.waiting || !V.ready) V.render();
+      return V.ready && !V.waiting;
+    },
+    /** The child goes to another world and this one stays as it is, ready to come back at once. */
+    rest() {
+      if (asleep) return V && V.rest();
+      if (down && down.carry) letGo(down, true);
+      down = null;
+      clearTimeout(press && press.timer);
+      if (def.rest) guard(() => def.rest(kit));
+      flush();
+      asleep = true;
+      cancelAnimationFrame(raf);
+      snd.rest();
+      if (V) V.rest();
+    },
+    wake() {
+      if (!asleep || dead) return;
+      asleep = false;
+      met = true;
+      paused = false;
+      sound = S.on !== false;
+      snd.wake();
+      snd.setOn(sound);
+      if (V) {
+        V.wake();
+        V.resize(W, H, dpr * K);
+      }
+      if (late) late();
+      ui.notch(env.notch ? env.notch() : [0, 0, 0, 0], K);
+      idle = now;
+      last = performance.now();
+      if (loaded) say();
+      frame(last); // the first picture at once
+    },
+    use: () => V && V.use(),
+    get made() {
+      return V ? V.made : 0;
+    },
+    get whole() {
+      return shown && !making && !V.waiting && !over && stage !== 'show';
+    },
+    /** There is something to look at and to touch. */
+    get seen() {
+      return shown || (loaded && (stage === 'draw' || stage === 'paint'));
+    },
+    get lost() {
+      return !!(lost || (V && V.lost));
+    },
+    get weight() {
+      return V ? V.renderer.info.memory.textures * 1.4 + 6 : 0; // MB, about
     },
     silent: () => {
       if (S.asked || !sound) return;

@@ -47,7 +47,7 @@ const matsOf = (o) => (!o.material ? [] : Array.isArray(o.material) ? o.material
 const kindOf = (o) => (o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : o.isSkinnedMesh ? 2 : 0);
 const four = () => [0, 1, 2, 3].map(() => new WeakSet());
 
-export function createView(canvas, { width, height, dpr, light = {}, calm = false }) {
+export function createView(canvas, { width, height, dpr, light = {}, calm = false, patient = false }) {
   const D = { ...LIGHT, ...light, grade: { ...LIGHT.grade, ...light.grade } };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = false;
@@ -211,7 +211,9 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     return P ? [...P.values()] : [];
   };
   const linked = (m) => programs(m).every(ready1);
+  let made = 0; // shaders handed over and things drawn for the first time: after each the graphics are busy for a while (worlds.js)
   function askFor(o, mat) {
+    made++;
     // the shader of this one thing, not of its children
     const kids = o.children,
       had = o.material,
@@ -282,7 +284,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     if (M.every((m) => fine[k].has(m))) return true;
     if (!force) {
       if (!M.every((m) => asked[k].has(m))) {
-        if (going.length < 5) {
+        if (going.length < (patient ? 1 : 5)) {
           askFor(o);
           M.forEach((m) => asked[k].add(m));
           going.push(M);
@@ -294,6 +296,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       if (isNew) {
         if (fresh <= 0) return false;
         fresh--;
+        made++;
       } // the first drawing costs too
     }
     M.forEach((m) => {
@@ -304,7 +307,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   }
   function dressUp(hand) {
     for (let i = going.length - 1; i >= 0; i--) if (going[i].every(linked)) going.splice(i, 1);
-    fresh = hand ? 1 : ready ? 1 : 3;
+    fresh = hand || ready || patient ? 1 : 3;
     let n = 0;
     scene.traverseVisible((o) => {
       if (!o.material || good(o)) return;
@@ -336,6 +339,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   // The steps before anything can be drawn at all. True: go on and draw.
   function prepare() {
     if (phase > 2) return true;
+    if (patient) born = performance.now(); // got ready while nobody waits: the time limit begins when somebody does
     if (performance.now() - born > LIMIT) {
       force = true;
       todo = [];
@@ -353,7 +357,12 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
         ...env.ask(today),
       ];
     }
-    for (let i = 0; i < 3 && todo.length; i++) open.push(todo.shift()());
+    // out of sight one shader at a time: on a new device each costs up to half a second, and the place on the screen stands still meanwhile
+    if (patient && open.length && !linked(open[0])) return false;
+    for (let i = 0; i < (patient ? 1 : 3) && todo.length; i++) {
+      open.push(todo.shift()());
+      made++;
+    }
     open = open.filter((m) => m && !linked(m));
     if (todo.length || open.length) return false;
     if (phase === 1) {
@@ -419,8 +428,35 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     get pushed() {
       return pushed;
     },
+    get made() {
+      return made;
+    },
     stale: () => {
       stale = true;
+    },
+    /** The place is not looked at: the big pictures it is drawn on are given back (120 MB on a phone); its things, their pictures and all shaders stay. */
+    rest() {
+      renderer.setDrawingBufferSize(8, 8, 1);
+      comp._pixelRatio = 1;
+      comp.setSize(64, 64);
+      if (key.shadow.map) {
+        key.shadow.map.dispose();
+        key.shadow.map = null;
+      }
+    },
+    wake() {
+      patient = false;
+      born = performance.now();
+      stale = true;
+    },
+    /** What finish.js keeps for the place whose turn it is. */
+    use() {
+      setHero(HK.hero);
+      setCalm(calm);
+      finishDay(today);
+    },
+    get lost() {
+      return renderer.getContext().isContextLost();
     },
     /** Objects whose shaders will be needed later: built in quiet moments, drawn once too small to see, then taken out. */
     prewarm(list) {

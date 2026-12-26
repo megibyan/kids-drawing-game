@@ -1,4 +1,5 @@
 // "Dinosaurs and unicorns": one land with two moods. The child paints an egg, draws who is in it, and it hatches out of that very egg.
+import { softCover } from './cover.js';
 import { makeWorld, THREE, pic, at, crayon } from './worldkit.js';
 import { creatureSamples, freeCreatures } from './creatures.js';
 import { placeBit, landAt, WILDLIGHT, RAINBOW } from './wild-place.js';
@@ -7,16 +8,10 @@ import { makeFx } from './wild-fx.js';
 import { wildTouch } from './wild-touch.js';
 import { closeHands } from './wild-close.js';
 import { homes } from './wild-herd.js';
+import { journeyButton, journeyRow, journeyTouch, journeyStep } from './wild-journey.js';
 import { freeEggs, eggModel, raysSample } from './wild-egg.js';
 import { GIFTS9 } from './wild-want.js';
 import { useGifts, treat, flower, cloud, hill, rainbow, newRainbow, bandsOf } from './wild-gifts.js';
-// the journey of wild-journey.js; the land is whole without it
-let journey = {};
-try {
-  journey = require('./wild-journey.js');
-} catch (e) {
-  /* not there yet */
-}
 
 // what lives beside the kit; the page shows one world at a time
 const X = {
@@ -149,6 +144,7 @@ export const wildWorld = makeWorld({
       s,
     ),
   colours: ['#6fc4d0', '#ffe9c4', '#7fc86a'],
+  cover: softCover('wild', ['#6fc4d0', '#ffe9c4', '#7fc86a']),
   light: WILDLIGHT,
   max: 16,
   *place(kit) {
@@ -187,11 +183,9 @@ export const wildWorld = makeWorld({
     if (!kit.things.length && !kit.bin.length && kit.stage === 'play') layEgg(kit);
   },
   buttons: (kit) => {
-    if (kit.stage === 'journey' && journey.journeyRow) return journey.journeyRow(kit);
-    const row = ['parts', 'close', 'who'].includes(kit.stage) && partRow(kit);
+    const row = (['parts', 'close', 'who'].includes(kit.stage) && partRow(kit)) || journeyRow(kit);
     if (row) return row;
-    const wait = waiting(kit),
-      go = journey.journeyButton && journey.journeyButton(kit, X);
+    const wait = waiting(kit);
     return [
       // one egg after the other: while one still waits for somebody, that is the next thing to do
       wait ? whoButton(kit, wait) : {
@@ -211,10 +205,11 @@ export const wildWorld = makeWorld({
         pic: pic(at(GIFTS.flower[1], -5, -2, 0.72) + at(GIFTS.treat[1], 14, 16, 0.66) + crayon(38, 22, '#2b78f0', 0.72)),
         tap: () => kit.tray(Object.entries(GIFTS).map(([k, [name, p]]) => ({ id: 'gift-' + k, name, pic: pic(p), tap: () => gift(kit, k) }))),
       },
-      ...(go ? [go] : []),
+      journeyButton(kit, X),
     ];
   },
-  left: (kit) => [
+  hands: journeyTouch,
+  left: (kit) => kit.stage === 'journey' ? [] : [
     {
       id: 'mood',
       name: X.mood ? 'To the volcano' : 'To the rainbow',
@@ -232,7 +227,6 @@ export const wildWorld = makeWorld({
   ],
   touch(type, p, kit, thing) {
     if (kit.stage === 'close') return true; // see wild-close.js
-    if (kit.stage === 'journey' && journey.journeyTouch) return journey.journeyTouch(type, p, kit, thing, X);
     if (kit.stage === 'who') {
       const w = waiting(kit),
         b = w && kit.body(w);
@@ -270,6 +264,7 @@ export const wildWorld = makeWorld({
     return true;
   },
   step(dt, now, kit) {
+    if (journeyStep(dt, now, kit)) return;
     const w = X.w;
     w.bounds = kit.bounds();
     // only a herd needs the far land: one or two friends stay near the child, unless the child carried them there
@@ -294,7 +289,6 @@ export const wildWorld = makeWorld({
     }
     X.shells = X.shells.filter((e) => e.step(dt) || (e.dispose(), false));
     X.fx.step(dt, now);
-    if (journey.journeyStep) journey.journeyStep(dt, now, kit, X);
   },
   turned() {
     X.herd = null;

@@ -37,6 +37,7 @@ final class Voice: NSObject, @unchecked Sendable { // everything below is touche
                 case "play": c.resume(returning: play(id, at))
                 case "hush": player?.stop(); player = nil; c.resume(returning: true)
                 case "drop": ended = 0; finish(false); c.resume(returning: true)
+                case "level": c.resume(returning: level().map { $0 as Any } ?? false)
                 case "keep": keep(ids); c.resume(returning: true)
                 case "forget": halt(); keep([]); c.resume(returning: true)
                 default: c.resume(returning: false)
@@ -77,6 +78,7 @@ final class Voice: NSObject, @unchecked Sendable { // everything below is touche
             let r = try AVAudioRecorder(url: fresh, settings: [
                 AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 24000, AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 32000,
             ])
+            r.isMeteringEnabled = true
             guard r.record(forDuration: Self.most) else { r.deleteRecording(); back(); return false }
             recorder = r
             self.id = id
@@ -90,6 +92,12 @@ final class Voice: NSObject, @unchecked Sendable { // everything below is touche
             back()
             return false
         }
+    }
+    /// How loud it is just now, in dB: the microphone while it records, else the voice that plays. nil = neither. Only this number, nothing that was said.
+    private func level() -> Double? {
+        if let r = recorder { guard r.isRecording else { return nil }; r.updateMeters(); return Double(r.averagePower(forChannel: 0)) }
+        if let p = player { guard p.isPlaying else { return nil }; p.updateMeters(); return Double(p.averagePower(forChannel: 0)) }
+        return nil
     }
     private func stop() -> Double {
         let s = recorder == nil ? ended : finish(true)
@@ -126,6 +134,7 @@ final class Voice: NSObject, @unchecked Sendable { // everything below is touche
         if ProcessInfo.processInfo.environment["QUIET"] != nil { p.volume = 0 } // test runs make no noise
         #endif
         p.currentTime = at
+        p.isMeteringEnabled = true
         guard p.play() else { return false }
         player = p
         note("playing \(id) from \(at) of \(p.duration) s")

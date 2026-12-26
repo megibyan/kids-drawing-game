@@ -279,7 +279,7 @@ function wake(kit) {
 // ---------------------------------------------------------------- the child before the camera
 /** A sheet of glass over the stage: a finger turns the child, and cannot carry anybody away meanwhile. */
 function pane(kit) {
-  const ink = document.querySelector('.xt.wk canvas[aria-label]');
+  const ink = kit.root.querySelector('canvas[aria-label]');
   if (!ink) return;
   const p = document.createElement('div');
   p.dataset.pane = 'avatar';

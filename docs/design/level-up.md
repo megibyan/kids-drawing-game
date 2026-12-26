@@ -64,3 +64,29 @@ Not in this round: new worlds, new sound recordings, purchases, anything online.
 - `creature-look.js`: `lookTray(kit, thing, { creature })` opens the row; `lookPic(pic, thing)` is the picture of its button.
 - `garden-play.js`: `playKinds(g)` -> kinds to spread into `kinds`, `playStep(dt, now, kit, g)`, `playPics` for the tray "Something for the animals".
 - `wild-journey.js`: `journeyButton(kit, X)`, `journeyRow(kit)`, `journeyTouch(...)`, `journeyStep(dt, now, kit)`; stage name `journey`; `kit.state.journey` for reopening.
+
+## E. The mirror, second round
+The owner tried it on a real device: hard to find, and the doll looked nothing like them. Until now only skin, hair and eye colour, hair length and curls and glasses are taken over.
+
+**Goal:** a good caricature. Somebody who knows the person picks their doll out of eight. Children and grown-ups, beards included.
+
+| Stream | Files | Builds |
+|---|---|---|
+| face-measure | `ios/App/Face.swift`, `ios/face-test/`, `likeness.js`, `face.js` | the numbers below, from ARKit's face geometry where there is one, else from Vision |
+| face-doll | `dress-body.js`, new `dress-face.js` | a doll's head that shows them, in 3D and in the small pictures |
+| mirror-find | `dress-mirror.js`, `dress-avatar.js`, `dress-stage.js`, `dress.js` | finding the mirror, choosing, correcting |
+
+**Seam** `look.f`, all optional, -1..1 in steps of .125, 0 = the doll of today. Left out: as today.
+`wide long jaw chin cheek` head and face | `eyeGap eyeBig eyeOpen eyeTilt` | `browUp browArch browThick` | `noseWide noseLong` | `mouthWide lips` | `ears`.
+Beside it in `look`: `browC` '#rrggbb'; `beard` 0 none, 1 stubble, 2 moustache, 3 goatee, 4 short full, 5 long full, `beardC`; `top` how the hair lies: 0 as the style, 1 fringe, 2 parted left,
+3 parted right, 4 swept back, 5 high forehead; `vol` -1..1 fullness of the hair; `extra` as before, glasses also by shape (round, square, large).
+Exaggerate: what differs from the average of that age is drawn 1.5 to 2 times stronger, inside friendly limits. Never uglier: no wrinkles, scars, spots or weight jokes.
+The numbers are coarse on purpose. No picture and no point of a face is stored, logged or sent.
+
+## F. Voice and hidden switches
+The owner on a real device: did not understand how the voice is used, and had no chance to find the switches for voice and mirror behind the gear.
+**Rule:** a permission is asked where the thing is, at the moment it is wanted; the switch behind the gear is only the second way, for taking it back.
+
+Stream `voice`, files `dress-play.js`, `voice.js`, `ios/App/Voice.swift`, `t_play*.mjs`: a microphone beside the red button of the own play, off at first; a tap brings the card for
+grown-ups (press and hold, as for the mirror), after that a tap turns it on or off. While recording it is seen that the voice is heard (the microphone moves with the loudness);
+when watching it is seen and heard that this is the own voice (the child on the stage moves its mouth with it). Afterwards one tap says the scene again. Never a recording without a visible sign.

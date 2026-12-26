@@ -37,4 +37,8 @@ export default {
   'A winged horse': 'Ein Flügelpferd',
   'How it looks': 'Aussehen ändern',
   'Take the last stamp back': 'Den letzten Stempel zurücknehmen',
+  // the journey (wild-journey.js)
+  'Go on a journey': 'Auf die Reise gehen',
+  'Go home': 'Nach Hause gehen',
+  'Paint the new egg': 'Das neue Ei anmalen',
 };

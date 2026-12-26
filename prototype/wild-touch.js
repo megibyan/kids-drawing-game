@@ -1,11 +1,13 @@
 // What a finger can do in the wild land beside the kit: rub a friend, leave by the door from every stage, and get an answer from the photo card everywhere.
 import { PIC } from './worldkit.js';
 import { t as tr } from './words.js';
+import { journeyMeet, journeyStop } from './wild-journey.js';
 
 const onButton = (e) => e.target.closest && e.target.closest('[data-act],[data-time],.veil,.sx,.dr');
 
 export function wildTouch(kit, X) {
-  const root = document.querySelector('.xt.wk'),
+  journeyMeet(kit, X);
+  const root = kit.root || document.querySelector('.xt.wk'), // not by looking in the page: the world may be got ready out of sight
     ears = [],
     hear = (k, f) => {
       window.addEventListener(k, f, true);
@@ -151,6 +153,7 @@ export function wildTouch(kit, X) {
   });
   box.addEventListener('click', (e) => e.detail || leave());
   return () => {
+    journeyStop();
     ears.forEach((f) => f());
     R = null;
   };

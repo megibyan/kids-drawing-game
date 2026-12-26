@@ -945,7 +945,7 @@ export const CHECKS = {
       await T.finger([[e[1], e[2]]]);
       await z(150);
       const q = await T.d();
-      T.ok(`a tap on ${e[0]} further away counts at once`, q.stage !== d.stage || q.sound !== d.sound || q.panel !== d.panel);
+      T.ok(`a tap on ${e[0]} further away counts at once`, q.stage !== d.stage || q.sound !== d.sound || q.panel !== d.panel || q.tray !== d.tray);
     } else console.log('   no button far from the tick here');
   },
   async c9(T) {

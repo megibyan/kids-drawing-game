@@ -8,11 +8,16 @@
 //   voiceStop()          seconds recorded, 0 = nothing                  voiceForget()          delete everything
 //   voiceDrop()          throw away what is being recorded
 //
+//   voiceLevel()         how loud it is just now, 0..1: the microphone while it records, else the voice that plays; -1 = neither of them runs
+//   voiceRest(v)         the child's own button: the microphone has a rest (true) or not. The word of the grown-up and the recordings stay as they are.
+//   voiceReady()         allowed, and the child has not switched it off            voiceCan()  there may be a microphone here at all
+//
 // Good to know: an older recording is replaced only when the new one ended well: by voiceStop, by the 30 s, or because the next one starts. A phone
 // call or leaving the game throws the new one away. Nothing plays while recording. There is room for 60; then only voiceKeep makes room again.
 // The voice does not know the game's sound button: ask that before voicePlay. When a grown-up answers the question of the system later than
 // voiceSwitch can wait, the window gets the event 'voice-changed'.
 const KEY = 'voice-on',
+  REST = 'voice-rest',
   SOME = 'voice-some', // something was recorded: the panel offers to delete it
   WAIT = 2800,
   MOST = 30,
@@ -52,6 +57,9 @@ const soon = (f, none, late) =>
 
 // ---------------------------------------------------------------- the app
 function native(port) {
+  let db = null, // the last answer; it is asked for again and again, one question at a time
+    busy = false,
+    since = 0;
   const ask = (go, more) => port.postMessage({ go, ...more }),
     tell = (go, more) => {
       try {
@@ -70,6 +78,22 @@ function native(port) {
     drop: () => tell('drop'),
     keep: (ids) => tell('keep', { ids }),
     forget: () => ask('forget'),
+    level() {
+      const t = performance.now();
+      if (busy && t - since > 1500) [busy, db] = [false, null];
+      if (!busy && t - since > 55) {
+        const my = (since = t);
+        busy = true;
+        const got = (v) => my === since && ([busy, db] = [false, typeof v === 'number' ? v : null]);
+        try {
+          Promise.resolve(ask('level')).then(got, () => got(null));
+        } catch (e) {
+          got(null);
+        }
+      }
+      return db;
+    },
+    still: () => (db = null),
   };
 }
 
@@ -103,6 +127,21 @@ function browser() {
     off = (stream) => stream.getTracks().forEach((t) => t.stop());
   // Safari: the page plays although the phone is on silent; for the microphone that has to change for a moment
   let kind = null;
+  /** Listens to a source: how loud it is, in dB. */
+  const ear = (ac, from) => {
+    const a = ac.createAnalyser(),
+      d = new Float32Array((a.fftSize = 1024));
+    from.connect(a);
+    return {
+      a,
+      db() {
+        a.getFloatTimeDomainData(d);
+        let q = 0;
+        for (const v of d) q += v * v;
+        return 10 * Math.log10(q / d.length + 1e-9);
+      },
+    };
+  };
   const session = (v) => {
     try {
       const s = navigator.audioSession;
@@ -124,6 +163,7 @@ function browser() {
     if (!q) return Promise.resolve(0);
     rec = null;
     clearTimeout(q.timer);
+    if (q.ac) q.ac.close().catch(() => {});
     const s = Math.min(MOST, (performance.now() - q.from) / 1000);
     return new Promise((done) => {
       q.r.onstop = done;
@@ -187,6 +227,13 @@ function browser() {
         stream.getTracks().forEach((t) => (t.onended = () => rec === q && drop())); // the microphone was pulled out
         r.start();
         rec = q;
+        try {
+          q.ac = new (window.AudioContext || window.webkitAudioContext)();
+          q.ear = ear(q.ac, q.ac.createMediaStreamSource(stream));
+          if (q.ac.state !== 'running') q.ac.resume().catch(() => {});
+        } catch (e) {
+          /* it records all the same, only the sign cannot move */
+        }
         q.timer = setTimeout(() => {
           if (rec === q) last = end(true);
         }, MOST * 1000);
@@ -218,6 +265,7 @@ function browser() {
         const n = ac.createBufferSource();
         n.buffer = b;
         n.connect(ac.destination);
+        if (air && air.ac === ac) air.ear = ear(ac, n);
         n.onended = () => my === round && hush();
         n.start(0, at);
         return true;
@@ -233,12 +281,17 @@ function browser() {
         t.getAllKeys().onsuccess = (e) => e.target.result.forEach((k) => ids.includes(k) || t.delete(k));
       }).catch(() => {}),
     forget: () => (leave(), box('readwrite', (t) => t.clear())),
+    level: () => (rec ? (rec.ear ? rec.ear.db() : -60) : air && air.ear ? air.ear.db() : null),
+    still() {},
   };
 }
 
 // ---------------------------------------------------------------- the same for both
 let how = null,
   on = get(KEY) === '1',
+  rests = get(REST) === '1',
+  floor = -50, // dB, how loud it is when nobody speaks
+  heard = 0, // when it was last looked at
   asked = 0;
 const way = () => {
   if (how) return how;
@@ -252,6 +305,40 @@ export function voiceOn() {
   } catch (e) {
     return false;
   }
+}
+/** False only where no microphone can ever be: then nothing offers one. */
+export function voiceCan() {
+  try {
+    return !!(window.webkit && window.webkit.messageHandlers) || !!way().possible();
+  } catch (e) {
+    return false;
+  }
+}
+export function voiceRest(v) {
+  rests = !!v;
+  put(REST, rests);
+}
+export const voiceReady = () => !rests && voiceOn();
+const listen = () => {
+  floor = -50;
+  heard = 0;
+  if (how) how.still();
+};
+/** A quiet room is 0, whatever the microphone: the floor follows down at once and up slowly. */
+export function voiceLevel() {
+  if (!on || !how) return -1;
+  let db = null;
+  try {
+    db = how.level();
+  } catch (e) {
+    /* nothing to be heard */
+  }
+  if (db === null) return -1;
+  const t = performance.now(),
+    dt = heard ? Math.min(0.2, (t - heard) / 1000) : 0;
+  heard = t;
+  floor = Math.min(-34, Math.max(-62, Math.min(floor + dt * 1.5, db)));
+  return Math.min(1, Math.max(0, (db - floor - 7) / 24));
 }
 export function voiceSwitch(v) {
   const my = ++asked;
@@ -271,6 +358,7 @@ export function voiceSwitch(v) {
     if (my === asked) {
       on = ok;
       put(KEY, ok);
+      if (ok) voiceRest(false); // whoever allows it wants it now
       window.dispatchEvent(new Event('voice-changed'));
     }
     return voiceOn();
@@ -280,6 +368,8 @@ export const voiceRecord = (id) =>
   voiceOn() && good(id)
     ? soon(
         async () => {
+          way();
+          listen();
           const ok = await way().record(id);
           if (ok) put(SOME, true);
           return ok;
@@ -299,7 +389,7 @@ export function voiceDrop() {
 export const voicePlay = (id, at = 0) =>
   on && good(id)
     ? soon(
-        () => way().play(id, Math.max(0, +at || 0)),
+        () => (way(), listen(), way().play(id, Math.max(0, +at || 0))),
         false,
         () => way().hush(),
       )

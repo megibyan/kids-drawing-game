@@ -5,6 +5,7 @@
 //              living picture drawn in this file is shown.
 //     current  'garden', or { world: 'xmas', place: 'night' }: where the child is now (golden frame)
 //     pick     (id, place) => {}   place only for a world that has places. Tapping where the child already is only closes the door.
+//     fly      true: the tapped picture opens over the whole screen; it is door.flying when pick is called, and whoever opened the door ends it
 //     close    () => {}            also after a tap beside the pictures or Escape
 //     notch    optional { top, right, bottom, left } in px; without it the safe area of the page is measured
 //   door.close() takes it away without calling anybody; door.resize() is only needed if the host changes without the window doing so.
@@ -15,12 +16,13 @@ import { t as tr } from './words.js';
 // A rendered photo of a world, if there is one in this folder when the page is built. esbuild leaves out a require() that finds nothing, because it stands in a try.
 /* global require */
 const PHOTO = {};
+try { PHOTO.xmas = require('./th-xmas.jpg'); } catch (e) { /* the picture of the place */ }
 try { PHOTO.garden = require('./th-garden.jpg'); } catch (e) { /* the drawn picture below */ }
 try { PHOTO.wild = require('./th-wild.jpg'); } catch (e) { /* the same */ }
 try { PHOTO.dress = require('./th-dress.jpg'); } catch (e) { /* the same */ }
 const photo = (url) => `<img alt="" draggable="false" src="${url}">`;
 /** The big picture of a world: its photo, or the drawn one. */
-export const pic = (world, place = 'room') => (world === 'xmas' ? photo(PIC[place] || PIC.room) : typeof PHOTO[world] === 'string' ? photo(PHOTO[world]) : ART[world] || '');
+export const pic = (world, place = 'room') => (world === 'xmas' ? photo(typeof PHOTO.xmas === 'string' ? PHOTO.xmas : PIC[place] || PIC.room) : typeof PHOTO[world] === 'string' ? photo(PHOTO[world]) : ART[world] || '');
 
 export const XMAS_PLACES = Object.keys(PIC).map((id) => ({ id, name: NAME[id], pic: PIC[id] }));
 const ORDER = ['xmas', 'garden', 'wild', 'dress'];
@@ -36,6 +38,7 @@ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap
 .dr :focus-visible{outline:5px solid #6fb7ff;outline-offset:3px}
 .dr .w{border-radius:30px;border:7px solid var(--c);box-shadow:0 8px 26px rgba(4,8,40,.45);animation:dr-in .38s cubic-bezier(.2,1.3,.5,1) both}
 .dr .w>*{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px}
+.dr .w[data-world=garden]>*{object-position:50% 85%}.dr .w[data-world=wild]>*{object-position:50% 58%}.dr .w[data-world=xmas]>*{object-position:50% 12%}
 .dr .tab{position:absolute;background:var(--c);border-radius:26px}
 .dr .p{border-radius:19px;border:4px solid #fff}
 .dr .p img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}
@@ -56,7 +59,20 @@ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap
 .dr-rock{animation:dr-rock 3.3s ease-in-out infinite;transform-origin:50% 100%}
 .dr-turn{animation:dr-turn 2.6s ease-in-out infinite;transform-origin:50% 100%}
 .dr-glow{animation:dr-glow 2.2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.dr *{animation:none!important}}`;
+@media (prefers-reduced-motion:reduce){.dr *{animation:none!important}}
+.dr-fly{position:absolute;inset:0;z-index:41;overflow:hidden;touch-action:none;transition:opacity .24s}
+.dr-fly>div{position:absolute;overflow:hidden;will-change:transform}
+.dr-fly>div>*{display:block;width:100%;height:100%;object-fit:cover}`;
+
+/** The picture that was tapped opens and fills the screen: the answer to the tap, and something to look at while the place behind it is made. It moves by
+ *  itself (only `transform`), so it goes on while the page is busy. through(): touches reach what lies below. end(): it fades away. */
+function flyFrom(host, b) {
+  const o = host.getBoundingClientRect(), r = b.getBoundingClientRect(), root = document.createElement('div'), card = document.createElement('div'), W = o.width, H = o.height; root.className = 'dr-fly'; root.append(card);
+  card.style.cssText = `left:${r.left - o.left}px;top:${r.top - o.top}px;width:${r.width}px;height:${r.height}px;border-radius:22px`; card.innerHTML = b.innerHTML; host.append(root);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, k = Math.max(W / r.width, H / r.height) * 1.02, to = (q) => `translate(${W / 2 - (r.left - o.left + r.width / 2)}px,${H / 2 - (r.top - o.top + r.height / 2)}px) scale(${q})`;
+  if (card.animate) { if (still) card.style.transform = to(k); else { card.animate([{ transform: 'none' }, { transform: to(k) }], { duration: 300, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'forwards' }); card.animate([{ transform: to(k) }, { transform: to(k * 1.12) }], { delay: 300, duration: 5000, easing: 'ease-out', fill: 'forwards' }); } } else card.style.transform = to(k);
+  let over = false; return { root, through: () => { root.style.pointerEvents = 'none'; }, end: () => { if (over) return; over = true; root.style.pointerEvents = 'none'; root.style.opacity = 0; setTimeout(() => root.remove(), 260); }, drop: () => { over = true; root.remove(); } };
+}
 
 const svg9 = (inner) => '<svg aria-hidden="true" viewBox="7 7 186 186" width="100%" height="100%" style="overflow:visible"'
   + ` fill="none" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
@@ -127,7 +143,7 @@ function safeArea() {
 }
 
 // The picker is gone as soon as the finger is lifted: swallow() takes the click that still follows, or it would press what lies below.
-export function openDoor(host, { worlds = [], current = 'xmas', pick, close, notch } = {}) {
+export function openDoor(host, { worlds = [], current = 'xmas', pick, close, notch, fly = false } = {}) {
   if (!document.getElementById('dr-css')) { const s = document.createElement('style'); s.id = 'dr-css'; s.textContent = CSS; document.head.append(s); }
   const now = typeof current === 'string' ? { world: current } : { ...current }, byId = new Map(worlds.map((w) => [w.id, w])), ids = ORDER.filter((k) => !worlds.length || byId.has(k));
   const place = now.place || 'room', root = document.createElement('div'); root.className = 'dr'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', tr('Change the place'));
@@ -144,7 +160,7 @@ export function openDoor(host, { worlds = [], current = 'xmas', pick, close, not
       + `<button class="x" data-back aria-label="${tr('Close')}" style="${box(D.back)}">${BACK}</button>`;
   }
   function gone() { if (done) return false; done = true; if (ro) ro.disconnect(); window.removeEventListener('keydown', key); root.remove(); return true; }
-  const leave = () => { if (gone() && close) close(); }, choose = (w, p) => { if (w === now.world && (w !== 'xmas' || !p || p === place)) { leave(); return; } if (gone()) { if (pick) pick(w, p); } };
+  const leave = () => { if (gone() && close) close(); }, choose = (w, p) => { if (w === now.world && (w !== 'xmas' || !p || p === place)) { leave(); return; } const b = root.querySelector(p ? `[data-place="${p}"]` : `[data-world="${w}"]`); if (done) return; if (fly && b) api.flying = flyFrom(host, b); if (gone()) { if (pick) pick(w, p); } };
   const key = (e) => { if (e.key === 'Escape') leave(); }, born = performance.now(); let from = null;
   // the finger that opened the door is still on the glass: only a finger that came down in here counts
   root.addEventListener('pointerdown', (e) => { e.stopPropagation(); from = { b: e.target.closest('button'), x: e.clientX, y: e.clientY }; });
@@ -155,5 +171,5 @@ export function openDoor(host, { worlds = [], current = 'xmas', pick, close, not
   root.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) act(e.target.closest('button')); }); // keyboard and VoiceOver
   window.addEventListener('keydown', key); const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!done) lay(); });
   host.append(root); lay(); if (ro) ro.observe(host);
-  return { close: gone, resize: lay, root, debug: () => ({ open: !done, world: now.world, place: now.world === 'xmas' ? place : null, buttons: [...root.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.world || b.dataset.place || 'back', x: r.x, y: r.y, w: r.width, h: r.height }; }) }) };
+  const api = { flying: null, close: gone, resize: lay, root, debug: () => ({ open: !done, world: now.world, place: now.world === 'xmas' ? place : null, buttons: [...root.querySelectorAll('button')].map((b) => { const r = b.getBoundingClientRect(); return { id: b.dataset.world || b.dataset.place || 'back', x: r.x, y: r.y, w: r.width, h: r.height }; }) }) }; return api;
 }

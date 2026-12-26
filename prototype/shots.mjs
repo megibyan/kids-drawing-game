@@ -1,0 +1,9 @@
+// Christmas for the store and the door: shot.html (lab.js) at any size.   node shots.mjs room-hero 440x956:3 out/store
+import { spawn } from 'node:child_process'; import { writeFileSync, mkdirSync, rmSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
+const [name, sz, dir = 'out/store'] = process.argv.slice(2), [size, dpr = '2'] = sz.split(':'), [W, H] = size.split('x').map(Number), z = (ms) => new Promise((r) => setTimeout(r, ms)), port = 12000 + (process.pid % 40000), prof = `${process.cwd()}/prof/x-${port}`;
+mkdirSync(dir, { recursive: true }); mkdirSync(prof, { recursive: true });
+const c = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--mute-audio', '--use-angle=metal', '--allow-file-access-from-files', '--no-first-run', `--user-data-dir=${prof}`, `--remote-debugging-port=${port}`, 'about:blank'], { stdio: 'ignore' }); process.on('exit', () => c.kill());
+let ws; for (let i = 0; i < 150 && !ws; i++) { try { ws = new WebSocket((await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((q) => q.type === 'page').webSocketDebuggerUrl); } catch { await z(100); } }
+await new Promise((r) => { ws.onopen = r; }); let id = 0; const w = {}; ws.onmessage = (e) => { const d = JSON.parse(e.data); if (w[d.id]) w[d.id](d.result || d); }; const s = (method, params = {}) => new Promise((r) => { w[++id] = r; ws.send(JSON.stringify({ id, method, params })); });
+await s('Page.enable'); await s('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: +dpr, mobile: false }); await s('Page.navigate', { url: pathToFileURL('shot.html') + '#' + name }); await z(9000);
+const f = `${dir}/xmas-${W * dpr}x${H * dpr}.png`; writeFileSync(f, Buffer.from((await s('Page.captureScreenshot', { format: 'png' })).data, 'base64')); console.log(f); c.kill(); await z(200); try { rmSync(prof, { recursive: true, force: true, maxRetries: 3 }); } catch { /* later */ }
