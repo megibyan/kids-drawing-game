@@ -798,6 +798,8 @@ export function foot(bag, name, { x, z, r, h, dir, front = false, paint, bone, t
     return;
   }
   if (name === 'web') {
+    // from the ankle down to the web, on the bone of the foot: else the foot floats below the leg
+    bag.tube([f(0, h * 1.05, 0, r * 0.98), f(0, h * 0.5, 0, r * 0.95), f(r * 0.35, 0.02, 0, r * 1.1)], { ...B, up: front ? [1, 0, 0] : [0, 0, 1], n: 8, m: 5, col: () => TONES.bill });
     for (const [w, l] of [
       [-0.62, 0.92],
       [0, 1.1],
