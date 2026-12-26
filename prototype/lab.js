@@ -442,7 +442,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   const mats1 = (o) => o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
   const kind = (o) => o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : o.isSkinnedMesh ? 2 : 0, sets = () => [0, 1, 2, 3].map(() => new WeakSet());
   const fine = sets(), asked = sets(), used = new WeakSet(), lows = new WeakMap(), jobs = [];
-  let first = !!opt.still, whole = first, phase = 0, wait9 = [], shade = first, going = [], wants = [], share = 1, room9 = 0, at9 = 0, cool = 0, primed = false, lane = 1, askedAt = 0, intro = null, todo = [], polls = 0, quiet = true;
+  let first = !!opt.still, whole = first, phase = 0, wait9 = [], shade = first, going = [], wants = [], share = 1, room9 = 0, at9 = 0, cool = 0, primed = false, lane = 1, askedAt = 0, intro = null, todo = [], polls = 0, quiet = true, made = 0, most = 99; // most: how many shaders at once; 1 while nobody sees the place, because each can stop the place on the screen for a moment
   const LU = { sunD: { value: new THREE.Vector3(0, 1, 0) }, sun: { value: C(0) }, sky: { value: C(0) }, low: { value: C(0) }, lp: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, lc: { value: Array.from({ length: 6 }, () => C(0)) }, fogC: { value: C(0) }, fogK: { value: new THREE.Vector3() } }, white1 = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white1.needsUpdate = true;
   const fits = (m) => m.isMeshStandardMaterial || m.isMeshBasicMaterial || m.isMeshLambertMaterial;
   function low(m) {
@@ -481,7 +481,7 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
     const f = scene.fog; if (f) { LU.fogC.value.copy(f.color); LU.fogK.value.set(f.near || 0, f.density || 0, f.isFog ? f.far - f.near : 0); }
   }
   const c9 = C(0), linked = built;
-  function ask1(o, mat) { // ask for the shader of this one thing, not of its children
+  function ask1(o, mat) { made++; // ask for the shader of this one thing, not of its children
     const kids = o.children, had = o.material, was = renderer.getRenderTarget(); o.children = []; if (mat) o.material = mat; renderer.setRenderTarget(comp.readBuffer);
     try { renderer.compile(o, cam, scene); } finally { renderer.setRenderTarget(was); o.children = kids; o.material = had; }
   }
@@ -490,7 +490,7 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
     const k = kind(o), M = mats1(o); let need = false; for (const m of M) if (!fine[k].has(m)) need = true; if (!need) return true;
     for (const m of M) { if (fine[k].has(m)) continue; if (!asked[k].has(m)) { wants.push(o); return false; } if (!linked(m)) return false; }
     let fresh = false; for (const m of M) for (const p of renderer.properties.get(m).programs.values()) if (!used.has(p)) fresh = true;
-    if (fresh) { if (!M[0].isShaderMaterial) { if (room9 <= 0) return false; room9--; primed = true; } for (const m of M) for (const p of renderer.properties.get(m).programs.values()) used.add(p); }
+    if (fresh) { if (!M[0].isShaderMaterial) { if (room9 <= 0) return false; room9--; made++; primed = true; } for (const m of M) for (const p of renderer.properties.get(m).programs.values()) used.add(p); }
     for (const m of M) fine[k].add(m); return true;
   }
   const sigs = new Map(), sig = (o) => { const m = o.material, q = low(m); return [kind(o), q.side, q.transparent, q.blending, q.toneMapped].join(); };
@@ -498,24 +498,24 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
   const can = () => first, later = (o, show) => { jobs.push({ o, show }); };
   function stepWarm() {
     if (opt.still) return true; polls++;
-    const t = performance.now(), gap = t - at9; at9 = t; if (primed) { if (gap < 34) share = Math.min(16, share * 2); else { share = 1; cool = t + Math.min(400, gap * 1.5); } } primed = false;
+    const t = performance.now(), gap = t - at9; at9 = t; if (primed) { if (gap < 34) share = Math.min(most, 16, share * 2); else { share = 1; cool = t + Math.min(400, gap * 1.5); } } primed = false;
     room9 = phase < 3 || t < cool || quiet === null || (going.length && lane < 2) ? 0 : // a first drawing waits for every shader still in the making, so there must be none
        quiet ? share : t > cool + 2500 ? 1 : 0;
     if (!phase) { phase = 1; lowLight(); wait9 = []; const got = new Set(); todo = ask(() => { const P = comp.passes; P[0].enabled = false; comp.render(); P[0].enabled = true; });
       scene.traverseVisible((o) => { if (!o.material) return; if (mats1(o).every(fits)) { const k = mats1(o).length > 1 ? '' : sig(o); if (k && !got.has(k)) { got.add(k); todo.push(() => { lowGood(o); return low(o.material); }); } } else if (o.material.isShaderMaterial) todo.push(() => { ask1(o); asked[kind(o)].add(o.material); return o.material; }); }); }
     if (phase < 3) {
       if (todo.length) { // asking also has its price, and it shows only at the next question: so each is followed by one, and that sets the pace
-        if (share < 2 && polls % (quiet === null ? 4 : 2)) return first; let m; for (const f of todo.splice(0, share)) wait9.push(m = f()); const q = performance.now(); linked(m); share = performance.now() - q < 6 ? Math.min(8, share * 2) : 1; return first; }
+        if (share < 2 && polls % (quiet === null ? 4 : 2)) return first; let m; for (const f of todo.splice(0, share)) { made++; wait9.push(m = f()); } const q = performance.now(); linked(m); share = performance.now() - q < 6 ? Math.min(most, 8, share * 2) : 1; return first; }
       if (polls % 2 && wait9.length) return first; while (wait9.length && linked(wait9[0])) wait9.shift(); if (wait9.length) return first;
       if (!first) { // every kind of thing is drawn once by itself before the whole picture: many first drawings in one picture would be a freeze
         if (!intro) { intro = [null, ...[...sigs.values()].map((e) => e.o)]; scene.traverseVisible((o) => { if (o.material && mats1(o).some((m) => m.isShaderMaterial)) intro.push(o); }); }
-        else if (gap < 34) share = Math.min(16, share * 2); else share = 1;
-        if (intro.length) { const now = intro.splice(0, share), was = []; scene.traverse((o) => { if (o.material) { was.push([o, o.layers.mask]); if (!now.includes(o)) o.layers.mask = 0; } }); dressUp(); comp.render(); undress(); was.forEach(([o, m]) => { o.layers.mask = m; }); return false; }
+        else if (gap < 34) share = Math.min(most, 16, share * 2); else share = 1;
+        if (intro.length) { made++; const now = intro.splice(0, share), was = []; scene.traverse((o) => { if (o.material) { was.push([o, o.layers.mask]); if (!now.includes(o)) o.layers.mask = 0; } }); dressUp(); comp.render(); undress(); was.forEach(([o, m]) => { o.layers.mask = m; }); return false; }
         first = true; share = 1; todo = askEnv(); return true; } // from here on there is a picture
       if (quiet !== true) return true;
       if (phase === 1) { phase = 2; envOK = true; env(TODAY); gold.envMap = scene.environment; todo = ask(() => { renderer.shadowMap.needsUpdate = true; renderer.shadowMap.render([key], scene, cam); }); renderer.shadowMap.needsUpdate = false; return true; }
       phase = 3; share = 1; shade = stale = true; jobs.unshift({ o: warmUp(), show: true }); later(prewarm(renderer), true); later(scene); return true; }
-    if (polls % 2 || lane > 1) while (going.length && going[0].every(linked)) { going.shift(); lane = t - askedAt < 70 ? Math.min(12, lane * 2) : 1; }
+    if (polls % 2 || lane > 1) while (going.length && going[0].every(linked)) { going.shift(); lane = t - askedAt < 70 ? Math.min(most, 12, lane * 2) : 1; }
     const till = t + (quiet ? 6 : 2); let seen9 = null; const take = (o) => { const k = kind(o), M = mats1(o); if (M.every((m) => asked[k].has(m))) return; ask1(o); M.forEach((m) => asked[k].add(m)); if (!M.every(linked)) { going.push(M); askedAt = t; } };
     while (going.length < lane && wants.length && performance.now() < till) take(wants.shift());
     if (!wants.length && whole && jobs.length && going.length < lane) { const j = jobs[0]; if (!j.list) { j.list = []; j.o.traverse((o) => { if (o.material) j.list.push(o); }); if (j.show) scene.add(j.o); }
@@ -537,7 +537,10 @@ void main() { vec4 t = texture2D(pic, vU); if (own.y > .5) { t = vec4(1.); if (v
   if (opt.calm) setCalm(true); if (opt.still) { const g = prewarm(renderer); scene.add(g); prep(g); scene.remove(g); }
   const desk = new THREE.PointLight(0xffe6c4, 0, 9); desk.position.set(-2, 4, 6.4); scene.add(desk); // the number of lamps never changes while a place is open: every shader would have to be built again
   tod(opt.time ?? (night && !room ? 0 : room ? .42 : felt ? 1 : .5), opt.lamp ?? 1);
-  return { desk, can, prep, later, get ready() { return first; }, get pushed() { return pushed; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, info: renderer.info, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h, d = renderer.getPixelRatio()) => { W0 = w; H0 = h; renderer.setDrawingBufferSize(w, h, d); comp._pixelRatio = d; comp.setSize(w, h); G0.turns.forEach((f) => f(h > w)); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
+  return { desk, can, prep, later, get ready() { return first; }, get pushed() { return pushed; }, get made() { return made; }, get whole() { return whole; }, set quiet(v) { quiet = v; }, set patient(v) { most = v ? 1 : 99; if (v) share = lane = 1; }, info: renderer.info,
+    // Nobody looks: the big pictures it is drawn on are given back (120 MB on a phone); its things, their pictures and all shaders stay. resize() brings it back.
+    rest: () => { renderer.setDrawingBufferSize(8, 8, 1); comp._pixelRatio = 1; comp.setSize(64, 64); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }, stale: () => { stale = true; },
+    use: () => { setHero(hero); if (opt.calm) setCalm(true); finishDay(TODAY); }, get lost() { return renderer.getContext().isContextLost(); }, get waiting() { return jobs.length + (whole ? 0 : 1); }, mine, ff, flyAt, dropFly, addFly, wipeFlakes, dropString, rubString, stringAt, reflow, place, twigs, clearFlies, paintAt, snowAt, addFlake, spray, firefly, stepFx, setDpr: (d) => { renderer.setPixelRatio(d); renderer.setSize(W0, H0, false); comp.setPixelRatio(d); comp.setSize(W0, H0); }, resize: (w, h, d = renderer.getPixelRatio()) => { W0 = w; H0 = h; renderer.setDrawingBufferSize(w, h, d); comp._pixelRatio = d; comp.setSize(w, h); G0.turns.forEach((f) => f(h > w)); cam.aspect = w / h; cam.updateProjectionMatrix(); }, addString, undoString, glow, relight, tod, makeBird, onSkin, room, THREE, scene, cam, stage, world, renderer, get tree() { return tree; }, get T() { return T; }, toys, build, grow, GROW, lights, makeToy, hang, pick, toPlane, burst, stepSparks, view, fit, snow, sprite, gold, glowTex, flakes, bloom, key, hero, ground: night && !room ? groundH : null, render, dispose: () => { renderer.dispose(); renderer.forceContextLoss(); } };
 }
 
 export const TOYSET = [
