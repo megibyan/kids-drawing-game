@@ -82,7 +82,7 @@ const FRONT = {
   wavy: [
     { len: 0.4, curl: 0.5, up: 0, vol: 0.15, fringe: 0 },
     { len: 0.65, curl: 0.45, up: 0, vol: 0.15, fringe: 0 },
-    { len: 1, curl: 0.35, up: 0, vol: 0.15, fringe: 0 },
+    { len: 1, curl: 0.5, up: 0, vol: 0.15, fringe: 0 },
   ],
   curly: [
     { len: 0, curl: 1, up: 0, vol: 0, fringe: 0.1 },
@@ -136,8 +136,8 @@ export function hairOf(m) {
    An unusual thing is drawn stronger, as a caricature does: 1.75 times (Rhodes, Brennan, Carey 1987: people are known sooner from such a drawing). At 3 deviations
    the doll is at its end, and it gets there softly. What goes with where somebody's family comes from (nose, lips, the shape of the lids) is taken over
    as it is and never made stronger: a doll that is like the child, not a joke about its people. */
-const AS_IT_IS = ['noseWide', 'lips', 'eyeOpen', 'eyeTilt'];
-export const SHAPE = ['wide', 'long', 'jaw', 'chin', 'cheek', 'eyeGap', 'eyeBig', 'eyeOpen', 'eyeTilt', 'browUp', 'browArch', 'browThick', 'noseWide', 'noseLong', 'mouthWide', 'lips', 'ears'];
+const AS_IT_IS = ['noseWide', 'noseBend', 'lips', 'eyeOpen', 'eyeTilt'];
+export const SHAPE = ['wide', 'long', 'jaw', 'chin', 'cheek', 'eyeGap', 'eyeBig', 'eyeOpen', 'eyeTilt', 'browUp', 'browArch', 'browThick', 'noseWide', 'noseLong', 'noseBig', 'noseHump', 'noseTip', 'noseBend', 'mouthWide', 'lips', 'ears'];
 /** one number of the seam: -1..1 in steps of .125 */
 export const strong = (k, z) => {
   const as = AS_IT_IS.includes(k);
@@ -152,7 +152,7 @@ export function likeness(m, was) {
     iris = read(m.iris),
     brow = read(m.browC),
     beard = read(m.beardC),
-    look = { ...was, ...hairs[0] };
+    look = { ...was, ...(Number.isFinite(m.len) || bald ? hairs[0] : {}) }; // the outline of the hair may come later or never
   if (skin !== null) look.skin = skinAt(skin);
   if (hair !== null && num(m.hairSure, 1) > 0.25) look.hairC = clean(hair, NATURAL, 0.4);
   if (iris !== null) look.iris = clean(iris, IRISES.slice(0, 7), 0.6);
