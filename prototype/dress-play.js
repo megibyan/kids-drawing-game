@@ -335,7 +335,8 @@ function* until(f, most = 9) {
 
 /** help: { kids(kit), figure(kit, id), bring(kit), wall(kit) } */
 export function createPlays(kit, help) {
-  let play = null, // the one in hand
+  let away = null, // who waits outside while a scene is shown
+    play = null, // the one in hand
     at = 0, // its scene
     back = false, // drawing something for a scene: afterwards back to it
     rec = null,
@@ -402,8 +403,13 @@ export function createPlays(kit, help) {
     run = g;
     fresh = true;
   };
+  function show() {
+    away = null;
+    for (const t of actors()) if (kit.body(t)) kit.body(t).root.visible = true;
+  }
   function quiet() {
     run = null;
+    show();
     hands.clear();
     voiceHush();
   }
@@ -596,10 +602,11 @@ export function createPlays(kit, help) {
       setOf(s);
       yield* until(() => P.now === s.set, 9);
       const w = wide();
+      away = new Set(actors().filter((t) => !s.who.includes(t.id)).map((t) => t.id)); // whoever was made later
       actors().forEach((t) => {
         const k = s.who.indexOf(t.id),
           b = kit.body(t);
-        if (b) b.root.visible = k >= 0; // whoever was made later waits outside
+        if (b) b.root.visible = k >= 0;
         if (k >= 0) place(t, s.from[k][0] * w, s.from[k][1]);
       });
       yield* sleep(0.25);
@@ -613,7 +620,7 @@ export function createPlays(kit, help) {
       P.curtain(0);
       yield* sleep(kit.calm ? 0.4 : 1.2);
     }
-    actors().forEach((t) => kit.body(t) && (kit.body(t).root.visible = true));
+    show();
     lineUp();
     P.mood(4);
     P.curtain(1);
@@ -638,7 +645,6 @@ export function createPlays(kit, help) {
     start(gala(play));
   }
   function endShow() {
-    actors().forEach((t) => kit.body(t) && (kit.body(t).root.visible = true));
     studio();
   }
 
@@ -873,6 +879,7 @@ export function createPlays(kit, help) {
             note(k, r2(g[0] / wide()), r2(g[1]), g[2] === undefined ? undefined : r2(g[2]));
           }
         }
+      if (away) for (const id of away) if (kit.body(id)) kit.body(id).root.visible = false;
       if (run) {
         const r = run;
         if (fresh) {

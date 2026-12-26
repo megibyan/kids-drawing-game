@@ -18,8 +18,11 @@ The heights of a cut are written twice, in `cutHeight` (form) and in the shader 
 
 **Checks** `t_sew.mjs` at every size: the sheet is ready at once, the six arms are the same, three ways to sew it on, five cuts, no error.
 
-## Look of the child (in work)
-Hair style, length and colour, eyes, eye colour, skin, extras; kept in `t.data.look`. Nothing chosen: the child looks as before.
+## Look of the child (built, `dress-avatar.js`)
+From the tray of the children, the last button (comb and star): 14 hair styles in three lengths, hair colour, eyes, eye colour, skin, freckles,
+rosy cheeks and glasses; a dice for a surprise; one button back to how it was. Every tap shows on the child at once and is saved.
+Kept in `t.data.look`; `state.looks` remembers the look of every child that is not on the stage. Nothing chosen: the child looks as before.
+Hair gives way to a hat or crown. **Checks** `t_avatar.mjs keep|hair|eyes|hats|time`.
 
 ## Own play (built, `dress-play.js`)
 | Step | What the child does | What happens |

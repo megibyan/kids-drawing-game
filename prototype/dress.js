@@ -13,6 +13,7 @@ import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
 import { neat } from './help.js';
 import { createPlays, MODES, pieceBody, pieceTools, pieceSamples, FRIEND_PIC } from './dress-play.js';
 import { starArt, starTable, turned } from './star.js';
+import { STAGE, kidOf, kidNamed, dataFor, editorButton, editorButtons, editorView, stepEditor, leaveEditor } from './dress-avatar.js';
 
 const PI = Math.PI,
   UNIT = 0.8,
@@ -165,7 +166,7 @@ class Figure {
   constructor(t, kit) {
     this.t = t;
     this.kit = kit;
-    this.body = makeBody(CAST.find((c) => c.id === t.data.k) || CAST[0], CLOTH_BONES);
+    this.body = makeBody(kidOf(t), CLOTH_BONES);
     this.mover = new Mover(this.body, { seed: t.id.charCodeAt(t.id.length - 1), calm: kit.calm });
     this.cloth = new ClothMover(this.body, this.mover, { calm: kit.calm });
     this.worn = new Map();
@@ -230,6 +231,7 @@ class Figure {
   }
   changed() {
     this.cloth.dress([...this.worn.values()].filter((w) => w.mesh.visible).map((w) => w.info));
+    this.body.hats([...this.worn.values()].filter((w) => w.mesh.visible && w.info.hat).map((w) => w.info.hat));
     if (this.kit.view) this.kit.view.stale();
   }
   has(...k) {
@@ -261,7 +263,7 @@ class Figure {
   live(dt) {
     const m = this.mover,
       kit = this.kit;
-    if (m.mode === 'draw' || onStage(kit)) {
+    if (m.mode === 'draw' || onStage(kit) || kit.stage === STAGE) {
       m.lookAt(null);
       return;
     }
@@ -531,7 +533,7 @@ const HOME = {
 function bringKid(kit, k) {
   const L = HOME[kit.port ? 'tall' : 'wide'],
     free = L.find(([x, z]) => kids(kit).every((t) => Math.hypot(t.x - x, t.z - z) > 0.5)) || kit.spot();
-  const t = kit.add('child', { x: free[0], z: free[1], data: { k } });
+  const t = kit.add('child', { x: free[0], z: free[1], data: dataFor(kit, k) });
   kit.state.cur = t.id;
   return t;
 }
@@ -555,7 +557,7 @@ function pickKid(kit, k) {
 }
 function changeKid(kit, t, k) {
   if (!t) return bringKid(kit, k);
-  t.data.k = k;
+  dataFor(kit, k, t.data);
   kit.remake(t);
   wornBy(kit, t.id).forEach((c) => dressOne(kit, c));
   hello(kit, t);
@@ -567,7 +569,10 @@ const hello = (kit, t) => {
   kit.play('giggle');
 };
 const kidsTray = (kit) =>
-  kit.tray(CAST.map((c) => ({ id: 'kid-' + c.id, name: 'This child', pic: faceOf(c), on: kids(kit).some((t) => t.data.k === c.id), tap: () => pickKid(kit, c.id) })));
+  kit.tray([
+    ...CAST.map((c) => ({ id: 'kid-' + c.id, name: 'This child', pic: faceOf(kidNamed(kit, c.id)), on: kids(kit).some((t) => t.data.k === c.id), tap: () => pickKid(kit, c.id) })),
+    ...(who(kit) ? [editorButton(kit, who(kit))] : []),
+  ]);
 
 function draw(kit, view, t) {
   const f = t || who(kit) || bringKid(kit, 'a');
@@ -888,6 +893,7 @@ function goal(kit) {
       return [t.x, y, t.z + d, t.x, y, t.z];
     }
   }
+  if (stage === STAGE) return editorView(kit, footOf(kit), tv);
   let x0 = 9,
     x1 = -9,
     z1 = -9,
@@ -1088,7 +1094,7 @@ const hidden = (name, value) => Object.defineProperty(KINDS, name, { value, enum
 hidden('child', {
   can: { size: false, recolour: false, redraw: false },
   pic: (t) =>
-    'data:image/svg+xml;utf8,' + encodeURIComponent(faceOf(CAST.find((c) => c.id === t.data.k) || CAST[0]).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')),
+    'data:image/svg+xml;utf8,' + encodeURIComponent(faceOf(kidOf(t)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')),
   make(t, kit) {
     const fig = new Figure(t, kit),
       face = new THREE.Vector3();
@@ -1257,6 +1263,7 @@ export const dressWorld = makeWorld({
     if (kit.stage === 'show') kids(kit).forEach((t) => (t.data.home = t.data.home || [t.x, t.z]));
   },
   stop() {
+    leaveEditor();
     if (S) S.off();
     S = null;
   },
@@ -1304,6 +1311,7 @@ export const dressWorld = makeWorld({
       f.was = here;
       if (kit.body(t).held9) S.lifting = true;
     }
+    stepEditor(kit, dt);
     let made = 0;
     for (const t of clothes(kit)) {
       const b = kit.body(t);
@@ -1407,6 +1415,10 @@ export const dressWorld = makeWorld({
   },
   buttons(kit) {
     if (MODES[kit.stage]) return S.plays.on ? S.plays.buttons() : [];
+    if (kit.stage === STAGE) {
+      S.first = false; // the first child was looked after instead of dressed
+      return editorButtons(kit);
+    }
     if (kit.stage === 'show')
       return [
         { id: 'stop', name: 'Back', pic: PIC.back, tap: () => closeShow(kit) },
@@ -1439,7 +1451,7 @@ export const dressWorld = makeWorld({
     return [
       { id: 'front', name: 'Draw something to wear', pic: ART.front, tap: () => draw(kit, 'front') },
       { id: 'behind', name: 'Draw something for the back', pic: ART.back, tap: () => draw(kit, 'back') },
-      { id: 'kids', name: 'Who is on the stage', pic: faceOf(CAST.find((c) => me && c.id === me.data.k) || CAST[0]), tap: () => kidsTray(kit) },
+      { id: 'kids', name: 'Who is on the stage', pic: faceOf(me ? kidOf(me) : CAST[0]), tap: () => kidsTray(kit) },
       ...(all.length ? [{ id: 'wardrobe', name: 'Wardrobe', pic: ART.wardrobe, tap: () => wardrobe(kit) }] : []),
       { id: 'places', name: 'Another place', pic: setPic(kit.state.set || 'castle'), tap: () => placeTray(kit) },
       ...(all.length ? [{ id: 'show', name: 'Start the show', pic: ART.show, bg: '#fff1c4', tap: () => openShow(kit) }] : []),
