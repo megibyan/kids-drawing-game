@@ -140,8 +140,8 @@ const bare = (x, y, z) => (bareF = bareF || solid(HEAD.slice(0, 4)))(x, y, z), /
     let f = null;
     return (x, y, z) => (f = f || solid([...HEAD.slice(0, 4), cone([0, 0.7, -0.006], [0, 0.85, -0.006], 0.05, 0.052, 0.03)]))(x, y, z);
   })();
-const front = (f, x, y, hi = 0.27, lo = 0) => {
-  for (let i = 0; i < 11; i++) {
+const front = (f, x, y, hi = 0.27, lo = 0, steps = 11) => {
+  for (let i = 0; i < steps; i++) {
     const m = (lo + hi) / 2;
     if (f(x, y, m) < 0) lo = m;
     else hi = m;
@@ -167,82 +167,114 @@ function skullPart() {
   );
   return (skull = P.done());
 }
-/** The nose in numbers: size, half width, height and depth of its tip. */
+/** The nose in numbers: whole size, half width, height of its tip, and how far the tip stands out of the face. */
 function noseOf(K) {
   const f = K.f || NONE,
     g = grown(K),
     l = val(f, 'noseLong'),
     t = val(f, 'noseTip'),
-    size = lerp(0.95, 1.3, g) * by(val(f, 'noseBig'), 0.36, 0.3),
-    // a big nose grows upwards; only a long one comes nearer to the mouth
-    y = 0.891 + 0.0155 * size - (l > 0 ? 0.009 : -0.001) * l + (t > 0 ? 0.005 : 0.006) * t;
-  return { f, g, l, t, size, rx: Math.min(0.0185 * size * by(val(f, 'noseWide'), 0.8, 0.36), 0.037 + 0.012 * val(f, 'eyeGap')), y, z: 0.187 + 0.03 * (size - 1) + (l > 0 ? 0.014 : 0.005) * l };
+    big = val(f, 'noseBig'),
+    size = lerp(0.95, 1.3, g) * by(big, 0.34, 0.3);
+  return {
+    f,
+    g,
+    l,
+    t,
+    size,
+    rx: Math.min(lerp(0.0185, 0.0205, g) * size * by(val(f, 'noseWide'), 0.75, 0.38), 0.039 + 0.012 * val(f, 'eyeGap')),
+    y: 0.907 + 0.014 * (size - 1) - (l > 0 ? 0.02 : 0.018) * l + 0.014 * t,
+    out: lerp(0.016, 0.054, g) * by(big, 0.5, 0.42) * by(l, 0.28, 0.24),
+  };
 }
-/** How far the bridge stands out. */
-const ridge = ({ g, size, l }) => Math.max(0, lerp(0.001, 0.0075, g) + 0.012 * (size - 1) + 0.004 * l);
 /** Mouth and moustache make room for a big nose. */
-const mouthDown = (K) => (own(K) ? 0.012 * Math.max(0, noseOf(K).size - 1) + 0.004 * Math.max(0, val(K.f, 'noseLong')) : 0);
-function noseSolid(K) {
-  const { f, g, l, t, size, rx, y, z } = noseOf(K),
-    w = val(f, 'noseWide'),
+const mouthDown = (K) => {
+  if (!own(K)) return 0;
+  const n = noseOf(K);
+  return Math.min(0.021, 0.012 * Math.max(0, n.size - 1) + 0.014 * Math.max(0, n.l) + 0.006 * Math.max(0, -n.t));
+};
+const bump = (v, at, w) => Math.exp(-(((v - at) / w) ** 2));
+/** The nose as a hill on the face. `side` is its outline from the side (0 at the brows, 1 at the tip), `mid` the line of the bridge from the front. */
+function noseHill(K) {
+  const n = noseOf(K),
+    { f, g, t, size, rx, y, out } = n,
     hump = val(f, 'noseHump'),
     bend = val(f, 'noseBend'),
-    r = 0.0185 * size,
-    tx = 0.004 * bend,
-    ry = 0.0155 * size * by(l, 0.1, 0.12),
-    rz = 0.0235 * size,
-    top = 0.972,
-    thin = lerp(0.0072, 0.0095, g) * by(w, 0.3, 0.2) * (0.6 + 0.4 * size),
-    // how far the bridge stands out of the face: root, middle, just above the tip
-    up = ridge({ g, size, l }),
-    mid = lerp(top, y, 0.46),
-    on = (h) => front(bare, 0, h),
-    M = [0.0115 * bend, mid + 0.003 * hump, on(mid) - thin + up * 1.25 + (hump > 0 ? 0.0105 : 0.0065) * hump],
-    A = [tx + 0.002 * bend, y + ry * 0.75, z + rz * 0.42 + (hump > 0 ? 0.004 * hump : 0)],
-    prims = [
-      ell(tx, y, z, r * lerp(0.86, 0.95, clamp(w)), ry, rz, 0.02),
-      cone([0, top, on(top) - thin + up * 0.35], M, thin * 0.95, thin * (1 + 0.3 * Math.max(0, hump)), 0.02),
-      cone(M, A, thin * (1 + 0.3 * Math.max(0, hump)), thin * 1.15, 0.022),
-      // the wings
-      ...[1, -1].map((s) => ell(tx + s * (rx - 0.0065 * size), y - 0.0025 - 0.002 * t, z - 0.003, 0.0105 * size, 0.0095 * size, 0.0125 * size, 0.009)),
-    ];
-  if (t) prims.push(ell(tx, y + 0.005 * t, z + rz * 0.62, r * 0.5, ry * 0.6, rz * 0.5, 0.012));
-  return { F: solid([...HEAD.slice(0, 4), ...prims]), tx, ry };
+    top = 0.984,
+    under = 0.021 * (0.6 + 0.4 * size) * by(t, 0.35, 0.3), // from the tip back to the lip
+    slim = lerp(0.0085, 0.0138, g) * by(val(f, 'noseWide'), 0.4, 0.3),
+    at = (b) => (top - b) / (top - y),
+    side = (b) => {
+      if (b < y) return out * (1 - smooth((y - b) / under));
+      const v = clamp(at(b));
+      return Math.max(
+        0,
+        out *
+          (0.92 * v ** 1.25 + 0.08 * smooth(v / 0.3) * (1 - v) +
+            (hump > 0 ? 0.44 * bump(v, 0.45, 0.17) : 0.34 * bump(v, 0.62, 0.22)) * hump +
+            (t > 0 ? 0.12 * t * (bump(v, 0.97, 0.12) - 1.5 * bump(v, 0.62, 0.2)) : -0.16 * t * bump(v, 0.74, 0.18))),
+      ) * smooth(v / 0.12);
+    },
+    mid = (b) => {
+      const v = clamp(at(b), 0, 1.2);
+      return bend * (0.021 * bump(v, 0.5, 0.36) - 0.006 * smooth((v - 0.5) / 0.5));
+    },
+    ball = Math.min(rx * 0.76, 0.0195 * size),
+    wing = 0.0098 * size,
+    wx = Math.max(rx - wing * 0.7, 0.004),
+    tx = mid(y),
+    wings = y - 0.004 - (t > 0 ? 0.006 : 0.011) * t, // a tip that hangs lies below the wings, one that looks up above them
+    wide = (b) => {
+      const v = clamp(at(b));
+      return lerp(slim * (1 + 0.34 * hump * bump(v, 0.45, 0.2)), ball * (t < 0 ? 1 + 0.15 * t : 1), smooth((v - 0.58) / 0.36));
+    },
+    hill = (x, b) => {
+      const q = Math.abs(x - mid(b)) / wide(b),
+        a = side(b) * Math.exp(-((q / 1.12) ** 2.4)),
+        e = 0.5 * out * Math.exp(-((Math.abs(Math.abs(x - tx) - wx) / wing) ** 2.4) - (Math.abs(b - wings) / (wing * 0.95)) ** 2.4);
+      return Math.log(Math.exp(a * 260) + Math.exp(e * 260) - 1) / 260; // both grow softly together
+    };
+  return { ...n, hump, at, hill, mid, wide, wings, under, wx, tx, top, z: (x, b) => front(bare, x, b) + hill(x, b) };
 }
 function nosePart(K) {
-  const { g, size, rx, y } = noseOf(K),
-    { F, tx, ry } = noseSolid(K),
+  const { g, t, out, hump, at, size, rx, y, tx, hill, mid, wide, wings, under, wx, top } = noseHill(K),
     P = new Parts(),
-    nu = 24,
-    nv = 30,
-    half = rx + 0.036,
-    y0 = y - ry - 0.03,
-    y1 = 1.0;
+    nu = 50,
+    nv = 58,
+    half = rx + 0.03,
+    y0 = y - under - 0.014,
+    y1 = top + 0.016;
   // closer together in the middle; first all heights, then the light from the neighbours
-  const xs = Array.from({ length: nu + 1 }, (_, i) => tx * 0.5 + Math.sign(i / nu - 0.5) * Math.abs((i / nu) * 2 - 1) ** 1.2 * half),
-    ys = Array.from({ length: nv + 1 }, (_, j) => lerp(y0, y1, (j / nv) ** 1.2)),
-    H = ys.map((b) => xs.map((x) => front(F, x, b, 0.26, 0.14))),
-    c = (k, n) => Math.min(n, Math.max(0, k));
+  const xs = Array.from({ length: nu + 1 }, (_, i) => tx * 0.5 + Math.sign(i / nu - 0.5) * Math.abs((i / nu) * 2 - 1) ** 1.15 * half),
+    ys = Array.from({ length: nv + 1 }, (_, j) => lerp(y0, y1, (j / nv) ** 1.25)),
+    B0 = ys.map((b) => xs.map((x) => front(bare, x, b, 0.23, 0.14, 16))),
+    U = ys.map((b) => xs.map((x) => hill(x, b))),
+    H = B0.map((r, j) => r.map((v, i) => v + U[j][i])),
+    c = (k, n) => Math.min(n, Math.max(0, k)),
+    strong = 0.45 + 0.55 * clamp(0.5 * g + 0.5 * (size - 0.6));
   for (let j = 0; j <= nv; j++)
     for (let i = 0; i <= nu; i++) {
-      const u = (i / nu) * 2 - 1,
-        q = j / nv,
+      const q = j / nv,
         x = xs[i],
         b = ys[j],
         d = H[j][i],
-        dx = (H[j][c(i + 1, nu)] - H[j][c(i - 1, nu)]) / (xs[c(i + 1, nu)] - xs[c(i - 1, nu)]),
-        dy = (H[c(j + 1, nv)][i] - H[c(j - 1, nv)][i]) / (ys[c(j + 1, nv)] - ys[c(j - 1, nv)]),
-        n = V.unit([-dx, -dy, 1]),
-        rim = smooth((1 - Math.abs(u)) / 0.22) * smooth(q / 0.1) * smooth((1 - q) / 0.12), // the sheet dives under the skin all round
-        high = smooth((bare(x, b, d) - 0.001) / 0.006),
-        // drawn light, so that a nose can be read from the front as well: shade under the tip and at its sides, a bright ridge
-        tipOnly = smooth((y + ry * 0.5 - b) / 0.012),
-        under = smooth((-n[1] - 0.02) / 0.6) * high * (0.03 + 0.97 * tipOnly),
-        fall = Math.exp(-(((x - tx) / (rx * 0.95)) ** 2) - ((b - (y - ry - 0.003)) / 0.0065) ** 2) * (1 - high * 0.5),
-        side = smooth((Math.abs(n[0]) - 0.22) / 0.5) * high,
-        ridge = smooth((n[2] - 0.8) / 0.16) * high * smooth((b - y + 0.006) / 0.012),
-        k = 0.45 + 0.55 * clamp(0.35 * g + 0.65 * (size - 0.6)),
-        dark = (1 - (0.3 * under + 0.17 * fall) * k * rim) * (1 - 0.2 * side * k * rim) * (1 + 0.1 * ridge * k * rim),
+        slope = (M, a) => (a ? (M[c(j + 1, nv)][i] - M[c(j - 1, nv)][i]) / (ys[c(j + 1, nv)] - ys[c(j - 1, nv)]) : (M[j][c(i + 1, nu)] - M[j][c(i - 1, nu)]) / (xs[c(i + 1, nu)] - xs[c(i - 1, nu)])),
+        tilt = slope(U, 0),
+        n = V.unit([-slope(B0, 0) - tilt / (1 + 0.7 * Math.abs(tilt)), -slope(B0, 1) - Math.min(b < y + 0.012 ? 0.08 : 0.16, slope(U, 1)), 1]), // the real light alone would make a dark bar under the tip
+        rim = smooth((1 - Math.abs((i / nu) * 2 - 1)) / 0.2) * smooth(q / 0.14) * smooth((1 - q) / 0.1), // the sheet dives under the skin all round
+        high = smooth(U[j][i] / 0.006),
+        off = x - mid(b),
+        // drawn light, so that a nose can be read from the front as well: a bright bridge, one side in shade, two soft nostrils
+        w = Math.abs(off) / wide(b),
+        flank = smooth((w - 0.5) / 0.45) * (1 - smooth((w - 1.15) / 0.75)) * smooth(U[j][i] / 0.004) * smooth((b - y + 0.008) / 0.02),
+        side = flank * (off > 0 ? 0.27 : 0.13),
+        v = at(b),
+        // the light on the bridge tells its form: it gathers on a hump and is missing in a hollow
+        light = Math.exp(-((off / 0.007) ** 2)) * high * smooth((b - y + 0.004) / 0.01) * (1 + (hump > 0 ? 1.3 : 0.95) * hump * bump(v, 0.45, 0.16)),
+        // the edge of the tip and the wings, as thin as with a soft pencil
+        edge = Math.exp(-(((U[j][i] - 0.2 * out) / (0.13 * out)) ** 2)) * (1 - smooth((b - wings - 0.004 * size) / 0.008)) * 0.24,
+        shine = Math.exp(-(((x - tx) / (0.0062 * size)) ** 2) - ((b - y - 0.004) / (0.005 * size)) ** 2) * 0.12,
+        hole = Math.exp(-(((Math.abs(x - tx) - wx * 0.6) / (0.0042 * size)) ** 2) - ((b - (Math.min(y, wings) - under * 0.42)) / (0.0026 * size * by(t, 0.35, 0.3))) ** 2) * 0.46,
+        dark = 1 - (1 - (1 - side) * (1 - edge) * (1 - hole)) * strong * rim + (0.15 * light + shine) * strong * rim,
         warm = 1 - Math.min(1, dark);
       P.put(V.add([x, b, d], n, lerp(-0.0025, 0.0007, rim)), n, [dark + warm * 0.12, dark - warm * 0.1, dark - warm * 0.12], 0, 0, 0, HEADW);
     }
@@ -561,9 +593,9 @@ const SHAPE = { 4: [0.064, 0.064, 1], 8: [0.066, 0.056, 0.5], 16: [0.075, 0.068,
 /** How far in front the glasses sit, so that neither the bridge nor the inner edges sink into the nose. */
 function sitsOn(K, x, y, h) {
   if (!own(K)) return 0.206;
-  const { F } = noseSolid(K);
+  const N = noseHill(K);
   let z = 0.2075;
-  for (const s of [-1, 0, 1]) for (const k of s ? [-0.7, -0.35, 0, 0.35] : [0.3]) z = Math.max(z, front(F, s * (x + Math.abs(k) * 0.012), y + k * h, 0.26, 0.14) + 0.006);
+  for (const s of [-1, 0, 1]) for (const k of s ? [-0.7, -0.35, 0, 0.35] : [0.3]) z = Math.max(z, N.z(s * (x + Math.abs(k) * 0.012), y + k * h) + 0.006);
   return z;
 }
 /** kind: 4 round, 8 square, 16 large */
@@ -659,7 +691,7 @@ export function paintFace(K, e, F, U) {
   const push = pushOf(f),
     [bx, by9] = push ? push([0.118, 0.876, 0.13]) : [0.118, 0.876];
   U.uCheek.value.set(bx, by9, own(K) ? 9 : 0.2, own(K) ? noseOf(K).y - 0.001 : 0.905);
-  U.uTip.value = own(K) ? 0.0005 * noseOf(K).size ** 2 : 0.0005;
+  U.uTip.value = own(K) ? 1e-6 : 0.0005;
   U.uStub.value.set(K.beardC === undefined ? K.hairC : K.beardC);
   U.uStubble.value = K.beard === 1 ? 1 : K.beard > 3 ? 0.55 : 0;
 }

@@ -1,5 +1,5 @@
 // People made by the values of the mirror (look.f and friends), drawn on the real stage in the editor of the child.
-// node t_faces.mjs <part> [size]   part: people | ends | tops | beards | moves | hats | pics | keep | time    Sheets: out/faces-<part>-*.png   PAGE=out/w-dress.html
+// node t_faces.mjs <part> [size]   part: people | ends | nose | phone | zoom | tops | beards | moves | hats | pics | keep | time    Sheets: out/faces-<part>-*.png   PAGE=out/w-dress.html
 import { open } from './kit_test.mjs';
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -100,6 +100,22 @@ if (part === 'nose') {
     }
   await yaw(0);
   sheet('nose', 15, shots, 190);
+}
+if (part === 'phone') {
+  // the noses as large as on a phone (402x874, sharpness 3): every number at -1 .. 1, three skins, front and turned by 30 degrees
+  const base = { hair: 'tousle', len: 0, top: 4, hairC: 1, iris: 0, grown: 1 },
+    names = NUMBERS.filter((n) => n.startsWith('nose'));
+  for (const skin of only ? only.split(',').map(Number) : [1, 5, 9])
+    for (const y of [0, 0.52])
+      for (const n of names)
+        for (const v of [-1, -0.5, 0, 0.5, 1]) {
+          await like({ ...base, skin, f: v ? { [n]: v } : {} });
+          await yaw(y);
+          await z(110);
+          shots.push((await shot('n', 0.8), shots.pop()) + '=' + n.slice(4) + v);
+        }
+  await yaw(0);
+  for (const [i, k] of (only ? only.split(',') : [1, 5, 9]).entries()) sheet('phone-' + k, 15, shots.slice(i * names.length * 10, (i + 1) * names.length * 10), 200);
 }
 if (part === 'tops') {
   const styles = ['fuzz', 'tousle', 'bowl', 'bob', 'long', 'wavy', 'curly', 'afro', 'puffs', 'locs', 'braids', 'pony', 'buns', 'bun'];
