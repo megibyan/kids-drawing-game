@@ -178,6 +178,8 @@ if (part === 'keep') {
     const k = { ...l, hairC: HAIRS[l.hairC][0], endC: HAIRS[l.hairC][1], skin: SKINS[l.skin][0], blush: SKINS[l.skin][1] };
     await T.ev(`(()=>{const b=${FIG}.body;b.restyle({...b.K,endC:undefined,...${JSON.stringify(k)}});G.kit.view.stale();return 0})()`);
     await z(250);
+    // every corner, colour and weight of the shapes as one number: pictures alone differ a little from run to run
+    console.log('   shape', l.hair, await T.ev(`(()=>{let h=2166136261;const eat=(a)=>{const b=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);for(let i=0;i<b.length;i++)h=Math.imul(h^b[i],16777619)};${FIG}.body.root.children.filter(o=>o.isSkinnedMesh).slice(0,3).forEach(o=>{for(const k of Object.keys(o.geometry.attributes).sort())eat(o.geometry.attributes[k].array);if(o.geometry.index)eat(o.geometry.index.array)});return (h>>>0).toString(16)})()`));
     await shot(l.hair);
   }
   sheet('keep' + (process.env.TAG || ''), 7);

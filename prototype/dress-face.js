@@ -686,8 +686,8 @@ export function pictureOf(K, p) {
     gap = 6.5 + 1.5 * val(f, 'eyeGap'),
     big = by(val(f, 'eyeBig'), 0.3, 0.32),
     pointed = K.eye === 'almond', // is narrow and slanting already
-    tall = by(val(f, 'eyeOpen'), 0.12, pointed ? 0.16 : 0.34),
-    tilt = val(f, 'eyeTilt') * (pointed ? 6 : 11),
+    tall = (pointed ? 1.3 : 1) * by(val(f, 'eyeOpen'), 0.12, pointed ? 0.16 : 0.34),
+    tilt = pointed ? 4 * val(f, 'eyeTilt') - 9 : 11 * val(f, 'eyeTilt'), // as upright as those of the doll
     v = K.vol || 0,
     n = own(K) ? noseOf(K) : null,
     low = (41 - 28) * H + 28 + 1.6 * chin, // the end of the chin
@@ -701,7 +701,7 @@ export function pictureOf(K, p) {
       const y = 22.6 - 1.5 * val(f, 'browUp') - (big - 1) * 3,
         a = 1.5 + 1.6 * val(f, 'browArch'),
         x = 24 + s * gap;
-      return `<path d="M${r1(x - s * 2.8)} ${r1(y + 0.5)}q${s * 3} ${r1(-a)} ${s * 6} ${r1(0.3 - tilt * 0.04)}" stroke="${css(K.brow)}" stroke-width="${r1(1.2 * by(val(f, 'browThick'), 1.1, 0.4))}"/>`;
+      return `<path d="M${r1(x - s * 2.8)} ${r1(y + 0.5)}q${s * 3} ${r1(-a)} ${s * 6} ${r1(0.3 - 0.44 * val(f, 'eyeTilt'))}" stroke="${css(K.brow)}" stroke-width="${r1(1.2 * by(val(f, 'browThick'), 1.1, 0.4))}"/>`;
     };
   let s = hairG(p.behind);
   s += `<path d="M13 47c1-6 5-8 11-8s10 2 11 8z" fill="${css(K.suit)}"/>`;

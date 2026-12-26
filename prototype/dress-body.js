@@ -505,6 +505,20 @@ function partLine(P) {
     () => HEADW,
   );
   P.slot = was;
+  // hair below the line on top of the head: nothing behind the child shines through the gap between the two sides
+  P.grid(
+    6,
+    12,
+    lock(
+      [0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.96].map((t) => onHead(partAt(t), 1.045)),
+      (v) => 0.034 * Math.sin(Math.PI * clamp(0.06 + v * 0.88)) ** 0.5,
+      () => 0.012,
+      outOf,
+    ),
+    () => ONE.map((c) => c * 0.72),
+    2.05,
+    () => HEADW,
+  );
 }
 /** One lock beside the parting: where it leaves the line and where it goes. q 0..1 runs once round: over the forehead, along one side to the back, and home. */
 function partLock(q, edge) {
