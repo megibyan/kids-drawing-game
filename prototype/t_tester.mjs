@@ -34,7 +34,7 @@ const [, , size = '402x874', which = '12345', world = 'wild'] = process.argv,
       for(let y=4;y<512;y+=8)for(let x=4;x<512;x+=8)if(g.isPointInPath(p,x,y)){const k=(y*512+x)*4,[r,h,b]=[I[k],I[k+1],I[k+2]],M=Math.max(r,h,b),m=Math.min(r,h,b);n++;if(M-m<40)continue;const t=(M===r?((h-b)/(M-m)+6)%6:M===h?(b-r)/(M-m)+2:(r-h)/(M-m)+4);o[Math.floor((t+.5)%6)]++}
       return o.map(v=>Math.round(100*v/n))})()`),
   table = async (part) => {
-    await T.ev(`G.kit.recolour(G.kit.things[0]${part ? `,'${part}'` : ''});0`);
+    await T.ev(`G.kit.recolour([...G.kit.things].reverse().find(t=>t.art||t.parts&&t.parts${part ? `['${part}']` : ''})${part ? `,'${part}'` : ''});0`);
     await T.until(async () => (await T.d()).stage === 'paint', 3000);
     await z(500);
   };
@@ -99,6 +99,7 @@ if (has('2')) {
     wild: `const L=[[-.7,-.2],[-.3,.2],[.3,.3],[.7,.1],[.6,-.4],[-.5,-.5],[-.7,-.2]],a=G.kit.artFrom([L],{}),h=G.kit.artFrom([[[0,0],[.1,.7],[.2,0],[0,0]]],{});G.kit.add('friend',{parts:{egg:a,body:a,horn:h},data:{want:'free',out:1},x:0,z:.6})`,
     garden: `const L=[[-.7,-.2],[-.3,.2],[.3,.3],[.7,.1],[.6,-.4],[-.5,-.5],[-.7,-.2]];G.kit.add('animal',{art:G.kit.artFrom([L],{}),x:0,z:.6,s:1})`,
   }[world];
+  if (world === 'dress') await T.make(process.argv[5]);
   if (things) await T.ev(`(()=>{G.kit.things.slice().forEach(t=>G.kit.remove(t));${things};return 0})()`);
   await z(500);
   for (const part of world === 'wild' ? ['body', 'horn'] : ['']) {
@@ -109,7 +110,7 @@ if (has('2')) {
     await T.pic('rainbow-' + (part || world));
     await T.act('done');
     await z(700);
-    const l = await colours(part ? `G.kit.things[0].parts.${part}` : 'G.kit.things[0].art');
+    const l = await colours(part ? `G.kit.things[0].parts.${part}` : '[...G.kit.things].reverse().find(t=>t.art).art');
     T.ok(`2 ${part || world}: all six colours, ${l} %`, Math.min(...l) >= 4);
     await home();
   }
