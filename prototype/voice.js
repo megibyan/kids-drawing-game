@@ -6,6 +6,7 @@
 //   voiceSwitch(v)       from the grown-ups' panel -> the real state    voiceHush()            stop playing
 //   voiceRecord(id)      true when it records (at most 30 s)            voiceKeep(ids)         delete everything not in the list
 //   voiceStop()          seconds recorded, 0 = nothing                  voiceForget()          delete everything
+//   voiceDrop()          throw away what is being recorded
 //
 // Good to know: an older recording is replaced only when the new one ended well: by voiceStop, by the 30 s, or because the next one starts. A phone
 // call or leaving the game throws the new one away. Nothing plays while recording. There is room for 60; then only voiceKeep makes room again.
@@ -291,6 +292,10 @@ export const voiceStop = () =>
   on
     ? soon(() => way().stop(), 0)
     : Promise.resolve(0);
+/** Throws away what is being recorded; what was kept before stays. */
+export function voiceDrop() {
+  if (how) soon(() => way().drop());
+}
 export const voicePlay = (id, at = 0) =>
   on && good(id)
     ? soon(

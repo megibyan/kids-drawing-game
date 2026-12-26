@@ -16,6 +16,7 @@
      start(kit) things are loaded | ready(kit) the place is visible | step(dt, now, kit) every frame | time(t, kit) while the light changes
      stop(kit)        the world is left; its things are already disposed | turned(port, kit) after a turn of the screen | music: 'calm' | 'night'
      touch(type, p, kit)   'down' | 'move' | 'up' on empty ground (p = [x, y] logical px); return true if you used it
+     rest(kit)         the place stands still from now on: the door or the photo card is before it
      hands(type, id, p, kit) 'down' | 'move' | 'up' | 'cancel' of every finger, several at once; true at 'down' keeps that finger from the kit
      samples(kit)     -> [Object3D] with every material that appears later, built quietly beforehand
      drop(thing, p, kit)   a carried thing is let go; return true if you used it (e.g. fruit fed to an animal)
@@ -1884,6 +1885,7 @@ function run(def, host, env) {
   }
   function snap(i) {
     if (over || !V) return;
+    if (def.rest) guard(() => def.rest(kit)); // the place stands still behind the card
     const had = cards[i],
       sheet = (photo) => {
         over = openCard(host, {
@@ -2102,6 +2104,8 @@ function run(def, host, env) {
     for (const t of things) {
       t.x = r3(lerp(b.x0, b.x1, clamp((t.x - a.x0) / (a.x1 - a.x0))));
       t.z = r3(lerp(b.z0, b.z1, clamp((t.z - a.z0) / (a.z1 - a.z0))));
+      const h = t.data && t.data.home; // where it stood before a show
+      if (Array.isArray(h)) t.data.home = [r3(lerp(b.x0, b.x1, clamp((h[0] - a.x0) / (a.x1 - a.x0)))), r3(lerp(b.z0, b.z1, clamp((h[1] - a.z0) / (a.z1 - a.z0))))];
     }
   }
 
@@ -2984,6 +2988,7 @@ function run(def, host, env) {
   return {
     kit,
     pause: (v) => {
+      if (v && !paused && def.rest) guard(() => def.rest(kit));
       paused = !!v; // the door stands before the place
       if (!v) idle = now;
     },

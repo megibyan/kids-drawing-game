@@ -3,7 +3,7 @@
 import { THREE, clamp, lerp, PIC, pic, crayon, badge } from './worldkit.js';
 import { setPic, ART } from './dress-pics.js';
 import { MOODS, SETS } from './dress-stage.js';
-import { voiceOn, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep } from './voice.js';
+import { voiceOn, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep, voiceDrop } from './voice.js';
 
 const PI = Math.PI,
   INK = '#1b2a63',
@@ -333,9 +333,30 @@ function* until(f, most = 9) {
   for (let t = 0; t < most && !f(); ) t += yield;
 }
 
+const LIST = Array.isArray,
+  obj = (v) => !!v && typeof v === 'object' && !LIST(v);
+/** What a damaged save brought is mended or left out, so one bad play cannot close the shelf. */
+function mend(p) {
+  if (!obj(p) || typeof p.id !== 'string' || !LIST(p.scenes) || !p.scenes.length || !p.scenes.every(obj)) return false;
+  for (const s of p.scenes) {
+    if (!SETS.includes(s.set)) s.set = 'castle';
+    if (!(s.mood >= 0 && s.mood < MOODS.length)) s.mood = 0;
+    if (s.len && !(LIST(s.who) && LIST(s.from) && LIST(s.tr) && s.from.length >= s.who.length && s.from.every(LIST) && s.tr.every(LIST))) s.len = 0;
+    if (s.voice && typeof s.voice !== 'string') s.voice = 0;
+  }
+  return true;
+}
+function tidyUp(st) {
+  if (st.plays !== undefined) st.plays = LIST(st.plays) ? st.plays.filter(mend) : [];
+  if (st.gone && !mend(st.gone)) st.gone = null;
+}
+
 /** help: { kids(kit), figure(kit, id), bring(kit), wall(kit) } */
 export function createPlays(kit, help) {
-  let away = null, // who waits outside while a scene is shown
+  tidyUp(kit.state);
+  let taking = '', // the name of the take that is being recorded or put away
+    asleep = false, // the door or a card was before the place
+    away = null, // who waits outside while a scene is shown
     play = null, // the one in hand
     at = 0, // its scene
     back = false, // drawing something for a scene: afterwards back to it
@@ -359,8 +380,18 @@ export function createPlays(kit, help) {
       return b ? b.root.position : null;
     },
     fig = (t) => (t.kind === 'child' ? help.figure(kit, t.id) : null);
+  // Every take has its own name: another device that has the scene but not the sound stays silent instead of playing an old one.
   const save = () => {
-    voiceKeep([...all(), ...(st.gone ? [st.gone] : [])].flatMap((p) => p.scenes.map((_, i) => p.id + '-' + i)));
+    const names = [...all(), ...(st.gone ? [st.gone] : [])].flatMap((p) => p.scenes.map((s) => s.voice).filter(Boolean));
+    let old = '';
+    try {
+      old = localStorage.getItem('world-dress-v1-old') || ''; // a cleared place may be brought back
+    } catch (e) {
+      /* then there is none */
+    }
+    for (const m of old.matchAll(/"voice":"([\w-]+)"/g)) names.push(m[1]);
+    if (taking) names.push(taking);
+    voiceKeep(names);
     kit.save();
   };
   const place = (t, x, z) => {
@@ -381,10 +412,16 @@ export function createPlays(kit, help) {
     for (const t of actors()) {
       const h = t.data.home;
       if (!h) continue;
-      place(t, h[0], h[1]);
-      [t.x, t.z] = h;
+      const g = kit.inside(h);
+      place(t, g[0], g[1]);
+      [t.x, t.z] = g;
       delete t.data.home;
     }
+    for (const { thing: t } of kit.bin)
+      if (t && t.data && t.data.home) {
+        [t.x, t.z] = kit.inside(t.data.home);
+        delete t.data.home;
+      }
   }
   const setOf = (s) => {
     if (s.set === 'own') help.wall(kit);
@@ -489,7 +526,7 @@ export function createPlays(kit, help) {
     kit.mode('rec');
     [2, 4, 7].forEach((n, i) => kit.ding(n, i * 0.12));
     const R = rec;
-    if (R.mic) voiceRecord(play.id + '-' + at);
+    if (R.mic) voiceRecord((taking = `${play.id}-${at}-${Date.now().toString(36)}`.replace(/[^\w-]/g, '_').slice(-40)));
     s.now = undefined;
   }
   function stopRec() {
@@ -500,15 +537,24 @@ export function createPlays(kit, help) {
       i = at;
     rec = null;
     hands.clear();
+    if (s.len && R.t < 1 && !R.tr.length) {
+      // the red button by accident, twice: the scene that was there stays
+      if (R.mic) voiceDrop();
+      taking = '';
+      kit.play('close');
+      return studio(p);
+    }
     s.who = R.who;
     s.from = R.from;
     s.tr = R.tr;
     s.len = r2(clamp(R.t, 1, LONG));
     s.pic = snap() || s.pic;
     if (!p.pic || i === 0) p.pic = s.pic;
+    const take = taking;
     if (R.mic)
       voiceStop().then((n) => {
-        s.voice = n > 0.4 ? 1 : 0;
+        s.voice = n > 0.4 ? take : 0;
+        if (taking === take) taking = '';
         save();
         kit.say();
       });
@@ -562,17 +608,19 @@ export function createPlays(kit, help) {
     }
   }
   /** One scene, just as it was played. */
-  function* again(s, id) {
+  function* again(s) {
     const w = wide(),
       T = s.who.map(get);
     T.forEach((t, k) => t && place(t, s.from[k][0] * w, s.from[k][1]));
     let loud = kit.sound;
-    if (s.voice && loud) voicePlay(id);
+    asleep = false;
+    if (s.voice && loud) voicePlay(s.voice);
     let n = 0;
     for (let t = 0; t < s.len + 0.4; t += yield) {
-      if (s.voice && loud !== kit.sound) {
+      if (s.voice && (asleep || loud !== kit.sound)) {
+        asleep = false;
         loud = kit.sound; // the button for the sound holds for the voice as well
-        loud ? voicePlay(id, t) : voiceHush();
+        loud ? voicePlay(s.voice, t) : voiceHush();
       }
       for (; n < s.tr.length && s.tr[n][0] <= t; n++) {
         const [, k, a, b, c] = s.tr[n],
@@ -589,7 +637,7 @@ export function createPlays(kit, help) {
   function look() {
     quiet();
     kit.mode('scene');
-    start(again(scene(), play.id + '-' + at));
+    start(again(scene()));
   }
   function* gala(p) {
     const P = kit.place,
@@ -602,7 +650,7 @@ export function createPlays(kit, help) {
       setOf(s);
       yield* until(() => P.now === s.set, 9);
       const w = wide();
-      away = new Set(actors().filter((t) => !s.who.includes(t.id)).map((t) => t.id)); // whoever was made later
+      away = actors().filter((t) => !s.who.includes(t.id)); // whoever was made later
       actors().forEach((t) => {
         const k = s.who.indexOf(t.id),
           b = kit.body(t);
@@ -613,7 +661,7 @@ export function createPlays(kit, help) {
       P.curtain(1);
       kit.play('open');
       yield* sleep(0.7);
-      yield* again(s, p.id + '-' + i);
+      yield* again(s);
       P.clap(1.5);
       kit.play('applause');
       yield* sleep(0.5);
@@ -767,6 +815,7 @@ export function createPlays(kit, help) {
   // ---- fingers: as many as there are children
   function touch(type, id, p) {
     const stage = kit.stage;
+    if (!MODES[stage] && type !== 'down') hands.delete(id); // the finger let go while something was chosen
     if (!play || (stage !== 'scene' && stage !== 'rec' && stage !== 'premiere' && stage !== 'studio')) return false;
     if (type === 'down') {
       const t = stage === 'scene' || stage === 'rec' ? kit.at(p) : null,
@@ -838,8 +887,24 @@ export function createPlays(kit, help) {
       goHome();
       if (MODES[kit.stage]) kit.mode('play');
     },
+    /** The door or a photo card stands before the place. */
+    rest() {
+      if (kit.stage === 'rec' && rec) return stopRec();
+      asleep = true;
+      hands.clear();
+      voiceHush();
+    },
+    /** The world is left, or another save has arrived. */
+    close() {
+      if (rec) voiceDrop();
+      rec = null;
+      play = null;
+      run = null;
+      voiceHush();
+    },
     ready() {
       if (!play || !MODES[kit.stage]) return;
+      if (kit.stage === 'premiere') return premiere(); // the place was built anew
       kit.place.show(true);
       if (kit.stage !== 'studio') setOf(scene());
       kit.place.curtain(kit.stage === 'studio' ? 0 : 1);
@@ -857,6 +922,7 @@ export function createPlays(kit, help) {
       if (!play) return;
       if (back && kit.stage === 'play' && !kit.job && !kit.hasTray) {
         back = false;
+        hands.clear();
         homes();
         kit.mode('scene');
       }
@@ -879,7 +945,7 @@ export function createPlays(kit, help) {
             note(k, r2(g[0] / wide()), r2(g[1]), g[2] === undefined ? undefined : r2(g[2]));
           }
         }
-      if (away) for (const id of away) if (kit.body(id)) kit.body(id).root.visible = false;
+      if (away) for (const t of away) if (kit.body(t)) kit.body(t).root.visible = false;
       if (run) {
         const r = run;
         if (fresh) {

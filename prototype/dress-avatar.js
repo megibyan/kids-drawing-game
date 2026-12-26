@@ -165,7 +165,7 @@ export function openEditor(kit, t) {
 function closeEditor(kit) {
   const t = kidIn(kit),
     f = figOf(kit, t);
-  leaveEditor();
+  leaveEditor(kit);
   kit.mode('play');
   kit.ding(7);
   if (f) f.mover.play('joy');

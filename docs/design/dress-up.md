@@ -42,4 +42,4 @@ The children wear what they wear today, not what they wore then. Whoever was thr
 
 **Left out of the approved drawing** the ring "tap where to draw": clothes already find their place by themselves.
 
-**Checks** `t_play.mjs` (whole way), `t_play2.mjs fingers|close|turn|gone`.
+**Checks** `t_play.mjs` (whole way), `t_play2.mjs fingers|close|turn|gone|late|wide`, `t_play3.mjs` (voice).

@@ -1228,6 +1228,7 @@ export const dressWorld = makeWorld({
   helpShape: HELPSHAPES,
   helpText: "Dotted: the child's line. Coloured: what it becomes. All clothes change when you close this.",
   start(kit) {
+    if (S && S.plays) S.plays.close();
     if (S) S.off();
     const move = (e) => {
       const r = kit.view && kit.view.renderer.domElement.getBoundingClientRect();
@@ -1262,8 +1263,10 @@ export const dressWorld = makeWorld({
     }
     if (kit.stage === 'show') kids(kit).forEach((t) => (t.data.home = t.data.home || [t.x, t.z]));
   },
+  rest: () => S && S.plays && S.plays.rest(),
   stop() {
     leaveEditor();
+    if (S && S.plays) S.plays.close();
     if (S) S.off();
     S = null;
   },

@@ -100,6 +100,45 @@ if (what === 'gone') {
   P = await pos();
   T.ok('home again', (await stage()) === 'play' && P.length === 1 && P[0].vis && !P[0].home);
 }
+if (what === 'late') {
+  // whoever is made after a scene waits outside while it is shown; a play that was damaged does not close the shelf
+  await T.act('rec');
+  await z(1500);
+  await T.act('rec-stop');
+  await z(700);
+  const id = await T.ev(`G.kit.add('child',{x:.5,z:.2,data:{k:'d'}}).id`);
+  await z(500);
+  await T.act('premiere');
+  await T.until('G.kit.place.open>.6', 6000);
+  await z(600);
+  T.ok('made later: not in the old scene', (await pos()).find((p) => p.id === id).vis === false);
+  await T.act('stop');
+  await z(400);
+  T.ok('afterwards everybody is there', (await pos()).every((p) => p.vis));
+  await T.act('stop');
+  await z(400);
+  await T.ev(`G.kit.state.plays.unshift(null,{id:'x'},{id:'y',story:'?',scenes:[{len:3,set:'moon'},{},{}]});G.kit.save()`);
+  await T.reopen();
+  await z(1500);
+  await T.act('plays');
+  await z(400);
+  T.ok('the damaged ones are mended or left out: ' + (await T.ev('G.kit.state.plays.map(p=>p.id)')), (await T.ev('G.kit.state.plays.length')) === 2);
+  await T.act('play-y');
+  await z(400);
+  T.ok('and open', (await stage()) === 'studio' && (await T.has('scene-0')));
+}
+if (what === 'wide') {
+  // opened across, closed upright: everybody stands inside and in the same share of the room
+  await T.turn();
+  await z(1500);
+  const a = await pos();
+  await T.act('stop');
+  await z(300);
+  await T.act('stop');
+  await z(700);
+  P = await pos();
+  T.ok('home in the other format: ' + JSON.stringify([home, P.map((p) => p.at)]), P.every((p, i) => Math.abs(p.at[0]) <= 2.3 && !p.home) && a.length === 2);
+}
 await T.clean();
 await T.end();
 process.exit(0);

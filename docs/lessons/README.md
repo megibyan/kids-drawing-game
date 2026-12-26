@@ -14,3 +14,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A button is new from the moment it is seen](a-button-is-new-when-it-is-seen.md)
 - [A point that is moved needs new bones](a-moved-point-needs-new-bones.md)
 - [Recording a voice beside the game's sound](recording-a-voice.md)
+- [A paused place still sounds](a-paused-place-still-sounds.md): every way out ends microphone, voice and timers
