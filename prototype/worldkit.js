@@ -19,6 +19,7 @@
      hands(type, id, p, kit) 'down' | 'move' | 'up' | 'cancel' of every finger, several at once; true at 'down' keeps that finger from the kit
      samples(kit)     -> [Object3D] with every material that appears later, built quietly beforehand
      drop(thing, p, kit)   a carried thing is let go; return true if you used it (e.g. fruit fed to an animal)
+     voice: true      the grown-ups' panel gets the switch for recording voices (voice.js); default false
      demo: true       ghost finger draws the outline the first time (default true)
      max              most things at once, default 24        day    time of day on the first start, 0..1, default 1
    BUTTON  { id, name (English, needs a German word), pic (svg/html, about 86 px; PIC, pic, at, crayon, badge, brush help), tap(), bg, on, big, gap, off }
@@ -62,6 +63,7 @@ import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
 import { getHelp, setHelp, amount } from './help.js';
+import { voiceOn, voiceSwitch, voiceForget, voiceSome } from './voice.js';
 import { createView } from './worldkit-view.js';
 import { createScreen, PIC, PATTERNS, badge, brush as brushPic, sizer, hand, paintRow } from './worldkit-ui.js';
 export { PIC, pic, at, crayon, badge, brush, sizer, shapeCss, hand } from './worldkit-ui.js';
@@ -1613,8 +1615,25 @@ function run(def, host, env) {
     helpWas = help.tidy;
     panel = 'grown';
     wipe = 0;
+    noVoice = false;
     ding(3);
     say();
+  }
+  // recording voices: the switch, and when it is off the offer to delete what is there
+  let noVoice = false;
+  function voicePart() {
+    const v = voiceOn();
+    return `<label class="chk"><input type="checkbox" data-voice ${v ? 'checked' : ''}>${tr('Record voices for plays')}</label><p>${tr('Recordings stay on this device.')}</p>${noVoice && !v ? `<p>${tr('The microphone is not allowed. You can change that in the settings of this device.')}</p>` : ''}${!v && voiceSome() ? `<div class="end"><button class="ok x" data-act="voice-forget">${tr('Delete all recordings')}</button></div>` : ''}`;
+  }
+  /** The panel is written anew, but stays where the grown-up had moved it. */
+  function voiceSay() {
+    if (dead || panel !== 'grown') return;
+    const mid = () => root.querySelector('.card .mid'),
+      y = mid() ? mid().scrollTop : 0;
+    say();
+    const t = root.querySelector('[data-voice]');
+    if (t) t.checked = voiceOn(); // the finger may have moved it although the text stayed the same
+    if (mid()) mid().scrollTop = y;
   }
   function showPanel() {
     const veil = (h) => `<div class="veil" data-close>${h}</div>`,
@@ -1627,7 +1646,7 @@ function run(def, host, env) {
       const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.length}. Pictures: ${cards.length}.`),
         old = hasOld();
       ui.panel(
-        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${help.tidy}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label><h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
+        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${help.tidy}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.voice ? voicePart() : ''}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
         <div class="end"><button class="ok x" data-act="wipe">${tr(wipe ? 'Tap again to clear this place' : 'Clear this place')}</button>${old ? `<button class="ok x" data-act="unwipe">${tr('Bring back what was cleared')}</button>` : ''}<button class="ok" data-act="close">${tr('Done')}</button></div></section></div>`,
         [
           button('wipe', '', '', () => {
@@ -1639,12 +1658,23 @@ function run(def, host, env) {
             clearAll();
           }),
           button('unwipe', '', '', unwipe),
+          button('voice-forget', '', '', () => voiceForget().then(voiceSay)),
           button('close', '', '', closePanel),
         ],
       );
       const card = document.querySelector('.xt.wk .card'),
         slide = card && card.querySelector('[data-help]'),
-        tick = card && card.querySelector('[data-guide]');
+        tick = card && card.querySelector('[data-guide]'),
+        voice = card && card.querySelector('[data-voice]');
+      if (voice)
+        voice.onchange = () => {
+          noVoice = false;
+          const v = voice.checked;
+          voiceSwitch(v).then((is) => {
+            noVoice = v && !is;
+            voiceSay();
+          });
+        };
       if (slide && !slide.oninput) {
         const paint = () => helpPicture(card.querySelector('canvas'), def.helpShape, help.tidy);
         paint();
@@ -2923,6 +2953,7 @@ function run(def, host, env) {
     [window, 'unhandledrejection', err],
     [window, 'pagehide', hide],
     [document, 'visibilitychange', hide],
+    [window, 'voice-changed', voiceSay],
   ];
   on.forEach(([a, k, f]) => a.addEventListener(k, f, { passive: false }));
   layout();

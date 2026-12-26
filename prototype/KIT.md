@@ -42,4 +42,6 @@ Additions since the start (nothing was renamed or removed)
 - A button that has just come up where the finger tapped rests for 0.7 s (within 110 logical px of the tap). Buttons that stood there before, or further away, answer at once.
   Tests: T.act waits for it by itself; own drivers ask G.resting('<id>') first.
 - The finish buttons show the child's own thing in that material. A world that puts its own pictures into finishIcons keeps those.
+- Voices for plays: voice.js (its top says all). `voice: true` in the world puts the switch into the grown-ups' panel. Ask env.sound.on before voicePlay: a recording
+  does not know the sound button. Test: node t_voice.mjs, node t_voice.mjs 402x874 no (refused). In a built page the functions are TreeLab.voice.
 - Check `touch` (kit_test.mjs) plays all this with real touch events: node kit_test.mjs kitdemo touch 402x874. T.finger(points, ms) is the finger.
