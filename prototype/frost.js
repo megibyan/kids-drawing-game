@@ -187,11 +187,12 @@ function glint(warm) { // a four-pointed twinkle
   return c;
 }
 
-export function createFrost({ width, height, dpr = 1, tint = 'room', calm = false, own = false }) {
+// cover: nobody draws on this pane, it only hides a place that is being made ready. Then it has no shaders of its own (8 of them, 2.5 s on a new device) and fades.
+export function createFrost({ width, height, dpr = 1, tint = 'room', calm = false, own = false, cover: only = false }) {
   const look = TINTS[tint] || TINTS.room, R = rng(41), cool = glint(false), warmGlint = glint(true);
   let W = width, H = height, D = dpr, now = 0, age = 0, dirty = true, done = false, melting = -1, hotLeft = 0, hotRate = .3;
   let strokes = [], cur = null, lastMove = -9, holes = [], drops = [], chips = [], glints = [], finger = null, flash = 0, moved = 0, guest = null, runs = 0;
-  const cv = canvas(2, 2); let gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, depth: false, powerPreference: 'high-performance' });
+  const cv = canvas(2, 2); let gl = only ? null : cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false, depth: false, powerPreference: 'high-performance' });
   let kit, P, G = null, queue = [], made = null, pending = false, asks = 0; const small = canvas(160, 112), sx = small.getContext('2d');
   const lost = (e) => { e.preventDefault(); gl = null; }; cv.addEventListener('webglcontextlost', lost);
 
@@ -321,7 +322,7 @@ export function createFrost({ width, height, dpr = 1, tint = 'room', calm = fals
   function draw(ctx, dt, t) {
     if (done) return; dt = Math.min(dt, .05); now = t; age += dt; if (cur && now - lastMove > .35) endStroke();
     if (age < GROW + .1 && !calm) dirty = true; if (stepBits(dt)) dirty = true; if (flash > 0) { flash = Math.max(0, flash - dt * 2); dirty = true; }
-    if (melting >= 0) { melting += dt; dirty = true; if (melting >= MELT) { done = true; drops = []; chips = []; return; } }
+    if (melting >= 0) { melting += only ? dt * 2.4 : dt; dirty = true; if (melting >= MELT) { done = true; drops = []; chips = []; return; } }
     if (gl && pending && melting < 0 && ++asks % 4 === 0) { build(); if (!pending) redo(); }
     if (gl && !pending) { flush(); if (hotLeft > 0) cool1(dt); if (dirty) paint(); if (!own) ctx.drawImage(cv, 0, 0, W, H); else if (cv.style.background) cv.style.background = ''; } else if (own) { queue = []; lines(ctx); return; } else plain(ctx);
     shine(ctx);
@@ -348,7 +349,7 @@ export function createFrost({ width, height, dpr = 1, tint = 'room', calm = fals
   function dispose() { done = true; cv.removeEventListener('webglcontextlost', lost); if (gl) { if (G) freeMaps(); for (const k in P || {}) gl.deleteProgram(P[k].p); const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); gl = null; } cv.width = cv.height = 1; cv.remove(); }
   if (own) { const c = canvas(small.width || 100, small.height || 217); c.width = W > H ? 160 : 100; c.height = Math.round(c.width * H / W); small.width = c.width; small.height = c.height; paintedGlass(); const q = c.getContext('2d'); q.drawImage(small, 0, 0); q.fillStyle = 'rgba(190,214,245,.4)'; q.fillRect(0, 0, c.width, c.height); cv.style.background = `url(${c.toDataURL()}) 0 0/100% 100%`; } // the pane until the ice can grow
   build();
-  return { draw, strokeTo, lift: endStroke, tapStar, peck, drip, eraseLast, melt, backdrop, guest: setGuest, resize, dispose, get done() { return done; }, get bare() { return pending; }, get progress() { return melting < 0 ? 0 : clamp(melting / MELT); }, get empty() { return strokes.length === 0; }, _finish: () => { if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }, _canvas: cv };
+  return { draw, strokeTo, lift: endStroke, tapStar, peck, drip, eraseLast, melt, backdrop, guest: setGuest, resize, dispose, get done() { return done; }, only, get bare() { return pending; }, get progress() { return melting < 0 ? 0 : clamp(melting / MELT); }, get empty() { return strokes.length === 0; }, _finish: () => { if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }, _canvas: cv };
 }
 
 // ---------- the helper bird's silent demonstration: it pecks a small triangle in a corner ----------

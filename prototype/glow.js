@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { oneBlur } from './few-shaders.js';
 
 export class Glow extends UnrealBloomPass {
   constructor(...a) {
-    super(...a); this.needsSwap = false;
+    super(...a); this.needsSwap = false; oneBlur(this.separableBlurMaterials);
     for (const t of [this.renderTargetBright, ...this.renderTargetsHorizontal, ...this.renderTargetsVertical]) { t.depthBuffer = false; t.texture.type = THREE.UnsignedInt101111Type; t.texture.format = THREE.RGBFormat; }
   }
   get texture() { return this.renderTargetsHorizontal[0].texture; }

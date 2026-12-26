@@ -19,3 +19,6 @@ made in small pieces while nobody touches the glass.
 
 **How to measure.** `prototype/speed.mjs door <world>` in Chrome, `prototype/speed-sim.sh` in a new simulator, both only through the quiet lock. On a busy
 Mac the same measurement was nearly twice as long. Neither proves how a phone behaves: its graphics, its memory limit and its heat are different.
+
+**Memory.** The app says how much memory the device has (`window.MEMORY`, in GB): below 3.5 one world rests, below 5.5 two, otherwise three. The limits are an
+estimate; what a real small device allows has not been measured. A memory warning calls `slim()`, which frees all resting worlds (`t_memory.mjs`).

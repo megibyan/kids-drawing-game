@@ -162,7 +162,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         // what the files hold goes into the page before the game starts; every later change goes back to the files
         let lang = Bundle.main.preferredLocalizations.first ?? "en"
         let bridge = """
-        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.FRUGAL = \(frugal); window.DISKFULL = \(diskFull); window.VOICE = \(voice.possible); window.FACE = \(face.possible); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
+        window.LANG_OVERRIDE = "\(lang)"; window.SILENT = \(silent); window.FRUGAL = \(frugal); window.MEMORY = \(Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824); window.DISKFULL = \(diskFull); window.VOICE = \(voice.possible); window.FACE = \(face.possible); window.CLOUD = { on: \(cloud.on), state: "\(cloud.state)" }; \(incoming())
         addEventListener("pointerdown", () => webkit.messageHandlers.cloud.postMessage("touched"), { capture: true });
         (\(Store.memory))(\(saved), (k, v) => webkit.messageHandlers.store.postMessage({ k, v }));
         """

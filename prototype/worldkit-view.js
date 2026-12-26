@@ -272,6 +272,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     open = [],
     fresh = 0,
     waiting = 1,
+    bare = 1, // things that not even have a stand-in yet
     ready = false,
     born = performance.now(),
     force = false;
@@ -290,23 +291,43 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       color: m.color,
       fog: m.fog,
       alphaTest: m.alphaTest,
+      polygonOffset: m.polygonOffset,
+      polygonOffsetFactor: m.polygonOffsetFactor,
+      polygonOffsetUnits: m.polygonOffsetUnits,
     });
+    if (m.userData.paints) {
+      // it works its colour or its shape out by itself: the stand-in does the same with the same values, but without its light and its gloss
+      q.onBeforeCompile = (sh, r) => {
+        const hide = /#include <(?!common>|map_fragment>|color_fragment>)(\w+)>/g;
+        sh.fragmentShader = sh.fragmentShader.replace(hide, '#keep <$1>');
+        m.onBeforeCompile(sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace(hide, '').replace(/#keep </g, '#include <');
+        // the simple shader's picture half knows a direction of the skin that its other half never sends
+        sh.vertexShader = 'varying vec3 vNormal;\n' + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nvNormal = normalize( normalMatrix * normal );');
+      };
+      q.customProgramCacheKey = () => 'low-' + m.customProgramCacheKey();
+    }
     lows.set(m, q);
     m.addEventListener('dispose', () => q.dispose());
     return q;
   }
   const fits = (m) => m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial;
+  const standsIn = (o) => matsOf(o).length > 0 && matsOf(o).every(fits);
+  const m0 = (q) => (q.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : q.customProgramCacheKey());
+  const lowOf = (o) => (Array.isArray(o.material) ? o.material.map(low) : low(o.material));
   function lowGood(o) {
-    const M = matsOf(o);
-    if (!M.length || !M.every(fits) || Array.isArray(o.material)) return false;
-    const q = low(o.material);
-    const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0].join();
-    let e = lowSeen.get(k);
-    if (!e) {
-      askFor(o, q);
-      lowSeen.set(k, (e = { m: q, ok: false }));
+    if (!standsIn(o)) return false;
+    let ok = true;
+    for (const q of [lowOf(o)].flat()) {
+      const k = [kindOf(o), q.side, q.transparent, q.vertexColors, !!q.map, q.fog, q.alphaTest > 0, m0(q)].join();
+      let e = lowSeen.get(k);
+      if (!e) {
+        askFor(o, q);
+        lowSeen.set(k, (e = { m: q, ok: false }));
+      }
+      if (!(e.ok || (e.ok = linked(e.m)))) ok = false;
     }
-    return e.ok || (e.ok = linked(e.m));
+    return ok;
   }
   function good(o) {
     const k = kindOf(o),
@@ -434,26 +455,40 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   function dressUp(hand) {
     for (let i = going.length - 1; i >= 0; i--) if (going[i].every(linked)) going.splice(i, 1);
     fresh = hand || ready || patient ? 1 : 3;
+    // Somebody waits behind the cover: first only the plain stand-ins, a few small shaders. The dear ones are asked for when the place is on the screen.
+    const early = !ready && !patient && !force;
     let n = 0;
+    bare = 0;
     crowdGroup.visible = false;
     coming = 0;
     scene.traverseVisible((o) => {
       if (!o.material) return;
-      if (o.userData.crowd && joins(o)) {
+      if (early && (o.userData.sample || (standsIn(o) && !matsOf(o).every((m) => fine[kindOf(o)].has(m))))) {
+        if (!o.userData.sample) {
+          n++;
+          if (!lowGood(o)) bare++;
+        }
+        swapped.push(o); // samples of what may come later wait: their dear shaders would stand before the small ones
+        return;
+      }
+      if (o.userData.crowd && !early && joins(o)) {
         hidden.push(o, o.layers.mask);
         o.layers.mask = 0;
         return;
       }
       if (good(o)) return;
-      if (!o.userData.sample) n++;
+      if (!o.userData.sample) {
+        n++;
+        bare++;
+      }
       swapped.push(o);
     });
     crowdGroup.visible = true;
     counted();
     for (const o of swapped)
-      if (ready && !o.userData.sample && lowGood(o)) {
+      if ((ready || early) && !o.userData.sample && lowGood(o)) {
         o.userData.had9 = o.material;
-        o.material = low(o.material);
+        o.material = lowOf(o);
       } else {
         hidden.push(o, o.layers.mask);
         o.layers.mask = 0;
@@ -539,7 +574,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       scene.matrixWorldAutoUpdate = true;
       undress();
     }
-    if (!waiting) ready = true;
+    if (!waiting || (!patient && !bare)) ready = true;
     if (samples.length && ready && samples.every((s) => s.every((o) => matsOf(o).every((m) => fine[kindOf(o)].has(m)))))
       samples.splice(0).forEach((s) => s[0].userData.top.removeFromParent());
     return true;
