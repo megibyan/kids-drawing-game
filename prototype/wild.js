@@ -2,13 +2,20 @@
 import { makeWorld, THREE, pic, at, crayon } from './worldkit.js';
 import { creatureSamples, freeCreatures } from './creatures.js';
 import { placeBit, landAt, WILDLIGHT, RAINBOW } from './wild-place.js';
-import { friendKind, partRow, dressNext, newEgg, EGGPIC } from './wild-life.js';
+import { friendKind, partRow, dressNext, newEgg, EGGPIC, waiting, whoButton, dots } from './wild-life.js';
 import { makeFx } from './wild-fx.js';
 import { wildTouch } from './wild-touch.js';
 import { closeHands } from './wild-close.js';
 import { homes } from './wild-herd.js';
-import { freeEggs, eggModel } from './wild-egg.js';
+import { freeEggs, eggModel, raysSample } from './wild-egg.js';
 import { treat, flower, cloud, hill, rainbow, newRainbow, bandsOf } from './wild-gifts.js';
+// the journey of wild-journey.js; the land is whole without it
+let journey = {};
+try {
+  journey = require('./wild-journey.js');
+} catch (e) {
+  /* not there yet */
+}
 
 // what lives beside the kit; the page shows one world at a time
 const X = {
@@ -19,6 +26,7 @@ const X = {
   shells: [],
   w: {},
   bare: landAt,
+  layEgg: () => layEgg(X.kit), // the journey ends at a nest with a new egg
   /** New things are put down in front, not at the far end of the land. */
   spot(t, kit) {
     X.front = 1;
@@ -168,9 +176,15 @@ export const wildWorld = makeWorld({
     X.off = wildTouch(kit, X);
     if (!kit.things.length && !kit.bin.length && kit.stage === 'play') layEgg(kit);
   },
-  buttons: (kit) =>
-    ((kit.stage === 'parts' || kit.stage === 'close') && partRow(kit)) || [
-      {
+  buttons: (kit) => {
+    if (kit.stage === 'journey' && journey.journeyRow) return journey.journeyRow(kit);
+    const row = ['parts', 'close', 'who'].includes(kit.stage) && partRow(kit);
+    if (row) return row;
+    const wait = waiting(kit),
+      go = journey.journeyButton && journey.journeyButton(kit, X);
+    return [
+      // one egg after the other: while one still waits for somebody, that is the next thing to do
+      wait ? whoButton(kit, wait) : {
         id: 'new-egg',
         name: 'A new egg',
         bg: '#ffe9a8',
@@ -187,7 +201,9 @@ export const wildWorld = makeWorld({
         pic: pic(at(GIFTS.flower[1], -5, -2, 0.72) + at(GIFTS.treat[1], 14, 16, 0.66) + crayon(38, 22, '#2b78f0', 0.72)),
         tap: () => kit.tray(Object.entries(GIFTS).map(([k, [name, p]]) => ({ id: 'gift-' + k, name, pic: pic(p), tap: () => gift(kit, k) }))),
       },
-    ],
+      ...(go ? [go] : []),
+    ];
+  },
   left: (kit) => [
     {
       id: 'mood',
@@ -206,6 +222,13 @@ export const wildWorld = makeWorld({
   ],
   touch(type, p, kit, thing) {
     if (kit.stage === 'close') return true; // see wild-close.js
+    if (kit.stage === 'journey' && journey.journeyTouch) return journey.journeyTouch(type, p, kit, thing, X);
+    if (kit.stage === 'who') {
+      const w = waiting(kit),
+        b = w && kit.body(w);
+      if (type !== 'move' && type !== 'up' && b) b.tap(p);
+      return true;
+    }
     if (type === 'thing') {
       // while the parts are open, a tap on another friend opens its parts
       const b = kit.body(thing);
@@ -260,6 +283,7 @@ export const wildWorld = makeWorld({
     }
     X.shells = X.shells.filter((e) => e.step(dt) || (e.dispose(), false));
     X.fx.step(dt, now);
+    if (journey.journeyStep) journey.journeyStep(dt, now, kit, X);
   },
   turned() {
     X.herd = null;
@@ -273,9 +297,9 @@ export const wildWorld = makeWorld({
     X.pins.clear();
     X.hills.clear();
     X.shells = [];
-    X.kit = X.fx = X.place = null;
+    X.kit = X.fx = X.place = X.star = null;
   },
-  samples: (kit) => [...creatureSamples(), eggModel(newEgg(0), kit), ...['wool', 'candy'].map((finish) => kit.puffed({ ...newEgg(0), finish }, { fine: 12 }))],
+  samples: (kit) => [...creatureSamples(), eggModel(newEgg(0), kit), raysSample(), ...['wool', 'candy'].map((finish) => kit.puffed({ ...newEgg(0), finish }, { fine: 12 }))],
 });
 function call(kit, f) {
   const [x, z] = kit.inside(f),
@@ -283,4 +307,4 @@ function call(kit, f) {
   l.forEach((c, i) => c.wish('come', { x: x + [0, 0.9, -0.9, 0.2][i], z: z + [0, -0.35, -0.3, -0.9][i] }));
   if (l.length) kit.ding(8, 0.05, 0.06);
 }
-if (typeof window !== 'undefined') window.WILD9 = { X, THREE };
+if (typeof window !== 'undefined') window.WILD9 = { X, THREE, dots: (kit) => dots(kit.job, kit) };

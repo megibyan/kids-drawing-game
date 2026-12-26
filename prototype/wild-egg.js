@@ -102,6 +102,42 @@ export const freeEggs = () => {
   shared = null;
 };
 
+// light that comes out of a hatching egg; one plane for all
+const raysTexture = () => {
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d');
+  c.width = c.height = 256;
+  x.translate(128, 128);
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * TAU,
+      w = i % 2 ? 0.1 : 0.17,
+      g = x.createRadialGradient(0, 0, 14, 0, 0, 126);
+    g.addColorStop(0, 'rgba(255,246,190,.95)');
+    g.addColorStop(1, 'rgba(255,240,170,0)');
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(0, 0);
+    x.arc(0, 0, 126, a - w, a + w);
+    x.fill();
+  }
+  const g = x.createRadialGradient(0, 0, 0, 0, 0, 90);
+  g.addColorStop(0, 'rgba(255,250,215,.95)');
+  g.addColorStop(1, 'rgba(255,250,215,0)');
+  x.fillStyle = g;
+  x.fillRect(-128, -128, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+};
+const raysMesh = (map) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity: 0 }));
+  m.userData.noShadow = m.userData.noPick = 1;
+  m.raycast = () => {};
+  return m;
+};
+/** For the quiet building of materials beforehand. */
+export const raysSample = () => raysMesh(raysTexture());
+
 const shell = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.42, side: THREE.DoubleSide });
 /** For the painting table. */
 export function eggModel(art, kit) {
@@ -128,6 +164,31 @@ export function makeEgg(art, kit, size) {
     ink = new THREE.Mesh(S.line, kit.hero(new THREE.MeshStandardMaterial({ color: 0x4a3a5c, roughness: 0.9 }))),
     nest = new THREE.Mesh(S.nest, kit.hero(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide })));
   egg.add(low, top, ink);
+  const lid = new THREE.Group(), // two eyes in the dark of the gap
+    dark = new THREE.MeshStandardMaterial({ color: 0x2a2140, roughness: 0.35 }),
+    white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }),
+    ball = new THREE.SphereGeometry(1, 16, 12);
+  for (const s of [-1, 1]) {
+    const w = new THREE.Mesh(ball, white),
+      b = new THREE.Mesh(ball, dark),
+      g = new THREE.Mesh(ball, white);
+    w.position.set(s * 0.19, 0.3, 0.42);
+    w.scale.set(0.16, 0.19, 0.12);
+    b.position.set(s * 0.18, 0.31, 0.52);
+    b.scale.set(0.085, 0.11, 0.05);
+    g.position.set(s * 0.18 + 0.03, 0.36, 0.565);
+    g.scale.setScalar(0.028);
+    lid.add(w, b, g);
+  }
+  const hole = new THREE.Mesh(ball, dark);
+  hole.position.y = 0.14;
+  hole.scale.set(0.62, 0.42, 0.42);
+  lid.add(hole);
+  lid.visible = false;
+  lid.traverse((o) => (o.userData.noShadow = 1));
+  egg.add(lid);
+  let rays = null,
+    shine = 0;
   egg.position.y = 0.9 * size;
   egg.scale.setScalar(size);
   nest.scale.setScalar(size * 1.05);
@@ -152,7 +213,24 @@ export function makeEgg(art, kit, size) {
       const n = ink.geometry.index.count;
       ink.geometry.setDrawRange(0, Math.floor((n / 6) * clamp(k)) * 6);
     },
+    /** The lid is lifted and somebody looks out. k: how far, t: the clock of the egg. */
+    peek(k, t) {
+      lid.visible = k > 0.02;
+      top.position.y = 0.42 * k;
+      top.rotation.z = kit.calm ? 0 : -0.16 * k;
+      const blink = t > 2.6 && t < 2.72 ? 0.12 : 1;
+      lid.scale.set(1, k * blink || 0.001, 1);
+      lid.position.y = 0.3 * (1 - k * blink);
+      if (k > 0.02 && !rays) {
+        rays = raysMesh(raysTexture());
+        rays.position.set(0, 0.95 * size, -0.55);
+        root.add(rays);
+      }
+      if (rays && !flying) shine = Math.max(shine, k * 0.75);
+    },
     open() {
+      lid.visible = false;
+      if (rays) shine = 1;
       flying = 0.001;
       ink.visible = false;
       v = [1.7, 3.6];
@@ -163,12 +241,19 @@ export function makeEgg(art, kit, size) {
       rock += rockV * dt;
       egg.rotation.z = kit.calm ? rock * 0.3 : rock;
       egg.position.x = -rock * 0.4 * size;
+      if (rays) {
+        if (flying > 1.6) shine = Math.max(0, shine - dt * 1.1);
+        rays.material.opacity = shine;
+        rays.rotation.z += kit.calm ? 0 : dt * 0.35;
+        rays.scale.setScalar(size * (3.2 + 2.4 * smooth(flying * 2.5)));
+      }
       if (!flying) return true;
       flying += dt;
       if (kit.calm) {
         root.scale.setScalar(clamp(1.6 - flying));
         return flying < 1.6;
       }
+      if (flying < 0.7) root.position.z -= dt * 1.1; // room for who came out
       v[1] -= 9.5 * dt;
       top.position.x += side * v[0] * dt;
       top.position.y += v[1] * dt;
@@ -186,6 +271,14 @@ export function makeEgg(art, kit, size) {
       mat.map.dispose();
       mat.dispose();
       ink.material.dispose();
+      dark.dispose();
+      white.dispose();
+      ball.dispose();
+      if (rays) {
+        rays.geometry.dispose();
+        rays.material.map.dispose();
+        rays.material.dispose();
+      }
       nest.material.dispose();
     },
   };

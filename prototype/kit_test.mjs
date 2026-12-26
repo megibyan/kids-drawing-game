@@ -51,6 +51,8 @@ export const FIRST = {
     await at('paint', 'egg');
     await z(700);
     await T.act('done');
+    await T.until(() => T.has('want-free'), 3000); // who is in the egg? the free pencil
+    await T.free();
     await at('draw', 'body');
     await T.draw(OUTLINE);
     await T.act('ready');
