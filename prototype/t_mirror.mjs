@@ -1,4 +1,4 @@
-// The magic mirror, with a pretended camera: a drawn face that moves. node t_mirror.mjs <part> <size>   part: rub | wand | ask | no | leave | none | null | late | partial | bare | signs | tune | find
+// The magic mirror, with a pretended camera: a drawn face that moves. node t_mirror.mjs <part> <size>   part: rub | wand | ask | no | leave | none | null | late | partial | bare | fill | eyes | signs | tune | find
 // The real camera part (ios/App/Face.swift) needs the simulator or a device.
 import { open } from './kit_test.mjs';
 const [part = 'rub', size = '402x874', hash = 'en'] = process.argv.slice(2);
@@ -95,7 +95,7 @@ const EXTRA = {
     await set({ look: FULL });
     T.ok('then it comes by itself', await T.until(async () => (await st()) === 'doll', 5000));
     const l = await look();
-    T.ok('with its own skin ' + l.skin, l.skin < 2.5 && l.hair === 'tousle');
+    T.ok('with its own skin ' + l.skin, l.skin < 2.5 && l.len === 0 && l.hair !== 'puffs');
     await z(800);
     await T.pic('doll');
   },
@@ -110,13 +110,48 @@ const EXTRA = {
     const l = await look();
     T.ok('put together from both answers: ' + JSON.stringify(l), l.skin < 2.5 && /^#/.test(l.hairC) && l.hair === 'long' && l.len === 2);
   },
+  /** A fuller answer after the doll is out: it fills in what was missing, and changes nothing that is there or was picked. */
+  async fill() {
+    await sees();
+    await rubAll();
+    T.ok('the doll is out with half an answer', await T.until(async () => (await st()) === 'doll', 6000));
+    const a = await look();
+    T.ok('nothing seen of hair and eyes: neutral ' + JSON.stringify(a), a.skin < 2.5 && a.hair === 'tousle' && a.hairC === 2 && a.iris === 1 && a.f.wide > 0);
+    await T.act('mirror-darker');
+    const p = (await look()).skin;
+    await set({ look: { ...FULL, skin: '#3b2219', len: 0.9, shape: { wide: -2, long: 2 } } });
+    T.ok('what was missing comes', await T.until(async () => (await look()).iris !== 1, 8000));
+    const l = await look();
+    T.ok('hair, eyes, length of the face new, width and picked skin as they were: ' + JSON.stringify(l), l.hair === 'long' && /^#/.test(l.hairC) && l.f.long > 0 && l.f.wide === a.f.wide && l.skin === p);
+    await T.act('mirror-hair-1');
+    const m = await look();
+    await set({ look: { ...FULL, len: 0.1, curl: 1, up: 1, beard: 4, shape: { long: -2 } } });
+    await z(5000);
+    const e = await look();
+    T.ok('known things never change again', ['hair', 'len', 'hairC', 'iris', 'skin'].every((k) => e[k] === m[k]) && e.f.long === m.f.long);
+  },
+  /** Everything but the skin, as with eyes nearly shut: the skin is asked soon, the rest is kept. */
+  async eyes(before) {
+    await sees();
+    await rubAll();
+    await noDoll('no skin', before);
+    T.ok('the skin is asked soon', await T.until(() => T.has('mirror-skin-2'), 6500));
+    await noDoll('asked', before);
+    await T.act('mirror-skin-2');
+    T.ok('the doll comes', await T.until(async () => (await st()) === 'doll', 4000));
+    const l = await look();
+    T.ok('picked skin, measured face and hair: ' + JSON.stringify(l), l.skin === 2 && l.f.wide > 0 && l.f.noseBig > 0 && /^#/.test(l.hairC) && l.len === 0 && ['bowl', 'tousle', 'bob'].includes(l.hair)); // short and plain, as measured
+    T.ok('and nothing is asked that is known', (await T.has('mirror-done')) && !(await T.has('mirror-colour-1')));
+    await z(700);
+    await T.pic('doll');
+  },
   /** Only the skin, nothing of the hair: the hair of the child on the stage (puffs, black) must not come along. */
   async bare(before) {
     await sees();
     await T.act('mirror-magic');
     T.ok('skin alone is enough', await T.until(async () => (await st()) === 'doll', 6000));
     const l = await look();
-    T.ok(`neutral hair, not that of the stage: ${before.hair} -> ${JSON.stringify(l)}`, l.skin < 2.5 && l.hair !== before.hair && l.hairC !== before.hairC);
+    T.ok(`neutral hair, not that of the stage: ${(before || {}).hair || 'puffs'} -> ${JSON.stringify(l)}`, l.skin < 2.5 && l.hair === 'tousle' && l.hairC === 2);
     await z(700);
     await T.pic('doll');
   },
@@ -228,6 +263,11 @@ if (part === 'find') {
     const o = await T.ev(`(()=>{const r=${JSON.stringify(r)},a=[r.x-r.w/2,r.y-r.h,r.x+r.w/2,r.y];return [...document.querySelectorAll('.xt.wk [data-act],.xt.wk [data-time]')].filter(b=>b.offsetWidth&&getComputedStyle(b).visibility!=='hidden').filter(b=>{const q=b.getBoundingClientRect();return Math.min(q.right,a[2])-Math.max(q.left,a[0])>1&&Math.min(q.bottom,a[3])-Math.max(q.top,a[1])>1}).map(b=>b.dataset.act||'time').join()})()`),
       kids = (await T.d()).things.filter((t) => t.kind === 'child' && t.x < r.x + r.w / 2 + 4 && t.x > r.x - r.w / 2).length;
     T.ok(`${what}: whole, big enough (${Math.round(r.cm)}), no button and no child on it ${o}`, !o && !kids && r.cm > 76 && r.x - r.w / 2 > 0 && r.y - r.h > 0 && r.y < T.H);
+    // everything on the stage stands beside the mirror, and across also beside the right column
+    const bad = await T.ev(`(()=>{const k=G.kit,r=k.place.mirror.rect,W=k.W,port=k.port,V=k.cam.position.clone(),q=(x,z)=>k.px(V.set(x,.5,z))[0];
+      const o=[...document.querySelectorAll('.xt.wk .col.r>*')].map(e=>e.getBoundingClientRect()).filter(b=>b.width).map(b=>b.left*W/innerWidth),R=Math.min(W,...o);
+      return k.things.filter(t=>t.kind!=='wall'&&!(t.kind==='cloth'&&t.data.on!==null)).filter(t=>{const w=t.kind==='child'?.24:.4*t.s;return q(t.x-w,t.z)<r.x+r.w/2-6||(!port&&q(t.x+w,t.z)>R+6)}).map(t=>t.kind+' '+Math.round(q(t.x-.24,t.z))+' '+Math.round(q(t.x+.24,t.z))+' | '+Math.round(r.x+r.w/2)+' '+Math.round(R)).join(', ')})()`);
+    T.ok(`${what}: nothing behind it or under the right buttons ${bad}`, !bad);
     await T.pic(what);
   };
   await check('first');
@@ -255,6 +295,10 @@ if (part === 'find') {
   await T.turn();
   await z(2000);
   await check('turned');
+  await T.make((await T.d()).kinds[0]);
+  await z(2500);
+  await check('drawn');
+  if ((await T.d()).stage === 'chosen') await T.ev('G.kit.choose(null);0');
   await room('row');
   await T.act('mirror');
   T.ok('and the button of the first row', await T.until(async () => (await st()) === 'see', 6000));
@@ -292,7 +336,9 @@ if (part === 'find') {
   if (part === 'none') await T.ev(`FK.start=false;0`);
   if (['null', 'late', 'signs'].includes(part)) await set({ look: null });
   if (part === 'bare') await set({ look: { skin: '#f3c9a8', why: 'slow' } });
-  if (part === 'partial') await set({ look: { hair: '#8a5a30', hairSure: 0.9, len: 0.8, curl: 0.1, why: 'dark' } });
+  if (part === 'partial') await set({ look: { shape: { wide: 2 }, hair: '#8a5a30', hairSure: 0.9, len: 0.8, curl: 0.1, why: 'dark' } });
+  if (part === 'fill') await set({ look: { skin: '#f3c9a8', shape: { wide: 2 }, why: 'slow' } });
+  if (part === 'eyes') await set({ look: { shape: { wide: 2, noseBig: 2 }, hair: '#8a5a30', hairSure: 0.9, len: 0.1, curl: 0.1, up: 0, why: 'slow' } });
   if (process.env.HAT) {
     await T.act('close-tray').catch(() => 0);
     await T.act('front');

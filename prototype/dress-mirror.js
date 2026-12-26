@@ -12,7 +12,7 @@ import { hand } from './worldkit-ui.js';
 import { getHelp } from './help.js';
 import { PARTS, SIGNS, alikePic, partButton, tonePic, tuneRow } from './dress-tune.js';
 import { faceOf, EDIT } from './dress-pics.js';
-import { faceOn, faceStart, faceStop, faceLive, faceLook } from './face.js';
+import { faceOn, faceStart, faceStop, faceLive, faceLook, faceWhy } from './face.js';
 import { likeness, read } from './likeness.js';
 
 const PI = Math.PI,
@@ -23,7 +23,7 @@ const PI = Math.PI,
   WIDE = 0.34, // a child's face from ear to ear is as wide as this on the doll
   AT = [0, 0.875 - 0.775, 0], // the middle of the doll's face, seen from its neck
   GIVE_UP = 9, // s without a picture
-  OFFER = 10, // s without a result: then the skin can be picked by hand
+  OFFER = 10, // s without a result: then the skin can be picked by hand. Half of it when all but the skin is known
   NEXT = 0.8; // so far away is the neighbour of a skin: one can just see it
 // Somebody nobody has measured yet. Never the child on the stage: a doll with its skin would look like a result.
 const NEUTRAL = { hair: 'tousle', len: 1, hairC: 2, eye: 'round', iris: 1, skin: 3, extra: 0 },
@@ -200,7 +200,8 @@ export function createMirror(kit, help) {
     asking = false,
     like = null, // { look, hairs } the last measured likeness. As long as it is null no doll is shown
     got = {}, // what single tries have found so far
-    why = null, // the reason a try gave: 'dark', 'far', 'none', 'slow'
+    why = null, // the reason a try gave: 'dark', 'far', 'none', 'turned', 'slow'
+    fill = 0, // tries since the doll is out
     lack = 0, // s in the glass without a result
     offer = false, // the skin can be picked by hand
     wanted = false, // the child has rubbed enough or used the wand: the doll comes as soon as there is one
@@ -335,7 +336,7 @@ export function createMirror(kit, help) {
     if (lum < 0.13 || why === 'dark') return 'dark';
     if (lost > 1.4) return 'none';
     if (face && (face.w < 0.15 || why === 'far')) return 'far';
-    if (why === 'none' || lack > 4.5 || (wanted && lack > 2.5)) return 'none';
+    if (why === 'none' || why === 'turned' || lack > 4.5 || (wanted && lack > 2.5)) return 'none';
     return null;
   }
   function overlay(dt) {
@@ -424,26 +425,64 @@ export function createMirror(kit, help) {
     kit.ding(1);
     help.away();
   }
-  /** Skin, or no result at all: half an answer is kept and put together with the next one. */
-  async function measure() {
-    if (asking) return;
-    asking = true;
-    const m = await faceLook();
-    asking = false;
-    if (dead || state === 'out' || (like && (like.own || parts.size || state !== 'see'))) return; // once rubbing has begun the doll stays as it is
-    why = (m && typeof m.why === 'string' && m.why) || null;
-    if (!m) return;
-    for (const k in m) if (m[k] !== null && m[k] !== undefined && k !== 'why') got[k] = m[k];
-    if (read(got.skin) === null) return;
-    const base = { ...NEUTRAL }, // what was not seen is neutral, never taken from the child on the stage
-      l = likeness(got, base);
+  /** Takes up an answer. While nobody has rubbed yet the last word counts; then only what is still missing is filled in. */
+  function take(m, only) {
+    const has = (o, k) => o && o[k] !== null && o[k] !== undefined,
+      n = { ...got, shape: { ...got.shape } };
+    // what belongs together comes together
+    for (const L of [['skin'], ['len', 'curl', 'up', 'vol', 'fringe', 'knots', 'bald', 'tags', 'top'], ['hair', 'hairSure'], ['iris'], ['browC'], ['beard', 'beardC'], ['glasses', 'frame']]) {
+      if (!has(m, L[0]) || (only && has(got, L[0]))) continue;
+      if (L[0] === 'hair' && m.hairSure <= 0.25) continue; // that says nothing
+      for (const k of L) if (has(m, k)) n[k] = m[k];
+    }
+    if (!has(n, 'len') && m.bald > 0.6) n.bald = m.bald;
+    for (const k in m.shape || {}) if (Number.isFinite(m.shape[k]) && !(only && Number.isFinite(n.shape[k]))) n.shape[k] = m.shape[k];
+    got = n;
+  }
+  const whole = () => read(got.skin) !== null && Number.isFinite(got.len) && !!got.hair && !!got.iris && Object.keys(got.shape || {}).length > 9;
+  /** The doll that belongs to what is known. What was not seen is neutral, never taken from the child on the stage. */
+  function dollOf(base) {
+    const l = likeness(got, base);
     if (!Number.isFinite(got.len) && !(got.bald > 0.6)) {
       // nothing of the hair was seen
       Object.assign(l.look, { hair: base.hair, len: base.len });
       l.hairs = [{ hair: base.hair, len: base.len }, ...l.hairs].filter((h, i, L) => L.findIndex((q) => q.hair === h.hair) === i).slice(0, 3);
     }
-    if (like && JSON.stringify(l) === JSON.stringify(like)) return;
-    found(l);
+    return l;
+  }
+  /** Without a skin there is no doll. Half an answer is kept and put together with the next one. */
+  async function measure() {
+    if (asking) return;
+    asking = true;
+    const m = await faceLook();
+    asking = false;
+    why = faceWhy() || null;
+    const begun = parts.size > 0 || state !== 'see';
+    if (dead || state === 'out' || state === 'toy' || state === 'wait' || !m || (like && like.own)) return;
+    take(m, begun && !!like);
+    if (read(got.skin) === null) return;
+    const l = dollOf(NEUTRAL);
+    if (!like) return found(l);
+    if (JSON.stringify(l) === JSON.stringify(like)) return;
+    if (!begun) return found(l);
+    // the doll is already seen: only what is new goes on it, and nothing that a hand has changed
+    const next = { ...own },
+      f = { ...own.f },
+      same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const k of new Set([...Object.keys(l.look), ...Object.keys(like.look)])) if (k !== 'f' && same(own[k], like.look[k])) next[k] = l.look[k];
+    const o = like.look.f || {};
+    for (const k in l.look.f || {}) if ((f[k] || 0) === (o[k] || 0)) f[k] = l.look.f[k];
+    if (Object.keys(f).length) next.f = f;
+    for (const k in next) if (next[k] === undefined) delete next[k];
+    if (same(styles, like.hairs.slice(0, 3))) styles = l.hairs.slice(0, 3);
+    like = l;
+    if (same(next, own)) return;
+    wear(next);
+    if (state === 'doll') {
+      keep();
+      kit.ding(8);
+      help.say();
+    }
   }
   /** Now there is a doll to show. */
   function found(l) {
@@ -462,9 +501,12 @@ export function createMirror(kit, help) {
   }
   /** Nobody could be measured: the person says which skin it is, and goes on from there. */
   function byHand(i) {
-    found({ look: { ...NEUTRAL, skin: i }, hairs: STYLE9.slice(1, 4), own: 1 });
+    const seen9 = { hair: !!got.hair, len: Number.isFinite(got.len) || got.bald > 0.6 };
+    delete got.skin;
+    const l = dollOf({ ...NEUTRAL, skin: i });
+    found({ look: l.look, hairs: seen9.len ? l.hairs : STYLE9.slice(1, 4), own: 1 });
     finish();
-    page = 'hairC';
+    page = !seen9.hair ? 'hairC' : !seen9.len ? 'style' : null; // only what the glass does not know is asked
   }
 
   // ---- rubbing
@@ -606,7 +648,7 @@ export function createMirror(kit, help) {
     why = page = null;
     own = null;
     offer = wanted = false;
-    lack = lost = seen = passes = idle = 0;
+    fill = lack = lost = seen = passes = idle = 0;
     lookT = 0.3;
     state = faceLive() ? 'see' : 'wait';
     age = dark = 0;
@@ -653,7 +695,7 @@ export function createMirror(kit, help) {
     if (page === 'hairC')
       return [
         { id: 'tune-back', name: 'Back', pic: PIC.back, tap: () => open(null) },
-        ...[0, 1, 2, 3, 4, 5, '#8d8a88'].map((c, i) => ({ id: 'mirror-colour-' + i, name: 'Colour of the hair', pic: like9({ hairC: c }), tap: () => ((page = 'style'), change({ ...own, hairC: c }, i + 2)) })),
+        ...[0, 1, 2, 3, 4, 5, '#8d8a88'].map((c, i) => ({ id: 'mirror-colour-' + i, name: 'Colour of the hair', pic: like9({ hairC: c }), tap: () => (Number.isFinite(got.len) ? ((page = null), compare(null)) : (page = 'style'), change({ ...own, hairC: c }, i + 2)) })),
       ];
     if (page === 'style')
       return [
@@ -763,7 +805,7 @@ export function createMirror(kit, help) {
     lost = face ? 0 : lost + dt;
     if (state === 'see' && !like && dark < 1.5 && !kit.covered) {
       lack += dt;
-      if (lack > OFFER && !offer) {
+      if (lack > (got.shape && Object.keys(got.shape).length ? OFFER / 2 : OFFER) && !offer) {
         offer = true;
         kit.ding(5);
         help.say();
@@ -797,10 +839,11 @@ export function createMirror(kit, help) {
 
     if ((face || !like) && state !== 'melt') {
       seen += dt;
-      if (!like || (state === 'see' && !parts.size)) {
+      if (!like || (!like.own && (state === 'see' ? !parts.size || !whole() : fill < 8 && !whole()))) {
         lookT -= dt;
         if (lookT < 0) {
           lookT = like ? 1.4 : 0.5;
+          if (state === 'doll') fill++; // a few more tries for what is still missing
           measure();
         }
       }

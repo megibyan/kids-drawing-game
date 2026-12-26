@@ -927,7 +927,7 @@ function goal(kit) {
   // the golden mirror stands at the left edge of the picture: nobody has to stand behind it
   const left = mirrorOn(kit) ? -1 + 2 * MIRROR.share(kit) : -1,
     arm = left > -1 ? (port ? 0.16 : 0) : 0, // an arm may reach before it
-    hh = Math.max(tall / 1.36, ((x1 - x0) / 2 / th) * tv * (port ? 1.06 : 1.17), left > -1 ? ((x1 - x0 - arm * 2) / (0.95 - left) / th) * tv : 0, port ? 1.75 : 1.28),
+    hh = Math.max(tall / 1.36, ((x1 - x0) / 2 / th) * tv * (port ? 1.06 : 1.17), left > -1 ? ((x1 - x0 - arm * 2) / ((port ? 0.95 : 0.86) - left) / th) * tv : 0, port ? 1.75 : 1.28),
     d = hh / tv,
     y = (onStage(kit) ? 2 * (footOf(kit) - (port ? 0.1 : 0.07)) - 1 : port ? 0.42 : 0.5) * hh, // in the show the feet stay above the audience
     mid = (x0 + x1) / 2,

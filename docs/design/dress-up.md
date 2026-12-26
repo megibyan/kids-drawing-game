@@ -56,15 +56,16 @@ looks into a mirror and there is the doll. One tap inside dress-up; the first ti
 Without a camera, or when the card was closed without a yes, the mirror opens like a door and the editor is behind it. The card comes again after the next start.
 
 **No doll without a measurement.** Until the skin is known the rubbed glass is only golden magic; the wand and the rubbing are remembered and the doll comes by
-itself. Half answers are put together. A picture says what is missing: light, nearer, look here, one at a time. After 10 seconds without a result the skin
+itself. Half answers are put together. When the doll is already out, a fuller answer only fills in what was missing; what is shown or was picked by hand stays. A picture says what is missing: light, nearer, look here, one at a time. After 10 seconds without a result (5 when all but the skin is known) the skin
 can be picked, then colour and style of the hair, from a neutral start and never from the child on the stage.
 
-**What to do** is shown by a hand that really rubs. If nobody helps, it opens the glass by itself after a few strokes.
+**What to do** is shown by a hand that really rubs. What it wipes does not count, so the work stays the child's; only when nobody helps
+for a while does it open the glass itself.
 
 **More like me** (`dress-tune.js`): person on the left, doll on the right, a finger moves the border. Rows for face, eyes, brows, nose (two pages), mouth, beard
 and hair, less and more, in steps of .25. Two more hair styles and a lighter and a darker skin are one tap away. The editor uses the same rows.
 
-**Checks** `t_mirror.mjs find|ask|no|null|late|partial|signs|tune|rub|wand|leave|none`. `null`, `late`, `partial`: never the skin of the child on the stage.
+**Checks** `t_mirror.mjs find|ask|no|null|late|partial|bare|fill|eyes|signs|tune|rub|wand|leave|none`. `null` to `eyes`: never the skin of the child on the stage.
 
 **Proposed, not built: from the door straight to the mirror.** On the door the picture of the dress-up world gets a small golden mirror of its own (at least
 2 cm on the glass) at its edge. A tap opens the world with `{ open: 'mirror' }`; `ready()` in `dress.js` then calls `toMirror(kit, who(kit))`. That makes one tap
