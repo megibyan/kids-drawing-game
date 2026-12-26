@@ -2077,7 +2077,8 @@ export function makeCreature(plan, o = {}) {
           const p = bag.pos,
             l9 = V1.set(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]).applyMatrix4(m.inv).z,
             H9 = B.height(p[k * 3] + B.ox, p[k * 3 + 1] + B.oy);
-          if (H9 > 0.012) p[k * 3 + 2] = m.s * Math.max(H9 + 0.004 + l9 * m.w * 0.8, m.s * p[k * 3 + 2] - 0.02);
+          // on a free drawing never deeper than it lay in older versions; the narrow snout of a picked animal takes it closer
+          if (H9 > 0.012) p[k * 3 + 2] = m.s * Math.max(H9 + (an ? 0.011 : 0.016) + l9 * m.w * 0.8, m.s * p[k * 3 + 2] - (an ? 0.012 : 0));
         }
     });
     // ears and tail the child drew stay until others are chosen

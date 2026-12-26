@@ -185,7 +185,7 @@ const ids = await ev('STAND.ids'),
   all = ids.map((q) => ({ id: q }));
 const PLAY = {
   async all() {
-    for (const k of ['sheet', 'bad', 'front']) await PLAY[k]();
+    for (const k of ['sheet', 'free', 'front']) await PLAY[k]();
   },
   async sheet() {
     const { m, d } = await show('sheet', all, { draw: { drawing: true } });
