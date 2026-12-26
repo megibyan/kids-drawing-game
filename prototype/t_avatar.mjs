@@ -201,8 +201,7 @@ if (part === 'hats') {
   }
 }
 if (part === 'time') {
-  await openRow('hair');
-  await T.act('look-hair-bob');
+  await choose('hair', 'bob');
   await z(1200);
   const m0 = await mem();
   const tap = (id) =>
