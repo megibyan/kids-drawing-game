@@ -172,6 +172,7 @@ function end(kit) {
     X.place.away(false);
     X.place.turn(kit.port);
     X.fx.on(null);
+    X.fx.free();
     V.cam.position.copy(j.cam.p);
     V.cam.quaternion.copy(j.cam.q);
     V.cam.fov = j.cam.f;
@@ -249,7 +250,12 @@ function join(kit, t, there) {
     others: [],
     avoid: [],
     viewer: kit.cam.position,
-    ground: (x, z) => (f.ride ? f.y + (x - c.x) * f.k : wayAt(x, z)),
+    ground: (x, z) => {
+      if (f.ride) return f.y + (x - c.x) * f.k;
+      // at an edge no leg reaches down into the deep
+      const y = wayAt(c.x, c.z);
+      return clamp(wayAt(x, z), y - 0.15, y + 0.15);
+    },
   };
   b.held9 = true;
   c.home = null;
@@ -266,8 +272,8 @@ function arrive(kit) {
   // the curtain is closed: the friends come out on the way
   const V = kit.view;
   J.there = true;
-  J.cam = { p: V.cam.position.clone(), q: V.cam.quaternion.clone(), f: V.cam.fov };
   X.fx.free();
+  J.cam = { p: V.cam.position.clone(), q: V.cam.quaternion.clone(), f: V.cam.fov };
   X.place.away(true);
   kit.world.add(J.land.group);
   X.fx.on(wayAt);
@@ -317,9 +323,9 @@ function build(kit, k, quiet) {
     L = lines.length ? lines : [OFFERS[k]],
     P = planWay(k, L);
   c.clear();
-  if (k === 1) c.fill(easy(P.path));
-  P.more.forEach((l) => redraw(c, l));
   P.lines.forEach((l) => (P.bodies.includes(l) ? c.lantern(l) : redraw(c, l)));
+  if (k === 1 && c.slabs > 1) c.fill(easy(P.path));
+  P.more.forEach((l) => redraw(c, l));
   if (k === 2) {
     c.hang(P.top[0], P.top[1], P.roof + 0.1);
     J.lamp = P.lamp;
@@ -336,7 +342,7 @@ function build(kit, k, quiet) {
 }
 // steep parts are ladders and stand free, so no stones are laid under them
 function easy(path) {
-  const i = path.findIndex((p, n) => n && Math.abs(p[1] - path[n - 1][1]) > 0.24);
+  const i = path.findIndex((p, n) => n && Math.abs(p[1] - path[n - 1][1]) > 0.62);
   return i < 0 ? path : path.slice(0, Math.max(2, i));
 }
 function settle(kit) {
@@ -389,7 +395,10 @@ function pearls(now) {
       // a wave of light runs along the way the finger should go
       const w = J.kit.calm ? 0 : Math.max(0, Math.sin(now * 2.6 - i * 0.32)) ** 6,
         s = 0.055 + 0.035 * w;
-      l.setMatrixAt(i, M.makeScale(s, s, s).setPosition(O[i][0], O[i][1], J.at === 2 ? LAMPZ : 0.55));
+      v.set(O[i][0], O[i][1], J.at === 2 ? LAMPZ : 0.55);
+      // before the dark of the cave, at the same place for the eye
+      if (J.at === 2) v.lerp(J.kit.cam.position, (1.1 - LAMPZ) / (J.kit.cam.position.z - LAMPZ));
+      l.setMatrixAt(i, M.makeScale(s, s, s).setPosition(v));
     }
   }
   l.instanceMatrix.needsUpdate = true;
@@ -564,9 +573,15 @@ function ride(kit, f, dt, now, most) {
     q = clamp((f.u - P.len[i - 1]) / l),
     steep = Math.abs(b[1] - a[1]) / l;
   let w = most ? 0.42 : PACE[s] * (1 - 0.5 * steep) * (J.lead ? 1.35 : 1);
-  if (!most && s === 'hop') {
+  if (!most && s === 'hop' && steep <= 0.8) {
     if (!c.act) c.wish('jump', { h: 0.3 });
     if (!c.air) w *= 0.12;
+  }
+  // a ladder is climbed in small hops: planted feet would stay below
+  const rung = steep > 0.8 && !(s === 'fly' && !most);
+  if (rung) {
+    if (!c.act) c.wish('jump', { h: 0.13 });
+    w = c.air ? (most ? 0.9 : 1.7) : 0.02;
   }
   if (!most && s === 'fly' && !(c.flight > 0.4)) c.flight = 1.2;
   if (!most && s === 'stomp' && !kit.calm && now - (f.beat || 0) > 0.42 && k < 2) {
@@ -576,12 +591,12 @@ function ride(kit, f, dt, now, most) {
   const go = most === undefined || f.u < most;
   if (go) f.u += w * dt;
   c.go = null;
-  c.speed = go ? w : 0;
+  c.speed = go && !rung ? w : 0;
   c.x = lerp(a[0], b[0], q);
   c.z += (0 - c.z) * Math.min(1, dt * 6);
   c.heading += (0.06 - c.heading) * Math.min(1, dt * 7);
   f.y = lerp(a[1], b[1], q) + (k < 2 ? 0.05 + J.bob.x : 0) * smooth(f.u * 3) * smooth((P.all - f.u) * 3);
-  f.k = clamp((b[1] - a[1]) / Math.max(0.02, b[0] - a[0]), -0.9, 0.9);
+  f.k = clamp((b[1] - a[1]) / Math.max(0.02, b[0] - a[0]), -0.42, 0.42);
   if (f.u < P.all) return;
   // over: joy, each in its own way
   f.ride = null;
@@ -651,13 +666,12 @@ function party(kit, dt, now) {
         y = z;
       if (k === 3) {
         // round the nest
-        const q = lerp(-2.55, -0.6, n > 1 ? i / (n - 1) : 0) + (n < 2 ? -0.2 : 0);
-        x = NEST + Math.sin(q * 1.35) * (kit.port ? 1.75 : 2.3);
-        if (n > 1 && i % 2) x = 2 * NEST - x;
-        y = -0.1 + 0.55 * (i % 3);
+        const far = (i >> 1) * (kit.port ? 0.5 : 0.85);
+        x = NEST + (i % 2 ? 1 : -1) * ((kit.port ? 1.45 : 1.75) + far);
+        y = [0.15, 0.15, -0.95, -0.95, 1, 1, 0, 0][i % 8];
       }
       const there = walk(f, x, y, dt);
-      if (there && c.x > NEST && k === 3) c.heading += (2.8 - c.heading) * Math.min(1, dt * 4);
+      if (k === 3 && c.x > NEST + 1 && !c.go) c.heading += (2.8 - c.heading) * Math.min(1, dt * 4);
       if (f === first && there && J.phase === 'go' && !J.lead) reach(kit);
     }
     if (f.ride || f.world.bounds.x1 !== 90) f.world.bounds.x1 = 90;
@@ -747,12 +761,12 @@ function look(kit, dt) {
     k = J.at,
     n = J.party.length,
     first = J.party[k % n].c,
-    W = WAYS[Math.min(k, 3)],
+    W = kit.port && k !== 1 ? { ...WAYS[k], view: WAYS[k].view - (k === 2 ? 0.55 : 0.2) } : WAYS[k],
     busy = J.phase === 'cross' || J.phase === 'test',
     asp = kit.W / kit.H;
   // where the kit has put its camera meanwhile (the screen was turned): that is the place to come home to
-  if (J.last && !J.last.equals(cam.position)) J.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov };
-  let to = busy ? clamp(lerp(first.x, W.view, 0.5) + 0.3, W.view, W.view + (k === 2 ? 1.6 : 0.8)) : Math.min(first.x + 1.1, W.view);
+  if (J.last && J.last.distanceTo(cam.position) > 0.3) J.cam = { p: cam.position.clone(), q: cam.quaternion.clone(), f: cam.fov };
+  let to = busy ? clamp(lerp(first.x, W.view, 0.5) + 0.3, W.view, W.view + (k === 2 ? 1.6 : 0.8)) : first.x > W.stop - 1.3 && !J.lead ? W.view : Math.min(first.x + 1.1, W.view);
   if (J.fingers.size && [...J.fingers.values()].some((F) => F.s)) to = J.x; // under a drawing finger nothing moves
   if (kit.calm) {
     // no sliding: the place changes behind the curtain
@@ -761,7 +775,7 @@ function look(kit, dt) {
       J.cut = 1;
       if (J.dark >= 1) {
         J.x = to;
-        J.cut = 0;
+        J.cut = 2;
         J.party.forEach((f, i) => f.done === k && !f.ride && f.c.place(stopX(k) - 1.4 - slot(i)[0], slot(i)[1], 0.1));
       }
     } else J.x = to;
@@ -777,15 +791,16 @@ function look(kit, dt) {
     fov = port ? 40 : 34,
     tan = Math.tan((fov * Math.PI) / 360),
     dist = port ? clamp(5.9 / (2 * tan * asp), 10.5, 17.5) : low ? 9.6 : 10.8,
+    wide = 1 + (port ? 0.42 : 0.16) * smooth((J.x - CAVE + 3.4) / 2.4) * smooth((CAVE + 4.6 - J.x) / 2.4), // the cave is the biggest thing on the way
     g = HI * smooth((J.x - ROCK + 3.2) / 3.6),
-    lift = port ? 4.6 : 2.5,
-    aim = port ? 0.55 : low ? 0.45 : 1.05;
-  J.half = dist * tan * asp;
+    lift = port ? 3.9 : 2.5,
+    aim = port ? 1.35 * wide : low ? 0.45 : 1.05;
+  J.half = dist * wide * tan * asp;
   if (cam.fov !== fov) {
     cam.fov = fov;
     cam.updateProjectionMatrix();
   }
-  cam.position.set(J.x, g + lift, dist);
+  cam.position.set(J.x, g + lift, dist * wide);
   cam.lookAt(J.x, g + aim, 0);
   cam.updateMatrixWorld(true);
   X.place.follow(J.x);
@@ -913,6 +928,7 @@ export function journeyStep(dt, now, kit) {
   X.fx.free();
   look(kit, dt);
   curtain(kit, dt, !!J.leaving || !!J.cut);
+  if (J.cut === 2) J.cut = 0;
   party(kit, dt, now);
   const c = J.crafts;
   for (let k = 0; k < 2; k++) {

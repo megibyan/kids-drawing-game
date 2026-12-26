@@ -16,21 +16,22 @@ export const RIVER = 7,
   CAVE = 24.5,
   NEST = 32.4,
   LAMPZ = -0.55; // a lamp hangs behind the friends who walk past it
-const WIDE = 1.15;
-const riverAt = (z) => RIVER + 0.16 * z + 0.45 * Math.sin(z * 0.6) * smooth((Math.abs(z) - 1.2) / 2.5),
+const WIDE = 1.15,
+  NEAR = 15; // so far the land comes towards the child; a phone held upright looks far down
+const riverAt = (z) => RIVER + 0.16 * Math.min(z, 5) + 0.45 * Math.sin(z * 0.6) * smooth((Math.abs(z) - 1.2) / 2.5),
   wideAt = (z) => WIDE + 0.12 * Math.sin(z * 1.1 + 1) * smooth((Math.abs(z) - 1) / 2) + smooth((-z - 6) / 10) * 1.4,
-  edgeAt = (z) => ROCK + (z < 0 ? 0.7 * Math.max(z, -5) : 0.45 * z) + 0.25 * Math.sin(z * 1.7) * smooth((Math.abs(z) - 1) / 2),
+  edgeAt = (z) => ROCK + (z < 0 ? 0.7 * Math.max(z, -5) : 0.45 * Math.min(z, 6)) + 0.25 * Math.sin(z * 1.7) * smooth((Math.abs(z) - 1) / 2),
   front = (z) => -0.7 * smooth((z - 2.6) / 3);
 /** The bare land of the journey. */
 export function wayAt(x, z) {
   const far = smooth((-z - 6) / 12),
     y =
       0.04 * Math.sin(x * 0.9) * Math.sin(z * 0.8) +
-      far * (noise(x * 0.09 + 3, z * 0.09 + 5) * 2.4 - 0.7) +
-      smooth((-z - 20) / 22) * 3.4 * noise(x * 0.05 + 9, 2) +
+      (far * (noise(x * 0.09 + 3, z * 0.09 + 5) * 2.4 - 0.7) + smooth((-z - 20) / 22) * 3.4 * noise(x * 0.05 + 9, 2)) *
+        lerp(smooth((Math.abs(x - riverAt(z)) - 2) / 8), 1, smooth((-z - 20) / 8)) +
       front(z) +
       HI * smooth((x - edgeAt(z) + 0.05) / 0.3);
-  return lerp(-1.15, y, smooth((Math.abs(x - riverAt(z)) - wideAt(z) + 0.12) / 0.42));
+  return lerp(lerp(-1.15, y, smooth((-z - 14) / 5)), y, smooth((Math.abs(x - riverAt(z)) - wideAt(z) + 0.12) / 0.42));
 }
 
 // [dinosaur land, rainbow land]
@@ -60,22 +61,19 @@ const LOOK = [
 // ---- a pot for points and triangles
 function pot(rgba = 3) {
   const P = { pos: [], col: [], idx: [] };
-  /** A sheet of (nu + 1) x (nv + 1) points. at(u, v) -> [x, y, z], paint(u, v, p) -> Color, hole(p) true: left open. */
+  /** A sheet of (nu + 1) x (nv + 1) points. at(u, v) -> [x, y, z], paint(u, v, p) -> Color, hole(u, v) true: left open. */
   P.sheet = (nu, nv, at, paint, hole) => {
-    const o = P.pos.length / 3,
-      L = [];
+    const o = P.pos.length / 3;
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const p = at(i / nu, j / nv),
           c = paint(i / nu, j / nv, p);
-        L.push(p);
         P.pos.push(...p);
         P.col.push(c.r, c.g, c.b);
         if (rgba === 4) P.col.push(c.a);
         if (i && j) {
-          const q = o + j * (nu + 1) + i,
-            a = q - nu - 2 - o;
-          if (hole && (hole(L[a]) || hole(L[q - o]))) continue;
+          const q = o + j * (nu + 1) + i;
+          if (hole && hole((i - 0.5) / nu, (j - 0.5) / nv)) continue;
           P.idx.push(q - nu - 2, q - nu - 1, q, q - nu - 2, q, q - 1);
         }
       }
@@ -135,7 +133,7 @@ export function* wayBit(kit, stock, mood, bands) {
   // ---- ground
   {
     const nx = 230,
-      nz = 44,
+      nz = 48,
       pos = [],
       col = [],
       idx = [],
@@ -143,7 +141,7 @@ export function* wayBit(kit, stock, mood, bands) {
       sand = C(L.sand),
       q = C(0);
     for (let j = 0; j <= nz; j++) {
-      const z = lerp(6, -48, (j / nz) ** 1.6),
+      const z = j < 9 ? lerp(NEAR, 2.6, j / 9) : lerp(2.6, -48, ((j - 9) / (nz - 9)) ** 1.5),
         wide = Math.max(0, -z) * 0.75;
       for (let i = 0; i <= nx; i++) {
         const x = lerp(-10 - wide, NEST + 9 + wide, i / nx),
@@ -175,9 +173,9 @@ export function* wayBit(kit, stock, mood, bands) {
         cs = L.water ? L.water.map(C) : bands.map((c) => C(c).lerp(C(0xffffff), 0.28));
       P.sheet(
         14,
-        46,
+        60,
         (u, v) => {
-          const z = lerp(6, -18, v);
+          const z = lerp(NEAR, -18, v);
           return [riverAt(z) + (u * 2 - 1) * (wideAt(z) + 0.35), -0.4, z];
         },
         (u, v) => {
@@ -220,21 +218,21 @@ export function* wayBit(kit, stock, mood, bands) {
     const P = pot(),
       layer = 4;
     P.sheet(
-      84,
+      110,
       22,
       (u, v) => {
-        const z = lerp(6, -13, u),
+        const z = lerp(NEAR, -13, u),
           k = Math.min(1, v / 0.86),
           n = Math.floor(k * layer * 0.999),
           low = wayAt(edgeAt(z) - 1.1, z),
-          out = 0.2 + 0.17 * Math.sqrt(Math.abs(Math.sin(k * layer * Math.PI))) + 0.08 * Math.sqrt(Math.abs(Math.sin(z * 1.9 + n * 1.9))),
+          out = 0.32 + 0.17 * Math.sqrt(Math.abs(Math.sin(k * layer * Math.PI))) + 0.08 * Math.sqrt(Math.abs(Math.sin(z * 1.9 + n * 1.9))),
           back = v > 0.86 ? ((v - 0.86) / 0.14) * 0.8 : 0;
         return [edgeAt(z) - out + back, lerp(low - 0.1, HI + front(z) + 0.03, k ** 0.95) + 0.05 * Math.sin((back / 0.8) * Math.PI), z + 0.35 * (out - back)];
       },
       (u, v) => {
         const k = Math.min(1, v / 0.86),
           n = Math.floor(k * layer * 0.999),
-          z = lerp(6, -13, u);
+          z = lerp(NEAR, -13, u);
         return v > 0.87
           ? top.clone()
           : shade(rock[n % 4], 0.62 + 0.46 * Math.sqrt(Math.abs(Math.sin(k * layer * Math.PI))) - 0.12 * (1 - Math.sqrt(Math.abs(Math.sin(z * 1.9 + n * 1.9)))));
@@ -246,7 +244,16 @@ export function* wayBit(kit, stock, mood, bands) {
 
   // ---- the cave: a round hill, open to the child, with a way through from side to side
   const arch = (a) => [Math.cos(a) * 2.75, Math.max(-0.4, Math.sin(a)) ** 1 * 3.15],
-    door = (p) => p[1] < HI + 2.15 && p[2] < 0.95 && p[2] > -1.15 && Math.abs(p[0] - CAVE) > 1.7,
+    // the way through is a clean square of the sheet, so its edge is a clean line
+    NU = 44,
+    side = (u) => u < 9.2 / NU || u > 1 - 9.2 / NU,
+    inner = (u, z) => {
+      const [x, y] = arch(turnOf(u)),
+        v = clamp((1.1 - z) / 3.4),
+        s = Math.sqrt(Math.max(0, 1 - (v * 0.995) ** 3)),
+        b = 1 + 0.05 * Math.sin(u * 31) * Math.sin(v * 17 + 1);
+      return [CAVE + x * s * b, HI + y * s * b, z];
+    },
     hall = own({ side: THREE.DoubleSide }),
     hill = own({ side: THREE.DoubleSide }),
     turnOf = (u) => lerp(Math.PI + 0.14, -0.14, u);
@@ -255,21 +262,22 @@ export function* wayBit(kit, stock, mood, bands) {
       I = pot(),
       O = pot();
     I.sheet(
-      40,
-      16,
-      (u, v) => {
-        const [x, y] = arch(turnOf(u)),
-          s = Math.sqrt(Math.max(0, 1 - (v * 0.995) ** 3)),
-          b = 1 + 0.05 * Math.sin(u * 31) * Math.sin(v * 17 + 1);
-        return [CAVE + x * s * b, HI + y * s * b, lerp(1.1, -2.3, v)];
-      },
+      NU,
+      17,
+      (u, v) => inner(u, lerp(1.1, -2.3, v)),
       (u, v) => shade(inside[1], 1).lerp(inside[0], 0.5 + 0.5 * Math.sin(u * 22 + v * 5)).lerp(inside[2], 0.5 * smooth(Math.sin(v * 21 + u * 4))),
-      door,
+      (u, v) => side(u) && v < 10 / 17,
     );
     O.sheet(
-      44,
+      NU,
       18,
       (u, v) => {
+        // round the way through the outside meets the inside
+        const i = Math.round(u * NU),
+          j = Math.round(v * 18),
+          low = i <= 9 || i >= NU - 9;
+        if (low && j === 7) return inner(u, -0.9);
+        if ((i === 9 || i === NU - 9) && j < 7) return inner(u, lerp(1.1, -0.9, j / 7));
         const [x, y] = arch(turnOf(u)),
           s = (1.13 + 0.3 * Math.sin(v * 1.9)) * Math.sqrt(Math.max(0, 1 - (v * 0.995) ** 4)),
           b = 1 + 0.06 * Math.sin(u * 19 + 2) * Math.sin(v * 9 + 1);
@@ -280,7 +288,7 @@ export function* wayBit(kit, stock, mood, bands) {
           n = Math.floor(clamp(h) * 6.99);
         return shade(rock[n % 4], 0.8 + 0.25 * Math.abs(Math.sin(h * 6.99 * Math.PI))).lerp(top, smooth((h - 0.72 - 0.07 * Math.sin(u * 40)) / 0.12));
       },
-      door,
+      (u, v) => side(u) && v < 7 / 18,
     );
     yield;
     // the round frame of the mouth
@@ -328,8 +336,8 @@ export function* wayBit(kit, stock, mood, bands) {
         36,
         12,
         (u, v) => {
-          const [x, y] = arch(turnOf(u));
-          return [CAVE + x * v, HI + 0.2 + (y - 0.2) * v, 0.98];
+          const [x, y] = arch(lerp(Math.PI, 0, u));
+          return [CAVE + x * v, HI + y * v, 0.98];
         },
         () => ({ r: c.r, g: c.g, b: c.b, a: 1 }),
       );
@@ -414,32 +422,32 @@ export function* wayBit(kit, stock, mood, bands) {
   }
   for (let i = 0; i < 46; i++) {
     const x = lerp(-8, NEST + 8, (i + R()) / 46),
-      z = i % 5 === 4 ? 2.7 + R() * 0.7 : -2.7 - R() * 5;
+      z = i % 5 === 4 ? 2.7 + R() * 0.7 + (i % 2) * 2.5 : -2.7 - R() * 5;
     if (!dry(x, z, 0.7)) continue;
     if (!mood) ferns.push({ x, z, s: (z > 0 ? 0.45 : 0.75) + R() * 0.6, c: pick(green) });
-    else if (i % 2) for (const [a, b, k] of [[0, 0.3, 1], [-0.9, 0.1, 0.7], [0.95, 0.1, 0.74]]) lumps.push({ x: x + a * 0.5, z, y: wayAt(x, z) + b * 0.5, s: 0.5 * k, c: pick([0xffffff, 0xfff4fa, 0xfaf4ff]) });
+    else if (i % 2) for (const [a, b, k] of [[0, 0.3, 1], [-0.9, 0.1, 0.7], [0.95, 0.1, 0.74]]) lumps.push({ x: x + a * (z > 0 ? 0.22 : 0.5), z, y: wayAt(x, z) + b * (z > 0 ? 0.2 : 0.5), s: (z > 0 ? 0.22 : 0.5) * k, c: pick([0xffffff, 0xfff4fa, 0xfaf4ff]) });
     else flowers.push({ x, z, s: 0.7 + R() * 0.3, r: R() * 0.8 - 0.4, c: pick(pastel) });
   }
   yield;
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 32; i++) {
     // along the water: round stones, or little clouds
     const s = i % 2 ? 1 : -1,
-      z = lerp(4.4, -8.5, i / 23) + (R() - 0.5) * 0.3;
+      z = lerp(8.5, -8.5, i / 31) + (R() - 0.5) * 0.3;
     if (Math.abs(z) < 1.35) continue; // here comes the bridge
-    const k = 0.17 + R() * 0.2;
+    const k = (0.17 + R() * 0.2) * (z > 2 ? 0.75 : 1);
     lumps.push({ x: riverAt(z) + s * (wideAt(z) + 0.22), z, y: -0.12, s: k * 1.3, h: k, c: mood ? pick([0xffffff, 0xfff0fa]) : pick(L.stone) });
   }
-  for (let i = 0; i < 330; i++) {
+  for (let i = 0; i < 380; i++) {
     const x = lerp(-9, NEST + 9, R()),
-      z = R() < 0.3 ? 1.1 + R() * 3 : -1.1 - R() ** 1.3 * 9;
+      z = R() < 0.4 ? 1.1 + R() ** 1.4 * 7 : -1.1 - R() ** 1.3 * 9;
     if (!dry(x, z, 0.3)) continue;
     tufts.push({ x, z, s: 0.14 + R() * 0.16, c: mood ? pick([0xa8e0b0, 0xc8ecb0, 0xb4e0dc]) : pick([0x5cb85c, 0x86c858, 0x48a870]) });
   }
-  for (let i = 0; i < 90; i++) {
-    const near = i > 66,
+  for (let i = 0; i < 130; i++) {
+    const near = i > 106,
       a = R() * TAU,
       x = near ? NEST + Math.cos(a) * (1.35 + R() * 1.3) : lerp(-8, NEST + 8, R()),
-      z = near ? -0.5 + Math.sin(a) * (1.1 + R() * 0.7) : R() < 0.35 ? 1.4 + R() * 2 : -1.4 - R() * 5;
+      z = near ? -0.5 + Math.sin(a) * (1.1 + R() * 0.7) : R() < 0.5 ? 1.4 + R() * 7 : -1.4 - R() * 5;
     if (!dry(x, z, 0.35)) continue;
     flowers.push({ x, z, s: 0.3 + R() * 0.22, r: R() * 0.8 - 0.4, c: mood || i % 3 ? pick(pastel) : pick([0xff8a5c, 0xffc84a, 0xff6f8a]) });
   }
@@ -495,6 +503,9 @@ export function* wayBit(kit, stock, mood, bands) {
     light,
     dispose() {
       group.removeFromParent();
+      const spot = egg.root.children.at(-1); // the soft shadow below it belongs to nobody else
+      spot.geometry.dispose();
+      spot.material.dispose();
       egg.dispose();
       many.forEach((m) => m.dispose());
       mine.forEach((o) => o.dispose());
@@ -506,7 +517,7 @@ export function* wayBit(kit, stock, mood, bands) {
 export const WAYS = [
   { x0: RIVER - 1.4, x1: RIVER + 1.4, y0: 0, y1: 0, stop: RIVER - 2.05, view: RIVER - 0.35 },
   { x0: ROCK - 2, x1: ROCK + 0.45, y0: 0, y1: HI, stop: ROCK - 3, view: ROCK - 1.15 },
-  { x0: CAVE - 3.7, x1: CAVE + 3.7, y0: HI, y1: HI, stop: CAVE - 4.1, view: CAVE - 0.9 },
+  { x0: CAVE - 3.7, x1: CAVE + 3.7, y0: HI, y1: HI, stop: CAVE - 4.1, view: CAVE - 0.6 },
   { stop: NEST - 1.7, view: NEST - 0.35 },
 ];
 /** What lies there as pearls: a round bridge, stairs, a star. */
@@ -561,6 +572,7 @@ export function makeCraft(stock, what, mood, bands, most = 9000) {
     fromV = 0,
     fromI = 0,
     count = 0,
+    slabs = 0,
     lines = [];
   const wood = (mood ? bands : ['#d09a5c', '#bb8044', '#dfae70', '#b0743f']).map((c) => (mood ? C(c).lerp(C(0xffffff), 0.25) : C(c))),
     slab = (mood ? ['#ffffff', '#ffe2f2', '#e2e6ff', '#fff6d8'] : ['#d8c4b4', '#bfa8a4', '#e6d2ba', '#c8b0a0']).map(C),
@@ -645,11 +657,12 @@ export function makeCraft(stock, what, mood, bands, most = 9000) {
   const W = {
     group,
     mesh,
-    get planks() {
-      return count;
+    /** Steps of stone, not the rungs of a ladder. */
+    get slabs() {
+      return slabs;
     },
     clear() {
-      nv = ni = fromV = fromI = count = 0;
+      nv = ni = fromV = fromI = count = slabs = 0;
       lines = [];
       g.setDrawRange(0, 0);
     },
@@ -690,6 +703,7 @@ export function makeCraft(stock, what, mood, bands, most = 9000) {
       return count - was;
     },
     end(s) {
+      if (s.up) (s.steep === null || s.up.length > 3) && s.up.forEach((p) => rung(s, ...p));
       if (s.l.length < 2) W.dot(s.x, s.y);
       else if (glow) ball(s.x, s.y, LAMPZ, 0.115, null);
     },
@@ -738,16 +752,14 @@ export function makeCraft(stock, what, mood, bands, most = 9000) {
       if (W.body) W.body.geometry.dispose();
       W.body = m;
     },
-    /** What was added since the last picture goes to the graphics, nothing else. */
+    /** What is new goes to the graphics, nothing else. Several fingers call this before one picture: three.js clears the ranges once it has sent them, never do it here. */
     show() {
       if (nv === fromV && ni === fromI) return;
       if (nv < fromV) fromV = fromI = 0;
       A.slice(0, 3).forEach((a) => {
-        a.clearUpdateRanges();
         a.addUpdateRange(fromV * a.itemSize, (nv - fromV) * a.itemSize);
         a.needsUpdate = true;
       });
-      A[3].clearUpdateRanges();
       A[3].addUpdateRange(fromI, ni - fromI);
       A[3].needsUpdate = true;
       fromV = nv;
@@ -761,29 +773,55 @@ export function makeCraft(stock, what, mood, bands, most = 9000) {
       if (W.body) W.body.geometry.dispose();
     },
   };
-  function lay(s, x, y, a, d) {
+  function rung(s, x, y, a, d) {
     s.d += d;
-    const lean = Math.abs(Math.atan(Math.tan(a))),
-      ladder = !what || lean > 1.1; // steep: rungs between two rails
-    if (ladder) {
-      const px = -Math.sin(a) * 0.02,
-        py = Math.cos(a) * 0.02;
-      for (const k of [0, 1]) s.r[k] = ring(x - px, y - py, k ? 0.5 : -0.5, a, 0.062, rail, s.steep === false ? -1 : s.r[k]);
-      if (s.d > (what ? 0.24 : 0.19) || s.steep === null) {
+    const px = -Math.sin(a) * 0.02,
+      py = Math.cos(a) * 0.02;
+    if (what) {
+      // a ladder shows its rungs to the child and leans behind the friend who climbs it
+      const nx = -Math.sin(a) * 0.3,
+        ny = Math.cos(a) * 0.3;
+      for (const k of [0, 1]) s.r[k] = ring(x + (k ? nx : -nx), y + (k ? ny : -ny), -0.42, a, 0.07, rail, s.r[k]);
+      if (s.d > 0.25 || s.steep === null) {
         s.d = 0;
-        count++;
-        if (what) bar(x, y, a, 0.5, 0.06, 0.055, wood[count % wood.length]);
-        else bar(x, y, a, 0.56, 0.085, 0.045, wood[count % wood.length]);
+        const c = wood[++count % wood.length];
+        ring(x + nx, y + ny, -0.4, a + Math.PI / 2, 0.055, c, ring(x - nx, y - ny, -0.4, a + Math.PI / 2, 0.055, c, -1));
       }
-    } else {
-      s.r = [-1, -1];
-      if (s.d > 0.3 || s.steep === null) {
-        s.d = 0;
-        count++;
-        bar(x, y - 0.02, 0, 0.52, 0.21, 0.09, slab[count % 4]);
-      }
+      s.steep = true;
+      return;
     }
-    s.steep = ladder;
+    for (const k of [0, 1]) s.r[k] = ring(x - px, y - py, k ? 0.5 : -0.5, a, 0.062, rail, s.r[k]);
+    if (s.d > 0.19 || s.steep === null) {
+      s.d = 0;
+      count++;
+      bar(x, y, a, 0.56, 0.085, 0.045, wood[count % wood.length]);
+    }
+    s.steep = true;
+  }
+  function lay(s, x, y, a, d) {
+    if (!what) return rung(s, x, y, a, d);
+    if (Math.abs(Math.atan(Math.tan(a))) > 1.1) {
+      // upright: a short piece is only the front of a step, a long one becomes a ladder with rungs
+      if (s.up) s.up.push([x, y, a, d]);
+      else if (s.steep) rung(s, x, y, a, d);
+      else s.up = [[x, y, a, d]];
+      if (s.up && s.up.reduce((q, p) => q + p[3], 0) > 0.6) {
+        s.up.forEach((p) => rung(s, ...p));
+        s.up = null;
+      }
+      return;
+    }
+    const step = s.up || s.steep !== false;
+    s.up = null;
+    s.r = [-1, -1];
+    s.d += d;
+    if (s.d > 0.3 || step) {
+      s.d = 0;
+      count++;
+      slabs++;
+      bar(x + (step ? 0.1 : 0), y - 0.05, 0, 0.52, 0.21, 0.09, slab[count % 4]);
+    }
+    s.steep = false;
   }
   W.clear();
   return W;
@@ -853,7 +891,10 @@ export function planWay(what, lines) {
       flip = true;
       L = lines.map((l) => l.map(([x, y]) => [B.x0 + B.x1 - x, y]));
     }
-    dx = B.x1 < ROCK - 0.3 ? ROCK - 0.3 - B.x1 : B.x0 > ROCK - 0.35 ? ROCK - 0.35 - B.x0 - Math.min(wide, 0.3) : 0;
+    // a ladder stands free in front of the rock, so that all of it can be seen
+    const cx = (B.x0 + B.x1) / 2;
+    if (wide < 0.55 && tall > 0.6) dx = clamp(cx, ROCK - 1.9, ROCK - 1.05) - cx;
+    else dx = B.x1 < ROCK - 0.3 ? ROCK - 0.3 - B.x1 : B.x0 > ROCK - 0.35 ? ROCK - 0.35 - B.x0 - Math.min(wide, 0.3) : 0;
   }
   // the highest line over each bit of the way
   const STEP = 0.1,
@@ -921,7 +962,7 @@ export function planWay(what, lines) {
     if (!i) continue;
     const [a, b] = [Math.min(flat[i], flat[i - 1]), Math.max(flat[i], flat[i - 1])],
       j = flat[i] > flat[i - 1] ? i : i - 1;
-    if (b - a > 0.3 && (env[j] === null || low[j] + dy > a + 0.3)) more.push([[at(j) - 0.06, a], [at(j) - 0.02, lerp(a, b, 0.5)], [at(j), Math.min(b, HI + 0.1)]]);
+    if (b - a > 0.6 && (env[j] === null || low[j] + dy > a + 0.3)) more.push([[at(j) - 0.06, a], [at(j) - 0.02, lerp(a, b, 0.5)], [at(j), Math.min(b, HI + 0.1)]]);
   }
   return { lines: L.map((l) => l.map(([a, b]) => [a + dx, b + dy])), more: more.filter((l) => l.length > 1), path, dx, dy, flip, bodies: [] };
 }

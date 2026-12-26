@@ -152,6 +152,8 @@ export function makeFx(kit) {
     },
     /** The camera is put to its place by somebody else in every picture; the trembling goes on. */
     free() {
+      kit.cam.position.x -= off[0];
+      kit.cam.position.y -= off[1];
       off = [0, 0];
     },
     colours(l) {
