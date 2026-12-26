@@ -1,5 +1,5 @@
 // The app icon, drawn with the game's own creatures (creatures.js) in the light of a studio. node logo/icon.mjs renders it; the address says what:
-//   ?v=dino|face|paper|uni|star  the idea     &m=light|dark|tint  the version     &n=1024  the size     &r=2  finer drawing, made smaller again
+//   ?v=dino|face|paper|uni|star|wake  the idea     &m=light|dark|tint  the version     &n=1024  the size     &r=2  finer drawing, made smaller again
 import * as T from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { readCreature, makeCreature } from '../creatures.js';
@@ -16,6 +16,7 @@ Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near:
 const rim = new T.DirectionalLight(0xbfd4ff, 2.2); rim.position.set(4, 3, -3); sc.add(rim, new T.HemisphereLight(0xffffff, 0xffc9a0, 0.5));
 
 // ---------------------------------------------------------------- helpers
+const rnd = ((s) => () => (s = (s * 16807) % 2147483647) / 2147483647)(11);
 const smooth = (p, n = 90, shut = true) => new T.CatmullRomCurve3(p.map(([x, y]) => new T.Vector3(x, y, 0)), shut, 'centripetal').getSpacedPoints(n).map((v) => [v.x, v.y]);
 function paint(base, draw) { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 1024, 1024); g.translate(512, 512); g.scale(1024 / 2.3, -1024 / 2.3); if (draw) draw(g); return c; } // in the units of the drawing
 const spot = (g, x, y, a, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, a * 0.9, 0.3, 0, 7); g.fill(); };
@@ -98,6 +99,24 @@ const IDEAS = {
     living(STAR, { kind: 'pet', map: paint('#ffcf2b', (g) => { spot(g, -0.36, -0.12, 0.1, '#ff9a5a'); spot(g, 0.36, -0.12, 0.1, '#ff9a5a'); }), view: 'front', turn: Math.PI / 2 });
     crayon([[-0.1, 0.05, -0.2], [-0.8, -0.05, -0.1], [-1.15, 0.45, 0], [-0.75, 0.75, 0.05], [-0.65, 0.3, 0.1], [-1.5, 0.05, 0.1]], 0.06, '#ff7fbf', { glow: 0.3 });
     look(0, 0.95, 6.8, 0, 0.2);
+  },
+  // a scribble opens its eyes
+  wake() {
+    const [bg, line, lid, shade] = { c: [['#ff8f7d', '#ff5a66', '#d42c58'], '#ffffff', '#ffd9d2', 0x5a0018], t: [['#ff8f7d', '#ff5a66', '#d42c58'], '#1fbfa5', '#17a08a', 0x5a0018], y: [['#5a7bff', '#3447dc', '#1f2399'], '#ffd02e', '#f0a81c', 0x02001e] }[q.get('c') || 'c'];
+    ground(...bg); wall(-0.9, 0.2, shade);
+    const p = [[-1.3, -0.62, 0.1], [-1.12, -0.86, 0.1], [-0.8, -0.9, 0.1]], n = 78; // the tail of the line, then round and round as a child scribbles
+    for (let i = 0; i < n; i++) { const t = i / n, a = -2.0 + i * 0.62, k = 0.94 - 0.5 * Math.abs(Math.sin(t * 9.5)) * (i % 2 ? 1 : 0.86); p.push([Math.cos(a) * k * 1.08 + 0.05 * Math.sin(i * 0.37), Math.sin(a) * k + 0.05 * Math.cos(i * 0.53), 0.16 * Math.sin(i * 1.1) + 0.3 * (0.94 - k)]); }
+    p.push([0.5, 0.95, 0.1], [0.78, 1.22, 0.1], [1.0, 1.02, 0.1], [0.84, 0.88, 0.12]);
+    const back = new T.Mesh(new T.SphereGeometry(0.86, 64, 48), new T.MeshStandardMaterial({ color: lid, roughness: 0.8 })); back.scale.set(1.08, 1, 0.16); back.position.z = -0.1; back.castShadow = back.receiveShadow = true; sc.add(back);
+    crayon(p, 0.062, line, { n: 2600, glow: line === '#ffffff' ? 0.12 : 0.05 });
+    const mat = (c, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: 0.25, clearcoat: 0.8, ...o }), ball = (r0, m, x, y, z, to = sc, flat = 1) => { const e = new T.Mesh(new T.SphereGeometry(r0, 64, 48), m); e.position.set(x, y, z); e.scale.z = flat; e.castShadow = e.receiveShadow = true; to.add(e); return e; };
+    for (const [s, open] of [[-1, 1.2], [1, 1.02]]) {
+      const e = new T.Group(); e.position.set(s * 0.36, 0.1, 0.62); sc.add(e); ball(0.34, mat('#ffffff'), 0, 0, 0, e, 0.7);
+      ball(0.215, mat('#a3611a'), -s * 0.03 + 0.03, 0.02, 0.125, e, 0.62); ball(0.165, mat('#120c1c'), -s * 0.03 + 0.03, 0.02, 0.17, e, 0.62); const b = new T.MeshBasicMaterial({ color: 0xffffff }); ball(0.055, b, -0.05, 0.1, 0.262, e, 0.5); ball(0.025, b, 0.09, -0.05, 0.268, e, 0.5);
+      const cap = new T.Mesh(new T.SphereGeometry(0.365, 64, 32, 0, 7, 0, Math.PI * 0.5), new T.MeshStandardMaterial({ color: lid, roughness: 0.6, side: T.DoubleSide })); cap.scale.z = 0.86; cap.rotation.x = -open; cap.castShadow = true; e.add(cap);
+    }
+    crayon([[-0.3, -0.34, 0.66], [-0.16, -0.5, 0.72], [0.02, -0.55, 0.74], [0.2, -0.49, 0.72], [0.33, -0.32, 0.66]], 0.042, '#2a1020');
+    look(0.0, 0.1, 7.6, 0.2, 0.1);
   },
 };
 /** Where the drawing's own middle lies in the scene. */
