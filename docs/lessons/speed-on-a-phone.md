@@ -18,3 +18,15 @@ inside an app on a phone, not on a Mac.
 - Measure with a different random line in every shader, otherwise the cache hides the problem.
 - After the change: room visible after 3-6 s on the very first launch (drawing works after 0.3-0.8 s), about 1 s later; 11.7 ms per picture instead of 19.9.
   Not measured: iPad, other iPhones, a hot phone over a long time.
+
+## What a shader costs on a new device (app in a simulator that never ran the game)
+
+- **Reading a texture is the dear part, not the calculating.** One large material cut off line by line: 20 ms without any texture, about 220 ms with the
+  first one, about 700 ms with shadow and surroundings. Taking out lamps, loops or unused functions changed nothing. A blur of three lines costs 270 ms.
+- So a good stand-in reads no texture, and merging two shaders is no gain if the merged one reads one texture more ("has a picture" was tried: nothing won).
+- Each *different* fragment shader costs. A different switch with the same resulting text costs 1-8 ms.
+- **First picture = stand-ins only.** Hidden samples and things of several materials asked for dear shaders behind the cover, and one tiny shader waited
+  behind them. The pane nobody draws on had eight shaders of its own before the first picture.
+- **A stand-in must paint like its material.** If the colour is worked out in the shader, a plain stand-in is white (leaves, grass, cloth, no eyes).
+  `userData.paints` lets the stand-in use the same code for colour and shape. Look at the first picture while the large shaders are held back.
+- three.js did not report a stand-in whose shader failed to link: the cape was simply missing. Ask `getShaderInfoLog` and `getProgramInfoLog` yourself.
