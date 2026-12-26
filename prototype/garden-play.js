@@ -1158,7 +1158,7 @@ export function playStep(dt, now, kit, g) {
     }
   }
   // ---- somebody has an idea
-  if ((S.dueIn -= dt) > 0) return;
+  if ((S.dueIn -= dt) > 0 || g.pets().some((q) => kit.body(q).c.star9)) return; // one is being changed: nobody runs off before it
   S.dueIn = 0.6;
   const pets = g.pets(),
     night = g.night > 0.5,

@@ -600,6 +600,10 @@ function seats(kit) {
     }
     c.home = { x: at.x, z: at.z, r: pets.length > 5 ? 0.22 : 0.4 };
     had.push(c.home);
+    if (pets.some((q) => q.b.c.star9)) {
+      b.away = 0; // one is being changed: the others stay out of its way and come back afterwards
+      continue;
+    }
     if (shown && b.fresh <= 0 && !c.stay && !c.go && !b.held9 && b.busy <= 0 && Math.hypot(c.x - at.x, c.z - at.z) > 0.3) c.wish('go', { x: at.x, z: at.z });
     // back from a visit
     const away = Math.hypot(c.x - at.x, c.z - at.z) > 0.6 && !c.go && !c.hold && !c.stay && c.mode === 'awake' && b.busy <= 0;
