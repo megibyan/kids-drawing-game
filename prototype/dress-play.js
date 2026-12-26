@@ -3,14 +3,14 @@
 import { THREE, clamp, lerp, PIC, pic, crayon, badge } from './worldkit.js';
 import { setPic, ART } from './dress-pics.js';
 import { MOODS, SETS } from './dress-stage.js';
-import { voiceOn, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep, voiceDrop } from './voice.js';
+import { voiceOn, voiceCan, voiceReady, voiceRest, voiceLevel, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep, voiceDrop } from './voice.js';
 
 const PI = Math.PI,
   INK = '#1b2a63',
   LONG = 30, // seconds, the longest scene
   MOST = 6, // plays on the shelf
   r2 = (v) => Math.round(v * 100) / 100;
-export const MODES = { studio: 1, scene: 1, rec: 1, premiere: 1 };
+export const MODES = { studio: 1, scene: 1, rec: 1, heard: 1, premiere: 1 };
 
 // ---------------------------------------------------------------- what a drawn thing can do
 export const MOVES = { stand: 'It stands still', walk: 'It hops', fly: 'It flies', swim: 'It swims', sway: 'It sways' };
@@ -36,7 +36,8 @@ export function pieceBody(t, kit) {
   b.root.remove(form);
   inner.add(form);
   b.root.add(inner);
-  let face = null;
+  let face = null,
+    talk = 0; // how wide the mouth is open: the voice of the child
   const paintFace = () => {
     if (face) {
       face.removeFromParent();
@@ -103,6 +104,18 @@ export function pieceBody(t, kit) {
       mouth.position.copy(m.applyMatrix4(back));
       mouth.position.z += R * 0.12;
       G.add(mouth);
+      const open = new THREE.Group(),
+        hole = new THREE.Mesh(BALL(), M.dark),
+        tongue = new THREE.Mesh(BALL(), M.pink);
+      hole.scale.set(1, 1, 0.3);
+      tongue.scale.set(0.6, 0.42, 0.2);
+      tongue.position.set(0, -0.48, 0.18);
+      open.add(hole, tongue);
+      open.position.copy(mouth.position);
+      open.position.y -= R * 0.5;
+      open.visible = false;
+      G.add(open);
+      Object.assign(G.userData, { mouth, open, R });
     }
     G.traverse((o) => o.isMesh && ((o.userData.noShadow = 1), (o.castShadow = false)));
     inner.add(G);
@@ -125,6 +138,8 @@ export function pieceBody(t, kit) {
     halt() {
       st.to = null;
     },
+    /** Speaks, 0..1; it has to be told again for every picture. */
+    say: (v) => (talk = v),
     step(dt) {
       const m = t.data.move || 'stand',
         r = b.root.position,
@@ -165,6 +180,7 @@ export function pieceBody(t, kit) {
         y += Math.sin(PI * f) * 0.34 * calm;
         inner.rotation.y = kit.calm ? 0 : f * PI * 2 * (st.trick ? 1 : 0);
       }
+      sy *= 1 + talk * 0.07 * calm;
       inner.position.y = y;
       inner.rotation.z = rz - st.lean;
       inner.scale.set(1 / Math.sqrt(sy), sy, 1);
@@ -173,7 +189,14 @@ export function pieceBody(t, kit) {
         if (st.blink < -0.13) st.blink = 1.8 + Math.random() * 3;
         const c = st.blink < 0 ? 0.12 : 1;
         for (const e of face.userData.eyes) e.scale.y = lerp(e.scale.y, c, 0.6);
+        const { mouth, open, R } = face.userData;
+        if (open) {
+          open.visible = talk > 0.05;
+          mouth.visible = !open.visible;
+          if (open.visible) open.scale.set(R * (0.75 + talk * 0.25), R * (0.25 + talk * 0.95), R);
+        }
       }
+      talk = 0;
     },
     change: () => false,
     dispose() {
@@ -187,6 +210,7 @@ const mats = () =>
     (shared ||= {
       white: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }),
       dark: new THREE.MeshStandardMaterial({ color: 0x1b1a2e, roughness: 0.2 }),
+      pink: new THREE.MeshStandardMaterial({ color: 0xff7a94, roughness: 0.4 }),
       ball: new THREE.SphereGeometry(1, 20, 14),
       smile: new THREE.TorusGeometry(1, 0.16, 8, 18, PI * 0.8).rotateZ(PI * 1.1),
     }),
@@ -315,6 +339,17 @@ const over = (base, small, x = 46, y = 46, s = 34) =>
         : [[[17, 17]], [[11, 17], [23, 17]], [[17, 11], [11, 22], [23, 22]]][n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.400" fill="${INK}"/>`).join('')
     }</svg>`,
   photo = (u, s = 78) => `<img src="${u}" width="${s}" height="${s}" style="border-radius:16px;object-fit:cover;display:block" alt="">`,
+  // the microphone, in the same language as the button for the sound: grey with a red cross is off
+  MIC_ART = (c = '#ff5fa2', l = INK) =>
+    `<rect x="17.500" y="6" width="13" height="22" rx="6.500" fill="${c}" stroke="${l}" stroke-width="2.400"/><path d="M18 13.500h5M18 18.500h5" stroke="#fff" stroke-width="2"/><path d="M12 22c0 15 24 15 24 0M24 33.500V41M16.500 41.500h15" stroke="${l}" stroke-width="3" fill="none"/>`,
+  WAVES = '<path d="M8 13c-2.500 4-2.500 8 0 12M40 13c2.500 4 2.500 8 0 12" stroke="#ff8a1f" stroke-width="3" fill="none"/>',
+  MIC = pic(MIC_ART() + WAVES),
+  MIC_OFF = pic(MIC_ART('#c3cadb', '#7a85a6') + '<path d="M9 9l30 30M39 9L9 39" stroke="#e0343f" stroke-width="4.200"/>'),
+  /** Moves with the loudness: see `voices` below. */
+  MIC_LIVE = `<svg aria-hidden="true" width="104" height="104" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round" style="max-width:none;max-height:none;overflow:visible"><circle data-ring cx="24" cy="24" r="21" fill="#ffd257" fill-opacity=".55"/><circle data-ring cx="24" cy="24" r="17" fill="#ffb03a" fill-opacity=".6"/><g data-mouthpiece>${MIC_ART()}</g></svg>`,
+  /** This scene has a voice in it. */
+  BUBBLE = `<svg width="32" height="32" viewBox="0 0 34 34"><path d="M17 3c9 0 14 5 14 11.500S26 26 17 26c-1.500 0-3-.200-4.300-.500L6 31l1-8c-2.600-2-4-5-4-8.500C3 8 8 3 17 3z" fill="#fff" stroke="${INK}" stroke-width="2.200" stroke-linejoin="round"/><g stroke="#ff5fa2" stroke-width="3.400" stroke-linecap="round"><path data-bar d="M11 12v5"/><path data-bar d="M17 9v11"/><path data-bar d="M23 12v5"/></g></svg>`,
+  spoken = (h) => `<span style="position:relative;display:block">${h}<span style="position:absolute;left:-4px;top:-4px">${BUBBLE}</span></span>`,
   REC = (mic) =>
     pic(
       `<circle cx="24" cy="24" r="17" fill="#fff"/><circle cx="24" cy="24" r="12.500" fill="#ff3b4e"/>${mic ? '<rect x="21" y="16" width="6" height="10" rx="3" fill="#fff"/><path d="M18 23c0 8 12 8 12 0M24 29v3" stroke="#fff" stroke-width="1.800" fill="none"/>' : ''}`,
@@ -343,6 +378,7 @@ function mend(p) {
     if (!(s.mood >= 0 && s.mood < MOODS.length)) s.mood = 0;
     if (s.len && !(LIST(s.who) && LIST(s.from) && LIST(s.tr) && s.from.length >= s.who.length && s.from.every(LIST) && s.tr.every(LIST))) s.len = 0;
     if (s.voice && typeof s.voice !== 'string') s.voice = 0;
+    for (const k of ['vat', 'vl']) if (s[k] !== undefined) s[k] = clamp(+s[k] || 0, 0, LONG);
   }
   return true;
 }
@@ -354,7 +390,13 @@ function tidyUp(st) {
 /** help: { kids(kit), figure(kit, id), bring(kit), wall(kit) } */
 export function createPlays(kit, help) {
   tidyUp(kit.state);
-  let taking = '', // the name of the take that is being recorded or put away
+  const takes = new Set(); // the names of the takes that are being recorded or put away
+  let aired = 0,
+    airing = false, // a voice sounds now
+    talker = null, // whose mouth moves with it: whoever was led last
+    lev = 0, // how loud it is, made smooth
+    bubble = null,
+    soft = false,
     asleep = false, // the door or a card was before the place
     away = null, // who waits outside while a scene is shown
     play = null, // the one in hand
@@ -390,10 +432,22 @@ export function createPlays(kit, help) {
       /* then there is none */
     }
     for (const m of old.matchAll(/"voice":"([\w-]+)"/g)) names.push(m[1]);
-    if (taking) names.push(taking);
+    names.push(...takes);
     voiceKeep(names);
     kit.save();
   };
+  const firstOf = (ids) => {
+    const L = ids.map(get).filter(Boolean);
+    return (L.find((t) => t.kind === 'child') || L[0] || {}).id || null;
+  };
+  const el = (q) => document.querySelector('.xt.wk ' + q),
+    pop = (id) => {
+      const e = el(`[data-act="${id}"]`);
+      if (!e) return;
+      e.classList.remove('pop');
+      void e.offsetWidth;
+      e.classList.add('pop');
+    };
   const place = (t, x, z) => {
     const p = pos(t),
       f = fig(t);
@@ -448,7 +502,7 @@ export function createPlays(kit, help) {
     run = null;
     show();
     hands.clear();
-    voiceHush();
+    hush();
   }
 
   // ---- from one room to the next
@@ -487,6 +541,13 @@ export function createPlays(kit, help) {
     else lineUp();
     kit.mode('scene');
     kit.play('open');
+    if (!voiceOn() && voiceCan())
+      start(
+        (function* () {
+          yield* sleep(1.6); // once, when the curtain is open: here is something to try
+          if (!kit.hasTray && kit.stage === 'scene') pop('mic');
+        })(),
+      );
   }
   function begin(kind) {
     const story = STORIES[kind],
@@ -510,59 +571,125 @@ export function createPlays(kit, help) {
   }
 
   // ---- playing and keeping it
+  const hush = () => {
+    aired++;
+    airing = false;
+    voiceHush();
+  };
+  /** The voice of a scene, from t seconds after its beginning. It began a moment later than the scene: a microphone needs time to open. */
+  const speak = (s, t) => {
+    const my = ++aired;
+    airing = false;
+    voicePlay(s.voice, Math.max(0, t - (s.vat || 0))).then((ok) => my === aired && (airing = ok));
+  };
+  function listenIn(R) {
+    R.take = `${play.id}-${at}-${Date.now().toString(36)}`.replace(/[^\w-]/g, '_').slice(-40);
+    takes.add(R.take);
+    voiceRecord(R.take).then((ok) => {
+      if (rec !== R) return;
+      if (ok) {
+        R.live = true;
+        R.at = r2(R.t);
+      } else R.dead = true;
+    });
+  }
   function record() {
     quiet();
     homes();
-    const s = scene(),
-      A = actors().filter((t) => pos(t));
-    rec = {
-      t: 0,
-      who: A.map((t) => t.id),
-      from: A.map((t) => [r2(pos(t).x / wide()), r2(pos(t).z)]),
-      tr: [],
-      last: {},
-      mic: voiceOn(), // stopped even when it had not begun yet, or it would go on alone
-    };
+    const A = actors().filter((t) => pos(t)),
+      R = (rec = {
+        t: 0,
+        who: A.map((t) => t.id),
+        from: A.map((t) => [r2(pos(t).x / wide()), r2(pos(t).z)]),
+        tr: [],
+        last: {},
+        mic: voiceReady(), // stopped even when it had not begun yet, or it would go on alone; its sign is there before it opens
+      });
+    talker = firstOf(R.who);
     kit.mode('rec');
-    [2, 4, 7].forEach((n, i) => kit.ding(n, i * 0.12));
-    const R = rec;
-    if (R.mic) voiceRecord((taking = `${play.id}-${at}-${Date.now().toString(36)}`.replace(/[^\w-]/g, '_').slice(-40)));
-    s.now = undefined;
+    if (R.mic) {
+      kit.ding(4, 0, 0.05); // short and soft: the microphone hears it
+      listenIn(R);
+    } else [2, 4, 7].forEach((n, i) => kit.ding(n, i * 0.12));
   }
-  function stopRec() {
+  /** Only the voice, anew: the scene runs as it was played and the child speaks to it. The old voice stays until the new one is kept. */
+  function dub() {
+    if (!play || !scene().len || kit.stage !== 'heard') return;
+    if (!voiceOn()) return kit.askVoice && kit.askVoice(dub);
+    voiceRest(false);
+    quiet();
+    const s = scene(),
+      R = (rec = { t: 0, dub: true, mic: true, wait: true, who: [], from: [], tr: [], last: {} });
+    kit.mode('rec');
+    listenIn(R);
+    start(
+      (function* () {
+        yield* until(() => R.live || R.dead, 3.5);
+        R.wait = false;
+        if (R.live) yield* again(s, R);
+        if (rec === R) stopRec();
+      })(),
+    );
+  }
+  /** shut: something stands before the place now (the door, a card, the panel): nothing may sound. */
+  function stopRec(shut) {
     if (!rec) return;
     const R = rec,
       s = scene(),
-      p = play,
-      i = at;
+      p = play;
     rec = null;
     hands.clear();
-    if (s.len && R.t < 1 && !R.tr.length) {
+    if (R.t < 1 && (R.dub || (s.len && !R.tr.length))) {
       // the red button by accident, twice: the scene that was there stays
       if (R.mic) voiceDrop();
-      taking = '';
+      takes.delete(R.take);
       kit.play('close');
-      return studio(p);
+      return R.dub && !shut ? heard() : studio(p);
     }
-    s.who = R.who;
-    s.from = R.from;
-    s.tr = R.tr;
-    s.len = r2(clamp(R.t, 1, LONG));
-    s.pic = snap() || s.pic;
-    if (!p.pic || i === 0) p.pic = s.pic;
-    const take = taking;
+    if (!R.dub) {
+      s.who = R.who;
+      s.from = R.from;
+      s.tr = R.tr;
+      s.len = r2(clamp(R.t, 1, LONG));
+      s.pic = snap() || s.pic;
+      if (!p.pic || at === 0) p.pic = s.pic;
+    }
+    const kept = { done: !R.mic };
     if (R.mic)
       voiceStop().then((n) => {
-        s.voice = n > 0.4 ? take : 0;
-        if (taking === take) taking = '';
+        if (n > 0.4) {
+          s.voice = R.take;
+          s.vat = R.at || 0;
+          s.vl = r2(n);
+        } else if (!R.dub) s.voice = 0;
+        takes.delete(R.take);
+        kept.done = true;
         save();
         kit.say();
       });
     else s.voice = 0;
     kit.play('applause');
     kit.place.clap(2);
-    studio(p);
+    if (R.live && !R.dead && !shut) heard(kept);
+    else studio(p);
     save();
+  }
+  /** The scene is shown at once, with the voice: so a child finds out what the microphone was for. */
+  function heard(kept) {
+    quiet();
+    homes();
+    kit.place.show(true);
+    kit.place.curtain(1);
+    kit.mode('heard');
+    start(
+      (function* () {
+        if (kept) {
+          yield* until(() => kept.done, 4);
+          yield* sleep(kit.calm ? 0.5 : 1);
+        }
+        yield* again(scene());
+      })(),
+    );
   }
   function snap() {
     try {
@@ -572,7 +699,7 @@ export function createPlays(kit, help) {
         q = V.renderer.domElement,
         n = Math.min(q.width, q.height * 0.8);
       c.width = c.height = 170;
-      c.getContext('2d').drawImage(q, (q.width - n) / 2, clamp(q.height * 0.42 - n / 2, 0, q.height - n), n, n, 0, 0, 170, 170);
+      c.getContext('2d').drawImage(q, (q.width - n) / 2, clamp(q.height * 0.55 - n / 2, 0, q.height - n), n, n, 0, 0, 170, 170);
       return c.toDataURL('image/jpeg', 0.78);
     } catch (e) {
       return null;
@@ -581,20 +708,23 @@ export function createPlays(kit, help) {
   const note = (id, a, b, c) => {
     if (!rec) return;
     const k = rec.who.indexOf(id);
-    if (k >= 0) rec.tr.push(c === undefined ? [r2(rec.t), k, a, b] : [r2(rec.t), k, a, b, c]);
+    if (k < 0) return;
+    talker = id;
+    rec.tr.push(c === undefined ? [r2(rec.t), k, a, b] : [r2(rec.t), k, a, b, c]);
   };
   function doTrick(t, name) {
-    const f = fig(t);
+    const f = fig(t),
+      kit9 = rec && rec.mic ? { play() {} } : kit; // the microphone would hear it; it sounds when the scene is shown
     if (f) {
       f.mover.stop();
       f.mover.yaw = 0;
       f.mover.flyR = kit.port ? 0.5 : 0.95;
       f.mover.play(name);
-      kit.play(name === 'fly' || name === 'twirl' || name === 'flap' ? 'whoosh' : 'surprise');
+      kit9.play(name === 'fly' || name === 'twirl' || name === 'flap' ? 'whoosh' : 'surprise');
     } else {
       const b = kit.body(t);
       if (b && b.trick) b.trick();
-      kit.play('squeak');
+      kit9.play('squeak');
     }
     const p = pos(t);
     if (p) kit.burst(p.x, 1.2, p.z + 0.3, 12, 1.2);
@@ -607,37 +737,44 @@ export function createPlays(kit, help) {
       if (b && b.follow) b.follow(x, z, y ?? null);
     }
   }
-  /** One scene, just as it was played. */
-  function* again(s) {
+  /** One scene, just as it was played. R: the child speaks to it just now; then it goes on until the last word. */
+  function* again(s, R) {
     const w = wide(),
-      T = s.who.map(get);
+      T = s.who.map(get),
+      voice = !R && s.voice,
+      end = voice ? Math.max(s.len + 0.4, (s.vat || 0) + (s.vl || 0) + 0.2) : s.len + 0.4;
     T.forEach((t, k) => t && place(t, s.from[k][0] * w, s.from[k][1]));
-    let loud = kit.sound;
+    talker = firstOf(s.who);
+    let loud = kit.sound,
+      said = false,
+      word = 0;
     asleep = false;
-    if (s.voice && loud) voicePlay(s.voice);
+    if (voice && !loud) pop('sound'); // that is why nobody hears it
     let n = 0;
-    for (let t = 0; t < s.len + 0.4; t += yield) {
-      if (s.voice && (asleep || loud !== kit.sound)) {
+    for (let t = 0; t < end || (R && t < LONG && (t < 3 || t - word < 0.9)); t += yield) {
+      if (R && lev > 0.18) word = t;
+      if (voice && (asleep || loud !== kit.sound)) {
         asleep = false;
         loud = kit.sound; // the button for the sound holds for the voice as well
-        loud ? voicePlay(s.voice, t) : voiceHush();
+        said = false;
+        hush();
+      }
+      if (voice && loud && !said && t >= (s.vat || 0)) {
+        said = true;
+        speak(s, t);
       }
       for (; n < s.tr.length && s.tr[n][0] <= t; n++) {
         const [, k, a, b, c] = s.tr[n],
           q = T[k];
         if (!q) continue;
+        talker = q.id;
         if (a === 'a') doTrick(q, b);
         else send(q, a * w, b, c);
         const p = pos(q);
         if (p) kit.place.aim(p.x, p.z);
       }
     }
-    voiceHush();
-  }
-  function look() {
-    quiet();
-    kit.mode('scene');
-    start(again(scene()));
+    if (!R) hush();
   }
   function* gala(p) {
     const P = kit.place,
@@ -748,7 +885,26 @@ export function createPlays(kit, help) {
   }
   function buttons() {
     const stage = kit.stage;
-    if (stage === 'rec') return [{ id: 'rec-stop', name: 'Finished', pic: STOP, bg: '#ff3b4e', big: 1, tap: stopRec }];
+    if (stage === 'rec')
+      return [
+        ...(rec && rec.mic
+          ? [
+              rec.dead
+                ? { id: 'mic-live', name: 'The microphone is off', pic: MIC_OFF, big: 1, tap: () => pop('mic-live') }
+                : { id: 'mic-live', name: 'The microphone hears you', pic: MIC_LIVE, big: 1, tap: () => pop('mic-live') },
+            ]
+          : []),
+        { id: 'rec-stop', name: 'Finished', pic: STOP, bg: '#ff3b4e', big: 1, tap: () => stopRec() },
+      ];
+    if (stage === 'heard') {
+      const s = scene();
+      return [
+        { id: 'stop', name: 'Back', pic: PIC.back, tap: () => (quiet(), kit.mode('scene')) },
+        { id: 'look', name: 'Look at this scene', pic: EYE, tap: () => heard() },
+        ...(voiceCan() ? [{ id: 'dub', name: s.voice ? 'Speak to it once more' : 'Speak to it', pic: s.voice ? over(MIC, tiny(ART.again, 36), 46, 44, 36) : MIC, bg: '#ffe3ef', tap: dub }] : []),
+        { id: 'good', name: 'Ready', pic: PIC.check, bg: '#1f9d57', gap: 1, tap: () => studio() },
+      ];
+    }
     if (stage === 'premiere')
       return [
         { id: 'stop', name: 'Back', pic: PIC.back, tap: endShow },
@@ -775,8 +931,9 @@ export function createPlays(kit, help) {
             kit.say();
           },
         },
-        ...(s.len ? [{ id: 'look', name: 'Look at this scene', pic: EYE, tap: look }] : []),
-        { id: 'rec', name: s.len ? 'Play it anew' : 'Play it now', pic: REC(voiceOn()), bg: '#ffd9dd', gap: 1, tap: record },
+        ...(s.len ? [{ id: 'look', name: 'Look at this scene', pic: EYE, tap: () => heard() }] : []),
+        ...(voiceCan() ? [{ id: 'mic', name: voiceReady() ? 'The microphone is on' : 'The microphone is off', pic: voiceReady() ? MIC : MIC_OFF, bg: voiceReady() ? '#ffe3ef' : '', tap: micTap }] : []),
+        { id: 'rec', name: s.len ? 'Play it anew' : 'Play it now', pic: REC(voiceReady()), bg: '#ffd9dd', gap: 1, tap: record },
       ];
     }
     const next = play.scenes.findIndex((s) => !s.len);
@@ -785,7 +942,7 @@ export function createPlays(kit, help) {
       ...play.scenes.map((s, i) => ({
         id: 'scene-' + i,
         name: ['First scene', 'Second scene', 'Third scene'][i],
-        pic: over(s.pic ? photo(s.pic) : setPic(s.set), dotsOf(i, s.len)),
+        pic: ((h) => (s.len && s.voice ? spoken(h) : h))(over(s.pic ? photo(s.pic) : setPic(s.set), dotsOf(i, s.len))),
         on: i === next,
         tap: () => enter(i),
       })),
@@ -805,6 +962,90 @@ export function createPlays(kit, help) {
       ...(done() ? [{ id: 'premiere', name: 'The premiere', pic: GO, bg: '#1f9d57', gap: 1, tap: premiere }] : []),
     ];
   }
+  function micTap() {
+    const now = () => {
+      kit.ding(voiceReady() ? 7 : 2);
+      kit.say();
+      pop('mic');
+    };
+    if (!voiceOn()) return kit.askVoice && kit.askVoice(now);
+    voiceRest(voiceReady());
+    now();
+  }
+  /** While the child speaks and when it is heard again: the microphone grows, the doll that was led last moves its mouth, a bubble is beside it. */
+  const V3 = new THREE.Vector3();
+  function voices(dt) {
+    const mic = !!(rec && rec.mic),
+      l = mic || airing ? voiceLevel() : -1,
+      to = Math.max(0, l);
+    lev += (to - lev) * (1 - Math.exp(-dt * (to > lev ? 26 : 11)));
+    if (lev < 0.01) lev = 0;
+    if (soft !== (mic || airing)) {
+      soft = mic || airing;
+      if (kit.soft) kit.soft(soft);
+    }
+    if (mic) {
+      // it stopped by itself (a phone call, no permission any more): the sign must not tell that it goes on
+      rec.lost = rec.live && l < 0 ? (rec.lost || 0) + dt : 0;
+      if (rec.lost > 0.7) rec.dead = true;
+      if (rec.dead && !rec.told) {
+        rec.told = true;
+        kit.say();
+      }
+      const m = el('[data-mouthpiece]');
+      if (m) {
+        const size = (e, k) => e.setAttribute('transform', `translate(24 24) scale(${k.toFixed(3)}) translate(-24 -24)`),
+          br = kit.calm ? 0 : Math.sin(rec.t * 3) * 0.025;
+        size(m, 0.74 + lev * 0.3);
+        m.parentNode.querySelectorAll('[data-ring]').forEach((e, i) => size(e, (i ? 0.92 : 0.95) + br + lev * (i ? 0.45 : 0.75)));
+      }
+    }
+    const t = talker && get(talker);
+    if (!lev || !t || !pos(t)) return say9();
+    const f = fig(t),
+      b = kit.body(t),
+      wideOpen = clamp(lev * 1.15 * (0.82 + 0.18 * Math.sin(kit.now * 21)));
+    if (f) {
+      const F = f.body.face;
+      if (F && F.uMouth) {
+        // by turns wide and round, as with a, o, a: a small face on a phone has to show it
+        const m = F.uMouth.value;
+        m.x = Math.max(m.x, wideOpen * 1.25);
+        m.z = Math.max(m.z, Math.min(1, lev * 2) * (0.45 + 0.35 * Math.sin(kit.now * 6.3)));
+      }
+      if (f.body.at && !kit.calm) f.body.bones[f.body.at.head].rotateX(-lev * 0.13); // the mover sets the head anew for every picture
+    } else if (b.say) b.say(wideOpen);
+    if (f && f.body.at) f.body.bones[f.body.at.head].getWorldPosition(V3);
+    else V3.copy(pos(t)).setY(pos(t).y + (b.inner ? b.inner.position.y : 0) + 0.45);
+    say9(kit.px(V3));
+  }
+  /** The bubble beside the head of whoever speaks: the same sign as on the picture of a scene with a voice. p: where, or nothing. */
+  function say9(p) {
+    if (!p || lev < 0.06) {
+      if (bubble && bubble.style.opacity !== '0') bubble.style.opacity = 0;
+      return;
+    }
+    const root = document.querySelector('.xt.wk');
+    if (!root) return;
+    if (!bubble || bubble.parentNode !== root) {
+      if (bubble) bubble.remove();
+      bubble = document.createElement('div');
+      bubble.setAttribute('aria-hidden', 'true');
+      bubble.style.cssText = 'position:absolute;left:0;top:0;width:76px;height:76px;pointer-events:none;transform-origin:15% 90%;transition:opacity .15s';
+      bubble.innerHTML = BUBBLE.replace(/width="32" height="32"/, 'width="76" height="76"');
+      // above the place, below the buttons
+      root.insertBefore(bubble, root.children[3] || null);
+    }
+    const left = p[0] > kit.W - (kit.port ? 190 : 230), // there the buttons are
+      k = 0.72 + lev * 0.42,
+      off = kit.port ? 34 : 44;
+    bubble.style.opacity = 1;
+    bubble.style.transform = `translate(${(p[0] + (left ? -off : off) - 11).toFixed(1)}px,${(p[1] - 112).toFixed(1)}px) scale(${left ? -k : k},${k.toFixed(3)})`;
+    bubble.querySelectorAll('[data-bar]').forEach((e, i) => {
+      const h = 2 + lev * (i === 1 ? 7 : 4.5) * (0.75 + 0.25 * Math.sin(kit.now * 19 + i * 2));
+      e.setAttribute('d', `M${11 + i * 6} ${(14.5 - h).toFixed(1)}V${(14.5 + h).toFixed(1)}`);
+    });
+  }
   function magic() {
     const w = wide();
     for (let i = 0; i < 6; i++) kit.burst((Math.random() - 0.5) * w * 1.7, 1 + Math.random() * 1.3, 0.4, 24, 2);
@@ -816,9 +1057,10 @@ export function createPlays(kit, help) {
   function touch(type, id, p) {
     const stage = kit.stage;
     if (!MODES[stage] && type !== 'down') hands.delete(id); // the finger let go while something was chosen
-    if (!play || (stage !== 'scene' && stage !== 'rec' && stage !== 'premiere' && stage !== 'studio')) return false;
+    if (!play || (stage !== 'scene' && stage !== 'rec' && stage !== 'heard' && stage !== 'premiere' && stage !== 'studio')) return false;
     if (type === 'down') {
-      const t = stage === 'scene' || stage === 'rec' ? kit.at(p) : null,
+      const t = stage === 'scene' || (stage === 'rec' && !(rec && rec.dub)) ? kit.at(p) : null,
+        still = rec && rec.mic, // the microphone would hear it
         a = t && get(t.id);
       if (stage === 'scene' && run) quiet();
       const h = { p, q: p, a, moved: false, w: 0 };
@@ -828,12 +1070,13 @@ export function createPlays(kit, help) {
         h.off = [g[0] - p[0], g[1] - p[1]];
         const inner = kit.body(a).inner;
         h.y0 = inner ? inner.position.y : 0;
-        kit.ding(5, 0, 0.05);
+        if (rec) talker = a.id;
+        if (!still) kit.ding(5, 0, 0.05);
       } else {
         const f = kit.floorAt(p);
         kit.sparkle(p, 10);
         if (f) kit.burst(clamp(f[0], -3, 3), 0.5, clamp(f[1], -1, 1), 10, 1.1);
-        kit.ding(1 + ((Math.random() * 6) | 0), 0, 0.05);
+        if (!still) kit.ding(1 + ((Math.random() * 6) | 0), 0, 0.05);
       }
       return true;
     }
@@ -889,10 +1132,10 @@ export function createPlays(kit, help) {
     },
     /** The door or a photo card stands before the place. */
     rest() {
-      if (kit.stage === 'rec' && rec) return stopRec();
+      if (kit.stage === 'rec' && rec) return stopRec(true);
       asleep = true;
       hands.clear();
-      voiceHush();
+      hush();
     },
     /** The world is left, or another save has arrived. */
     close() {
@@ -900,7 +1143,11 @@ export function createPlays(kit, help) {
       rec = null;
       play = null;
       run = null;
-      voiceHush();
+      hush();
+      if (bubble) bubble.remove();
+      bubble = null;
+      if (soft && kit.soft) kit.soft(false);
+      soft = false;
     },
     ready() {
       if (!play || !MODES[kit.stage]) return;
@@ -919,7 +1166,10 @@ export function createPlays(kit, help) {
       return !!play;
     },
     step(dt) {
-      if (!play) return;
+      if (!play) {
+        if (soft || lev) voices(dt); // the music comes back, the bubble goes
+        return;
+      }
       if (back && kit.stage === 'play' && !kit.job && !kit.hasTray) {
         back = false;
         hands.clear();
@@ -927,9 +1177,11 @@ export function createPlays(kit, help) {
         kit.mode('scene');
       }
       if (kit.stage === 'rec' && rec) {
-        rec.t += dt;
+        if (rec.mic && kit.covered) return stopRec(true); // behind the panel of the grown-ups nobody sees the sign
+        if (!rec.wait) rec.t += dt;
         if (rec.t >= LONG) return stopRec();
       }
+      voices(dt);
       if (kit.stage === 'scene' || kit.stage === 'rec')
         for (const h of hands.values()) {
           if (!h.a || !h.go || !kit.find(h.a.id) || !pos(h.a)) continue;
