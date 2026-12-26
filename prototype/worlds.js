@@ -395,7 +395,13 @@ export function worlds(options) {
     );
   }
   function open() {
-    if (door || dead || flying) return;
+    if (door || dead) return;
+    if (flying) {
+      // the picture still covers a place that is being finished; its buttons can be touched already, and every touch is answered
+      const fly = flying;
+      flying = null;
+      fly.end();
+    }
     const [top, right, bottom, left] = notch(),
       rest = (v) => {
         if (now && now.pause) now.pause(v);
