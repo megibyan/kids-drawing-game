@@ -8,6 +8,7 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Turning the phone, sharpness, taps next to a friend](turning-and-sharpness.md)
 - [Never wait for ever for the graphics](never-wait-for-ever.md)
 - [Speed on a phone: shaders, stand-ins, the cost of a picture](speed-on-a-phone.md)
+- [What a full place costs](cost-of-a-full-place.md): crowds, glass, nearest edge, one piece of work per picture
 - [Draw new things from the numbers that are saved](draw-from-saved-numbers.md)
 - [A desktop browser hides faults of the app](desktop-browser-hides-app-faults.md)
 - [Saves of several worlds and iCloud](saves-of-several-worlds.md)
