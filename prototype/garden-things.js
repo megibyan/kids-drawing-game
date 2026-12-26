@@ -717,5 +717,5 @@ export function buildBoat(art, place, mat) {
   k.translate(mast, H + 0.08, -0.2);
   solid.push(wood(place, k, 0xffc93d));
   const mid = low[n >> 1];
-  return { Q, body: all(painted), solid: mergeGeometries(solid), half: (b - a) / 2, x: (a + b) / 2, wide: B, seat: lerp(mid, rim[n >> 1][1], 0.45), deck, H, water: mid + (rim[n >> 1][1] - mid) * 0.32 };
+  return { Q, body: all(painted), solid: mergeGeometries(solid), half: (b - a) / 2, x: (a + b) / 2, wide: B, seat: lerp(mid, rim[n >> 1][1], 0.66), deck, H, water: mid + (rim[n >> 1][1] - mid) * 0.32 };
 }

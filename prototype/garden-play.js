@@ -464,6 +464,7 @@ function makeSwing(t, kit) {
   /** Hangs on a tree if there is one with a bough at the right height, else it stands in its own frame. */
   me.seek = (to = null) => {
     const P = me.root.position,
+      W = walls(kit, t),
       had = t.data.on;
     let best = null;
     for (const q of G.plants()) {
@@ -479,7 +480,10 @@ function makeSwing(t, kit) {
         let y = 0;
         for (let i = 0; i < 26 && !y; i++) if (local(x, b.root.position.y + 0.5 + i * 0.1) < 0.06) y = 0.5 + i * 0.1;
         if (y < 1.15 * me.K() || y > 2.7 || local(x, b.root.position.y + y + 0.25) > 0.12) continue; // prettier-ignore
-        const e = Math.abs(d) + (q.id === had ? -5 : 0) + Math.abs(x) * 0.2 + (Math.abs(x) > reach(kit, fz) - 0.7 ? 9 : 0) - (P.x - x) * d * 0.001;
+        // a swing behind the house is seen by nobody
+        const f = kit.cam.position.z,
+          hid = q.id !== had && W.some((w) => w.b.play && w.z > fz && Math.abs(x - (w.x * (f - fz)) / (f - w.z)) < w.hw + 0.35);
+        const e = Math.abs(d) + (hid ? 9 : 0) + (q.id === had ? -5 : 0) + Math.abs(x) * 0.2 + (Math.abs(x) > reach(kit, fz) - 0.7 ? 9 : 0) - (P.x - x) * d * 0.001;
         if (!best || e < best.e) best = { e, q, d, y, foot: [fx, fz] };
       }
     }
@@ -692,9 +696,9 @@ function makeBoat(t, kit) {
     const b = kit.body(kit.find(v.pet)),
       z = sizes(b),
       two = stateOf(G).visits.filter((q) => q.t === t.id).length > 1,
-      room = b9.half * (two ? 0.95 : 1.6) * me.k() * fit9,
+      room = b9.half * (two ? 0.8 : 1.5) * me.k() * fit9,
       fit = clamp(Math.min(room / z.w, (1.05 * me.k()) / z.h), 0.24, 1),
-      x = b9.x + (v.x9 = near(v.x9 ?? 0, two ? (v.seat ? 0.46 : -0.46) : 0, 6, 0.016)) * b9.half;
+      x = b9.x + (v.x9 = near(v.x9 ?? 0, two ? (v.seat ? 0.4 : -0.4) : 0, 6, 0.016)) * b9.half;
     if (b.c.mode !== 'sit') b.c.wish('sit');
     if (v.a > v.long) v.done = 1;
     hull.updateWorldMatrix(true, false);
@@ -756,6 +760,7 @@ function placeFor(t, kit, me) {
     for (let i = -10; i <= 10; i++) {
       const x = (i / 10) * e;
       let c = 0.5 * Math.abs(z - like) + 0.12 * Math.abs(x);
+      if (!kit.port && e > 0) c += 9 * Math.max(0, x / e - 0.74); // on a wide glass the buttons for time and picture are there
       for (const q of list) {
         const ox = hw + q.hw - Math.abs(x - q.x),
           oz = hz + q.hz - Math.abs(z - q.z);
@@ -1123,7 +1128,7 @@ export function playStep(dt, now, kit, g) {
     v.w = (v.w || 0) + dt;
     if (v.phase === 'go' || v.phase === 'run') {
       const c = b.c;
-      if (me.held9 || kit.chosen === q) end(kit, S, v, false);
+      if (me.held9 || kit.chosen === q || (g.night > 0.6 && !v.called && v.kind !== 'house')) end(kit, S, v, false);
       else if (v.arrived || v.w > 5.5) {
         if (v.w > 5.5 && !v.called && far(kit, q, ...v.goal) > 1.6) end(kit, S, v, false);
         else mount(kit, v, b);

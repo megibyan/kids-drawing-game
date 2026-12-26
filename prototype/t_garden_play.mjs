@@ -195,7 +195,8 @@ const PARTS = {
     await T.ev('G.kit.setTime(0);0');
     await z(6000);
     await T.pic('night');
-    ok('at night only the house is used', (await play()).every((v) => v.kind === 'house' || v.phase === 'down' || v.called));
+    const nn = await play();
+    ok('at night only the house is used: ' + nn.map((v) => v.kind + ' ' + v.phase + (v.called ? '!' : '')).join(), nn.every((v) => v.kind === 'house' || v.phase === 'down' || v.called));
   },
   async leave() {
     await pets(only ? 1 : 8);
@@ -233,6 +234,103 @@ const PARTS = {
     if ((await T.d()).stage === 'chosen') await T.act('chosen');
     ok('back to the garden', (await T.d()).stage === 'play');
     await T.pic('after');
+  },
+  async speed() {
+    // run it alone (quiet.sh): what the playground costs with 12 animals, and how long the picture stands still when a thing is made
+    await back();
+    await put('tree', TREE, -1.3, -2, { s: 1.5 });
+    await pets(12);
+    await z(3000);
+    const look = () =>
+      T.ev(
+        `new Promise((r) => { const L = []; let a = performance.now(); const f = () => { const q = performance.now(); L.push(q - a); a = q; if (L.length < 150) requestAnimationFrame(f); else { L.sort((x, y) => x - y); const i = G.kit.renderer.info; r({ ms: +(L.reduce((x, y) => x + y) / L.length).toFixed(1), p95: +L[142].toFixed(1), calls: i.render.calls, tri: i.render.triangles, prog: i.programs.length }); } }; f(); })`,
+      );
+    console.log('   12 animals alone   ', JSON.stringify(await look()));
+    await T.ev('G.kit.burst(0, 0.5, 0, 4);0'); // the sparks of the kit have their own shader, that is not to be counted here
+    await z(300);
+    for (const [i, k] of KINDS.entries()) {
+      const a = JSON.stringify(BAD[k].map((l) => shaky(l)));
+      const r = await T.ev(
+        `new Promise((r) => { const p0 = G.kit.renderer.info.programs.length, art = G.kit.artFrom(${a}, { base: '#4a9dff' }), q = performance.now(); G.kit.add('${k}', { art, x: ${-1 + i * 0.5}, z: ${-1.5 + (i % 3) * 0.6}, data: { want: '${k}' } }); const made = performance.now() - q; let n = 0, m = 0, l = performance.now(); const f = () => { const e = performance.now(); m = Math.max(m, e - l); l = e; if (++n < 12) requestAnimationFrame(f); else r({ made: +made.toFixed(1), longest: +m.toFixed(1), shaders: G.kit.renderer.info.programs.length - p0 }); }; requestAnimationFrame(f); })`,
+      );
+      console.log('   ' + k.padEnd(7), JSON.stringify(r));
+      ok('no new shader', r.shaders === 0);
+    }
+    await z(5000);
+    console.log('   with all five things', JSON.stringify(await look()));
+  },
+  async pond() {
+    // a drawn pond takes the boat, a tree takes the swing; both go along when pond or tree are carried away or thrown away
+    await back();
+    const tree = await put('tree', TREE, 0.9, -2.2, { s: 1.6 });
+    const pond = await T.ev(`(() => { const p = ${JSON.stringify(ring(0, 0, 1, 0.55, 40))}; return G.kit.add('path', { x: -0.7, z: -0.2, s: 1, data: { pts: [p], pond: true } }).id; })()`);
+    await pets(3);
+    const boat = await make('boat'),
+      swing = await make('swing');
+    const where = () => T.ev(`Object.fromEntries(G.kit.things.map((t) => [t.id, { on: t.data.on, x: G.kit.body(t).root.position.x, z: G.kit.body(t).root.position.z }]))`);
+    let w = await where();
+    ok('the boat is on the pond', w[boat].on === pond && Math.hypot(w[boat].x - w[pond].x, w[boat].z - w[pond].z) < 0.8);
+    ok('the swing hangs on the tree', w[swing].on === tree);
+    await on('boat');
+    await on('swing');
+    await z(1800);
+    await T.pic('pond');
+    // the animal in the boat is thrown away
+    const gone = await T.ev(`(() => { const id = G.kit.garden.play.visits.find((v) => v.kind === 'boat').pet; G.kit.remove(G.kit.find(id)); return id; })()`);
+    await z(600);
+    ok('its place is free again', !(await play()).some((v) => v.pet === gone));
+    await T.ev(`G.kit.remove(G.kit.find('${pond}'));G.kit.remove(G.kit.find('${tree}'));0`);
+    await z(1800);
+    w = await where();
+    ok('without tree and pond they stand by themselves', !w[boat].on && !w[swing].on);
+    await T.pic('alone');
+    // painted anew and drawn anew
+    const id = await make('house');
+    await z(500);
+    for (const how of ['recolour', 'redraw']) {
+      const t = (await T.d()).things.find((q) => q.id === id);
+      if ((await T.d()).stage !== 'chosen') await T.tap(t.x, t.y);
+      await z(300);
+      if (!(await T.has(how))) { ok('button ' + how, false); continue; } // prettier-ignore
+      await T.act(how);
+      await z(500);
+      if (how === 'recolour') {
+        await T.act('col-3');
+        const P = (await T.d()).paper;
+        await T.drag(Array.from({ length: 12 }, (_, i) => [P[0] - P[2] * 0.35 + i * P[2] * 0.06, P[1] - P[2] * 0.35]), 10);
+      } else {
+        await T.draw(shaky([[0.3, 0.5], [0.3, 0.85], [0.55, 0.85], [0.55, 0.3]]), 4); // prettier-ignore
+        await T.act('ready');
+        await z(700);
+      }
+      await T.pic(how + '-table');
+      if ((await T.d()).stage === 'paint') await T.act('done');
+      await z(900);
+      await T.pic(how);
+      ok(how + ': still one house', (await T.ev(`G.kit.things.filter((t) => t.kind === 'house').length`)) === 1 && (await T.d()).things.find((q) => q.id === id).alive);
+    }
+  },
+  async old() {
+    // a garden saved by the page from before the playground (OLD=out/w-garden-old.html) opens here with the same things at the same places
+    const O = await open({ world: 'garden', size, name: 'play-old', page: process.env.OLD || 'out/w-garden-old.html' });
+    const add = (kind, l, x, zz, s, data = {}) => O.ev(`G.kit.add('${kind}', { art: G.kit.artFrom(${JSON.stringify(l.map((q) => fine(q)))}, { base: '#58a83e' }), x: ${x}, z: ${zz}, s: ${s}, data: ${JSON.stringify(data)} }).id`);
+    await add('tree', TREE, -1, -1.8, 1.2);
+    await add('flower', TREE, 0.9, -0.6, 0.8);
+    await add('animal', CAT, 0.2, 0.4, 0.8);
+    await z(1200);
+    await O.ev('G.kit.save();dispatchEvent(new Event("pagehide"));0');
+    await z(900);
+    const all = await O.ev('JSON.stringify(Object.fromEntries(Object.entries(localStorage)))'),
+      a = (await O.d()).things.map((t) => [t.kind, t.id, t.s, t.parts.join()]);
+    await O.end();
+    // (the page that puts the save there is empty and must not write over it when it goes)
+    const N = await open({ world: 'garden', size, name: 'play-old2', seed: `() => { const o = ${all}; for (const k in o) localStorage.setItem(k, o[k]); Storage.prototype.setItem = () => 0; }` });
+    await z(1500);
+    const b = (await N.d()).things.map((t) => [t.kind, t.id, t.s, t.parts.join()]);
+    ok(`the old garden is the same (${b.length} things)`, b.length === 3 && JSON.stringify(a) === JSON.stringify(b));
+    ok('all alive', (await N.d()).things.every((t) => t.alive));
+    await N.clean();
+    await N.end();
   },
   async weird() {
     for (const k of KINDS)
