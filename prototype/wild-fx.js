@@ -26,6 +26,7 @@ const flat = (map, more) =>
     map,
     vertexColors: true,
     transparent: true,
+    forceSinglePass: true, // flat: nothing lies behind itself
     depthWrite: false,
     side: THREE.DoubleSide,
     polygonOffset: true,

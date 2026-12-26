@@ -7,19 +7,28 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PIC, clamp, lerp } from './worldkit.js';
-import { withLook, lookOf } from './dress-body.js';
+import { withLook, HAIRS } from './dress-body.js';
+import { hand } from './worldkit-ui.js';
+import { getHelp } from './help.js';
+import { PARTS, SIGNS, alikePic, partButton, tonePic, tuneRow } from './dress-tune.js';
 import { faceOf, EDIT } from './dress-pics.js';
-import { faceOn, faceStart, faceStop, faceLive, faceLook } from './face.js';
-import { likeness } from './likeness.js';
+import { faceOn, faceStart, faceStop, faceLive, faceLook, faceWhy } from './face.js';
+import { likeness, read } from './likeness.js';
 
 const PI = Math.PI,
   TAU = PI * 2,
   MASK = 160, // px of the canvas that remembers where was rubbed
   GRID = 14,
-  ENOUGH = 0.5, // so much of the glass rubbed: the rest goes by itself
+  ENOUGH = 0.42, // so much of the glass rubbed: the rest goes by itself
   WIDE = 0.34, // a child's face from ear to ear is as wide as this on the doll
   AT = [0, 0.875 - 0.775, 0], // the middle of the doll's face, seen from its neck
-  GIVE_UP = 9; // s without a picture
+  GIVE_UP = 9, // s without a picture
+  OFFER = 10, // s without a result: then the skin can be picked by hand. Half of it when all but the skin is known
+  NEXT = 0.8; // so far away is the neighbour of a skin: one can just see it
+// Somebody nobody has measured yet. Never the child on the stage: a doll with its skin would look like a result.
+const NEUTRAL = { hair: 'tousle', len: 1, hairC: 2, eye: 'round', iris: 1, skin: 3, extra: 0 },
+  SKIN9 = [0, 2, 3, 5, 7, 9, 11],
+  STYLE9 = [['fuzz', 0], ['tousle', 0], ['bowl', 1], ['bob', 1], ['long', 2], ['wavy', 2], ['curly', 1]].map(([hair, len]) => ({ hair, len }));
 const smooth = (t) => ((t = clamp(t)), t * t * (3 - 2 * t));
 
 // ---------------------------------------------------------------- what it is made of
@@ -27,7 +36,7 @@ const HEAD = 'varying vec2 vP;';
 const VERT = `${HEAD}void main(){vP=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 const OVAL = `uniform vec2 uAB;uniform float uT,uOut,uK;float oval(vec2 p){vec2 q=p/uAB;float l=length(q);return (l-1.)*l/max(length(q/uAB),1e-4);}
   float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}`;
-const GLASS = `${HEAD}${OVAL}uniform sampler2D uVid,uMask;uniform vec2 uFace,uHead;uniform float uZoom,uSee,uEdge;uniform vec4 uRip[4];
+const GLASS = `${HEAD}${OVAL}uniform sampler2D uVid,uMask;uniform vec2 uFace,uHead;uniform float uZoom,uSee,uEdge,uHave;uniform vec4 uRip[4];
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
   void main(){
     float d=oval(vP); if(d>.004)discard;
@@ -41,9 +50,13 @@ const GLASS = `${HEAD}${OVAL}uniform sampler2D uVid,uMask;uniform vec2 uFace,uHe
     vec3 c=texture2D(uVid,clamp(uv,.002,.998)).rgb;
     float sw=n2(vP*7.+vec2(uT*.25,-uT*.18))+.5*n2(vP*15.-uT*.3);
     vec3 silver=mix(vec3(.34,.42,.72),vec3(.86,.9,1.),smoothstep(.35,1.1,sw+vP.y*.5));
-    silver+=vec3(1.,.95,.8)*pow(h21(floor(vP*70.)),60.)*(.5+.5*sin(uT*4.+h21(floor(vP*70.)+3.)*40.));
+    silver+=vec3(1.,.95,.8)*pow(h21(floor(vP*70.)),60.)*smoothstep(.5,.1,length(fract(vP*70.)-.5))*(.5+.5*sin(uT*4.+h21(floor(vP*70.)+3.)*40.));
     c=mix(silver,c,in1);
-    float a=1.-hole;
+    // where was rubbed before anything is known: only magic, never a doll that is somebody else
+    vec2 cell=floor(vP*34.),spk=fract(vP*34.)-.5;float tw=h21(cell+7.);
+    vec3 magic=mix(vec3(.98,.72,.36),vec3(1.,.93,.72),smoothstep(.3,1.2,sw))+vec3(1.,.95,.8)*smoothstep(.34,.0,length(spk))*step(.72,tw)*(.5+.5*sin(uT*5.+tw*60.));
+    c=mix(c,magic,hole*(1.-uHave));
+    float a=1.-hole*uHave;
     // the glass: a bright slant, darker towards the frame, and gold where the picture melts
     float slant=smoothstep(.05,.0,abs(vP.x+vP.y*.55+.13))*.10+smoothstep(.016,.0,abs(vP.x+vP.y*.55+.04))*.09;
     float dark=smoothstep(-.09,0.,d);
@@ -82,7 +95,7 @@ const over = (fragmentShader, uniforms) =>
   });
 let frameGeo = {};
 /** The golden frame round an oval a x b: a thick and a thin ring, pearls, leaves at the sides and a star on top. */
-function frameShape(a, b) {
+export function frameShape(a, b) {
   const key = a + 'x' + b;
   if (frameGeo[key]) return frameGeo[key];
   const L = [],
@@ -147,6 +160,7 @@ const uniforms = (vid, mask) => ({
   uZoom: { value: 0.9 },
   uSee: { value: 0 },
   uEdge: { value: 1 },
+  uHave: { value: 0 },
   uRip: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) },
 });
 const grey = () => {
@@ -163,7 +177,8 @@ export function mirrorSamples() {
 }
 
 // ---------------------------------------------------------------- the mirror
-/** help = { fig(), kid(), castKid, put(look), begin, say(), away() }: the figure, the child as it looks now, saving a look, and what follows when it is over. */
+/** help = { fig(), kid(), cast(), put(look), begin, say(), away(), pane(), toy }: the figure, the child as it looks now, saving a look, and what follows when it is over.
+    toy: there is no camera, or no leave to use it. Then the mirror only opens like a door, and the editor is behind it. */
 export function createMirror(kit, help) {
   const own9 = document.createElement('canvas'),
     vid = new THREE.Texture(),
@@ -176,18 +191,35 @@ export function createMirror(kit, help) {
     gold = goldMat();
   let frame = null,
     port = null,
-    state = 'wait', // wait -> see -> melt -> doll -> out
+    state = help.toy ? 'toy' : 'wait', // wait -> see -> melt -> doll -> out, or toy -> out
     age = 0,
     dark = 0, // s without a picture
     face = null, // smoothed, as it came with the last picture
     seen = 0, // s with a face in the glass
     lookT = 0.5,
     asking = false,
-    like = null, // { look, hairs } the last measured likeness
+    like = null, // { look, hairs } the last measured likeness. As long as it is null no doll is shown
+    got = {}, // what single tries have found so far
+    why = null, // the reason a try gave: 'dark', 'far', 'none', 'turned', 'slow'
+    fill = 0, // tries since the doll is out
+    lack = 0, // s in the glass without a result
+    offer = false, // the skin can be picked by hand
+    wanted = false, // the child has rubbed enough or used the wand: the doll comes as soon as there is one
+    lum = 1, // how bright the picture is
+    count = 0,
+    jumps = [], // the face was suddenly somewhere else: there are two
+    page = null, // the open row of choices
+    cmp = null, // where the picture and the doll meet, -1..1; null: only the doll
+    auto = 0, // where the border was put by itself
+    idle = 0, // s since a finger was in the glass
+    pass = -1, // the hand that shows how: 0..1
+    passes = 0,
+    lost = 0, // s without a face
     own = null, // the look that was shown last, and is kept at the end
-    shownHair = 0,
+    styles = [], // [worn now, the two others]
     kept = false,
     parts = new Set(),
+    shown9 = new Set(), // what only the hand wiped to show it: that work still belongs to the child
     rung = 0,
     melt = 0,
     fingers = new Map(), // every finger rubs for itself: a palm on the glass stops nobody
@@ -195,8 +227,7 @@ export function createMirror(kit, help) {
     starting = false,
     mouth = 0,
     kiss = 0,
-    dead = false,
-    first = true;
+    dead = false;
   const spots = []; // holes that grow after a tap: { x, y, t }
   c.width = c.height = MASK;
   vid.colorSpace = THREE.SRGBColorSpace;
@@ -220,7 +251,9 @@ export function createMirror(kit, help) {
     g.fillStyle = '#000';
     g.fillRect(0, 0, MASK, MASK);
     mask.needsUpdate = true;
+    cmp = null;
     parts.clear();
+    shown9.clear();
     spots.length = 0;
     rung = melt = 0;
   };
@@ -263,6 +296,82 @@ export function createMirror(kit, help) {
     help.put({ ...own });
   };
 
+  // ---- the pictures over the glass: what is missing, the hand that shows how, the knob between person and doll
+  const bubble = (css) => {
+      const e = document.createElement('div');
+      e.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .25s;${css}`;
+      return e;
+    },
+    sign = bubble('width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:70px;background:#fff;border:6px solid #ffc638;box-sizing:border-box;display:grid;place-items:center;box-shadow:0 6px 18px rgba(20,10,50,.45)'),
+    knob = bubble('width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:36px;background:#ffc638;border:4px solid #fff;box-sizing:border-box;box-shadow:0 4px 12px rgba(20,10,50,.45);display:grid;place-items:center'),
+    finger = document.createElement('canvas');
+  finger.width = 260;
+  finger.height = 300;
+  finger.style.cssText = 'position:absolute;left:0;top:0;width:130px;height:150px;margin:-18px 0 0 -40px;pointer-events:none;opacity:0;transition:opacity .25s';
+  sign.dataset.sign9 = '';
+  knob.dataset.knob9 = '';
+  knob.innerHTML = '<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 12L5 24l11 12M32 12l11 12-11 12"/></svg>';
+  {
+    const x = finger.getContext('2d');
+    x.scale(2, 2);
+    hand(x, 40, 18, 0.8, true);
+  }
+  const put9 = (e, on, x, y, s = 1) => {
+    const o = on ? '1' : '0';
+    if (e.style.opacity !== o) e.style.opacity = o;
+    if (!on) return;
+    const p = help.pane && help.pane();
+    if (p && e.parentNode !== p) p.append(e);
+    const q = kit.px(V9.set(glass.position.x + x, glass.position.y + y, glass.position.z));
+    e.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) scale(${s.toFixed(3)})`;
+  };
+  const V9 = new THREE.Vector3(),
+    tiny = document.createElement('canvas');
+  tiny.width = tiny.height = 8;
+  let told = null;
+  /** What keeps the mirror from knowing who is there, or null. */
+  function missing() {
+    if (state !== 'see' || dark > 1.5) return null;
+    if (jumps.length > 2) return 'two';
+    if (like) return null;
+    if (lum < 0.13 || why === 'dark') return 'dark';
+    if (lost > 1.4) return 'none';
+    if (face && (face.w < 0.15 || why === 'far')) return 'far';
+    if (why === 'none' || why === 'turned' || lack > 4.5 || (wanted && lack > 2.5)) return 'none';
+    return null;
+  }
+  function overlay(dt) {
+    const m = missing();
+    if (m && m !== told) {
+      sign.innerHTML = SIGNS[m];
+      kit.ding(3);
+    }
+    if (m !== told) sign.dataset.sign9 = m || '';
+    told = m;
+    const A = AB();
+    put9(sign, !!m, 0, -A.y * 0.66, kit.calm ? 1 : 1 + 0.05 * Math.sin(U.uT.value * 4));
+    put9(knob, state === 'doll' && cmp !== null, (cmp || 0) * A.x, -A.y * 0.62);
+    // the hand rubs a little itself: what it leaves behind says more than any picture. Nobody helps for long? Then it ends the work.
+    idle += dt;
+    const guide = getHelp().guide && state === 'see' && !!like && !m && !fingers.size && !spots.length;
+    if (!guide) pass = -1;
+    else if (pass < 0 && idle > (passes ? 2.6 : 0.35)) pass = 0;
+    if (pass >= 0) {
+      pass += dt / 1.7;
+      const t = Math.min(1, pass),
+        x = Math.sin(t * PI * 3 + (passes & 1 ? PI : 0)) * 0.6 * A.x,
+        y = (0.34 - 0.6 * t - 0.12 * (passes % 3)) * A.y;
+      if (passes >= 2) for (const c of shown9) parts.add(c); // twice shown and nobody helps: now its work counts
+      wipe(x, y, 0.062, passes < 2 ? shown9 : parts);
+      put9(finger, true, x, y);
+      if (pass > 1.05) {
+        pass = -1;
+        passes++;
+        idle = 0;
+      }
+    } else put9(finger, false);
+  }
+
   // ---- the camera
   function frameIn({ img, f }) {
     if (dead) return;
@@ -272,6 +381,15 @@ export function createMirror(kit, help) {
       own9.height = img.height;
     }
     own9.getContext('2d').drawImage(img, 0, 0); // an own copy: the picture itself is freed at once
+    if (count++ % 12 === 0) {
+      // only how bright it is, from 64 dots
+      const q = tiny.getContext('2d', { willReadFrequently: true });
+      q.drawImage(img, 0, 0, 8, 8);
+      const d = q.getImageData(0, 0, 8, 8).data;
+      let n = 0;
+      for (let i = 0; i < 256; i += 4) n += 0.3 * d[i] + 0.6 * d[i + 1] + 0.1 * d[i + 2];
+      lum = n / 64 / 255;
+    }
     vid.image = own9;
     vid.needsUpdate = true;
     dark = 0;
@@ -279,14 +397,17 @@ export function createMirror(kit, help) {
       state = 'see';
       kit.ding(5);
       kit.ding(9, 0.12);
+      idle = 0;
       help.say();
-      hint();
     }
     if (!f) {
       face = face && { ...face, lost: (face.lost || 0) + 1 };
       if (face && face.lost > 12) face = null;
       return;
     }
+    const now = U.uT.value;
+    if ((face && Math.abs(f.x - face.x) > 0.22) || f.n > 1) jumps.push(now);
+    jumps = jumps.filter((t) => now - t < 2.5);
     const k = face ? 0.55 : 1,
       o = { lost: 0 };
     for (const n of Object.keys(f)) if (Number.isFinite(f[n])) o[n] = lerp(face ? face[n] : f[n], f[n], k);
@@ -305,31 +426,88 @@ export function createMirror(kit, help) {
     kit.ding(1);
     help.away();
   }
+  /** Takes up an answer. While nobody has rubbed yet the last word counts; then only what is still missing is filled in. */
+  function take(m, only) {
+    const has = (o, k) => o && o[k] !== null && o[k] !== undefined,
+      n = { ...got, shape: { ...got.shape } };
+    // what belongs together comes together
+    for (const L of [['skin'], ['len', 'curl', 'up', 'vol', 'fringe', 'knots', 'bald', 'tags', 'top'], ['hair', 'hairSure'], ['iris'], ['browC'], ['beard', 'beardC'], ['glasses', 'frame']]) {
+      if (!has(m, L[0]) || (only && has(got, L[0]))) continue;
+      if (L[0] === 'hair' && m.hairSure <= 0.25) continue; // that says nothing
+      for (const k of L) if (has(m, k)) n[k] = m[k];
+    }
+    if (!has(n, 'len') && m.bald > 0.6) n.bald = m.bald;
+    for (const k in m.shape || {}) if (Number.isFinite(m.shape[k]) && !(only && Number.isFinite(n.shape[k]))) n.shape[k] = m.shape[k];
+    got = n;
+  }
+  const whole = () => read(got.skin) !== null && Number.isFinite(got.len) && !!got.hair && !!got.iris && Object.keys(got.shape || {}).length > 9;
+  /** The doll that belongs to what is known. What was not seen is neutral, never taken from the child on the stage. */
+  function dollOf(base) {
+    const l = likeness(got, base);
+    if (!Number.isFinite(got.len) && !(got.bald > 0.6)) {
+      // nothing of the hair was seen
+      Object.assign(l.look, { hair: base.hair, len: base.len });
+      l.hairs = [{ hair: base.hair, len: base.len }, ...l.hairs].filter((h, i, L) => L.findIndex((q) => q.hair === h.hair) === i).slice(0, 3);
+    }
+    return l;
+  }
+  /** Without a skin there is no doll. Half an answer is kept and put together with the next one. */
   async function measure() {
     if (asking) return;
     asking = true;
     const m = await faceLook();
     asking = false;
-    if (!m || dead || state === 'out') return;
-    if (like && (parts.size || state !== 'see')) return; // once rubbing has begun the doll stays as it is
-    const l = likeness(m, { ...(own || help.begin), extra: lookOf(help.kid()).extra });
-    if (like && JSON.stringify(l) === JSON.stringify(like)) return;
+    why = faceWhy() || null;
+    const begun = parts.size > 0 || state !== 'see';
+    if (dead || state === 'out' || state === 'toy' || state === 'wait' || !m || (like && like.own)) return;
+    take(m, begun && !!like);
+    if (read(got.skin) === null) return;
+    const l = dollOf(NEUTRAL);
+    if (!like) return found(l);
+    if (JSON.stringify(l) === JSON.stringify(like)) return;
+    if (!begun) return found(l);
+    // the doll is already seen: only what is new goes on it, and nothing that a hand has changed
+    const next = { ...own },
+      f = { ...own.f },
+      same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const k of new Set([...Object.keys(l.look), ...Object.keys(like.look)])) if (k !== 'f' && same(own[k], like.look[k])) next[k] = l.look[k];
+    const o = like.look.f || {};
+    for (const k in l.look.f || {}) if ((f[k] || 0) === (o[k] || 0)) f[k] = l.look.f[k];
+    if (Object.keys(f).length) next.f = f;
+    for (const k in next) if (next[k] === undefined) delete next[k];
+    if (same(styles, like.hairs.slice(0, 3))) styles = l.hairs.slice(0, 3);
     like = l;
-    wear({ ...l.look });
+    if (same(next, own)) return;
+    wear(next);
     if (state === 'doll') {
       keep();
-      party(16);
+      kit.ding(8);
       help.say();
     }
   }
-  function hint() {
-    if (!first) return;
-    first = false;
-    kit.ghost('mirror-rub', () => {
-      const q = glass.position,
-        p = Array.from({ length: 40 }, (_, i) => kit.px(new THREE.Vector3(q.x + Math.sin((i / 39) * TAU * 1.5) * AB().x * 0.55, q.y + 0.2 - (i / 39) * 0.34, q.z)));
-      return p;
-    });
+  /** Now there is a doll to show. */
+  function found(l) {
+    const fresh = !like;
+    like = l;
+    styles = l.hairs.slice(0, 3);
+    wear({ ...l.look });
+    if (!fresh) return;
+    offer = false;
+    idle = 0;
+    kit.ding(6);
+    kit.ding(10, 0.1);
+    if (parts.size) party(12);
+    if (wanted && state === 'see') finish();
+    else help.say();
+  }
+  /** Nobody could be measured: the person says which skin it is, and goes on from there. */
+  function byHand(i) {
+    const seen9 = { hair: !!got.hair, len: Number.isFinite(got.len) || got.bald > 0.6 };
+    delete got.skin;
+    const l = dollOf({ ...NEUTRAL, skin: i });
+    found({ look: l.look, hairs: seen9.len ? l.hairs : STYLE9.slice(1, 4), own: 1 });
+    finish();
+    page = !seen9.hair ? 'hairC' : !seen9.len ? 'style' : null; // only what the glass does not know is asked
   }
 
   // ---- rubbing
@@ -340,7 +518,7 @@ export function createMirror(kit, help) {
     return n;
   })();
   /** A round hole at p (in the plane of the glass, from its middle), r wide. */
-  function wipe(x, y, r) {
+  function wipe(x, y, r, to = parts) {
     const ax = AB().x,
       ay = AB().y,
       px = ((x / ax) * 0.5) / 1.06 + 0.5,
@@ -365,7 +543,7 @@ export function createMirror(kit, help) {
       for (let j = -3; j <= 3; j++) {
         const a = x + (i / 3) * k,
           b = y + (j / 3) * k;
-        if (Math.hypot(i, j) <= 3.1 && Math.hypot(a / ax, b / ay) < 0.97) parts.add(cell(a, b));
+        if (Math.hypot(i, j) <= 3.1 && Math.hypot(a / ax, b / ay) < 0.97) to.add(cell(a, b));
       }
     const n = Math.floor((parts.size / CELLS) * 16);
     if (n > rung) {
@@ -389,11 +567,36 @@ export function createMirror(kit, help) {
   }
   function finish() {
     if (state !== 'see') return;
+    if (!like) {
+      // not before there is one: it comes by itself as soon as it is known
+      if (!wanted) {
+        kit.play('rub');
+        party(8);
+        ripple(0, 0, 1.2);
+      }
+      wanted = true;
+      return;
+    }
     state = 'melt';
     melt = 0;
     kit.play('surprise');
     ripple(0, 0, 1.3);
     help.say();
+  }
+  /** Person on the left, doll on the right: to compare while something is changed. The finger moves the border. */
+  function compare(v) {
+    cmp = v;
+    g.globalCompositeOperation = 'source-over';
+    g.fillStyle = '#fff';
+    if (v !== null) {
+      const x = ((v * 0.5) / 1.06 + 0.5) * MASK,
+        q = g.createLinearGradient(x - 4, 0, x + 4, 0);
+      q.addColorStop(0, '#000');
+      q.addColorStop(1, '#fff');
+      g.fillStyle = q;
+    }
+    g.fillRect(0, 0, MASK, MASK);
+    mask.needsUpdate = true;
   }
   const local = (p) => {
     const q = kit.plane(p, glass.position.z);
@@ -402,7 +605,14 @@ export function createMirror(kit, help) {
   const inGlass = (p) => p && Math.hypot(p[0] / AB().x, p[1] / AB().y) < 1.02;
   function touch(type, id, p) {
     const q = local(p);
-    if (!q || state === 'out') return;
+    if (!q || state === 'out' || state === 'toy') return;
+    idle = 0;
+    if (cmp !== null) {
+      if (type === 'down' && inGlass(q)) fingers.set(id, { q, way: 0 });
+      if (fingers.has(id) && (type === 'down' || type === 'move')) compare(clamp(q[0] / AB().x, -0.8, 0.8));
+      if (type === 'up' || type === 'cancel') fingers.delete(id);
+      return;
+    }
     if (type === 'down') {
       fingers.set(id, { q, way: 0 });
       if (!inGlass(q)) return;
@@ -435,12 +645,36 @@ export function createMirror(kit, help) {
   const again = () => {
     fog();
     like = null;
-    seen = 0;
+    got = {};
+    why = page = null;
+    own = null;
+    offer = wanted = false;
+    fill = lack = lost = seen = passes = idle = 0;
     lookT = 0.3;
     state = faceLive() ? 'see' : 'wait';
     age = dark = 0;
     kit.play('whoosh');
     ripple(0, 0, 1);
+    help.say();
+  };
+  /** Something was changed by hand. */
+  const change = (look, n = 6) => {
+    wear(look);
+    keep();
+    kit.ding(clamp(n, 0, 11));
+    kit.play('rub');
+    kit.burst(glass.position.x + (cmp === null ? 0 : 0.12), glass.position.y + 0.3, glass.position.z + 0.34, 8, 0.8);
+    help.say();
+  };
+  const open = (p) => {
+    page = p;
+    kit.ding(p ? 4 : 2);
+    if (!p) compare(null);
+    else {
+      // what lies in the middle of the face must be seen whole on the doll; a border that a finger has moved stays
+      const v = ['nose', 'nose2', 'mouth', 'beard'].includes(p) ? -0.42 : 0;
+      if (cmp === null || (cmp === auto && v !== auto)) compare((auto = v));
+    }
     help.say();
   };
   function buttons() {
@@ -455,27 +689,57 @@ export function createMirror(kit, help) {
         help.away();
       },
     };
-    if (state === 'out') return null;
-    if (state !== 'doll') return [back, { id: 'mirror-magic', name: 'Magic', pic: EDIT.wand, bg: '#fff1c4', big: 1, off: state === 'wait', tap: finish }];
-    const K = { ...withLook(help.cast(), own || help.begin), eyed: 1 };
+    if (state === 'out' || state === 'toy') return null;
+    if (state !== 'doll') {
+      if (offer && state === 'see')
+        return [back, ...SKIN9.map((i) => ({ id: 'mirror-skin-' + i, name: 'Skin', pic: faceOf({ ...withLook(help.cast(), { ...NEUTRAL, skin: i }), eyed: 1 }), tap: () => byHand(i) }))];
+      return [back, { id: 'mirror-magic', name: 'Magic', pic: EDIT.wand, bg: '#fff1c4', big: 1, off: state === 'wait', tap: finish }];
+    }
+    const K = { ...withLook(help.cast(), own || help.begin), eyed: 1 },
+      like9 = (l) => faceOf({ ...withLook(K, l), eyed: 1 });
+    if (page === 'hairC')
+      return [
+        { id: 'tune-back', name: 'Back', pic: PIC.back, tap: () => open(null) },
+        ...[0, 1, 2, 3, 4, 5, '#8d8a88'].map((c, i) => ({ id: 'mirror-colour-' + i, name: 'Colour of the hair', pic: like9({ hairC: c }), tap: () => (Number.isFinite(got.len) ? ((page = null), compare(null)) : (page = 'style'), change({ ...own, hairC: c }, i + 2)) })),
+      ];
+    if (page === 'style')
+      return [
+        { id: 'tune-back', name: 'Back', pic: PIC.back, tap: () => open(null) },
+        ...STYLE9.map((h, i) => ({ id: 'mirror-style-' + i, name: 'Other hair', pic: like9(h), tap: () => ((page = null), compare(null), (styles = [h, ...STYLE9.filter((q) => q !== h).slice(1, 3)]), change({ ...own, ...h }, i + 2)) })),
+      ];
+    if (page === 'all') return [{ id: 'tune-back', name: 'Back', pic: PIC.back, tap: () => open(null) }, ...PARTS.map((p) => partButton(K, own, p, () => open(p)))];
+    if (page)
+      return tuneRow(
+        K,
+        own,
+        page,
+        (look, n, end) => {
+          if (end) kit.ding(0);
+          change(look, n);
+        },
+        (p) => open(p || 'all'),
+      );
+    const skin = Number.isFinite(own && own.skin) ? own.skin : NEUTRAL.skin,
+      tone = (d) => {
+        const v = Math.round(clamp(skin + d * NEXT, 0, 11) * 10) / 10;
+        return { id: d < 0 ? 'mirror-lighter' : 'mirror-darker', name: d < 0 ? 'Lighter skin' : 'Darker skin', pic: tonePic(withLook(K, { skin: v })), off: v === skin, tap: () => change({ ...own, skin: v }, 6 - d * 2) };
+      };
+    // eight at most: two rows on a phone. A hair style that is taken changes places with the one that was worn
     return [
       back,
-      { id: 'mirror-again', name: 'Look into the mirror again', pic: EDIT.mirror(K), tap: again },
-      ...((like && like.hairs) || []).map((h, i) => ({
-        id: 'mirror-hair-' + i,
+      ...styles.slice(1).map((h, i) => ({
+        id: 'mirror-hair-' + (i + 1),
         name: 'Other hair',
-        pic: faceOf({ ...withLook(K, h), eyed: 1 }),
-        on: shownHair === i,
+        pic: like9(h),
         tap: () => {
-          shownHair = i;
-          wear({ ...own, ...h });
-          keep();
-          kit.ding(4 + i * 2);
-          kit.play('rub');
-          kit.burst(glass.position.x, glass.position.y + 0.3, glass.position.z + 0.34, 12, 0.9);
-          help.say();
+          styles[i + 1] = { hair: own.hair, len: own.len };
+          change({ ...own, ...h }, 4 + i * 2);
         },
       })),
+      { id: 'mirror-alike', name: 'More like me', pic: alikePic(K), bg: '#fff1c4', tap: () => open('all') },
+      tone(-1),
+      tone(1),
+      { id: 'mirror-again', name: 'Look into the mirror again', pic: EDIT.mirror(K), tap: again },
       { id: 'mirror-done', name: 'Ready', pic: PIC.check, bg: '#1f9d57', tap: leave },
     ];
   }
@@ -485,6 +749,7 @@ export function createMirror(kit, help) {
     if (own) keep();
     state = 'out';
     age = 0;
+    for (const e of [sign, knob, finger]) e.style.opacity = 0;
     faceStop();
     const f = help.fig();
     if (f) {
@@ -529,6 +794,10 @@ export function createMirror(kit, help) {
       if (age > 0.9) help.away(true);
       return;
     }
+    if (state === 'toy') {
+      if (age > 0.55) leave();
+      return;
+    }
     if (!faceOn()) return help.away(); // a grown-up switched it off
     if (kit.covered) {
       // a grown-up reads the panel: nobody is filmed behind it
@@ -538,6 +807,18 @@ export function createMirror(kit, help) {
     dark += dt;
     if (dark > 3 && dark - dt <= 3 && state !== 'wait' && !starting) faceStop(); // the pictures just ended (a call, another app): the next step starts anew
     if (dark > GIVE_UP) return sorry();
+    lost = face ? 0 : lost + dt;
+    if (state === 'see' && !like && dark < 1.5 && !kit.covered) {
+      lack += dt;
+      if (lack > (got.shape && Object.keys(got.shape).length ? OFFER / 2 : OFFER) && !offer) {
+        offer = true;
+        kit.ding(5);
+        help.say();
+      }
+    }
+    U.uHave.value += ((like ? 1 : 0) - U.uHave.value) * (1 - Math.exp(-dt * 7));
+    if (!like) U.uHave.value = 0; // at once: not even for a moment somebody else
+    overlay(dt);
     U.uSee.value += ((state === 'wait' || dark > 1.5 ? 0 : 1) - U.uSee.value) * (1 - Math.exp(-dt * 6));
 
     // the picture moves so that the child's face lies on the doll's
@@ -561,15 +842,18 @@ export function createMirror(kit, help) {
     }
     f.mover.yaw = 0;
 
-    if (face && state !== 'melt') {
+    if ((face || !like) && state !== 'melt') {
       seen += dt;
-      if (!like || (state === 'see' && !parts.size)) {
+      if (!like || (!like.own && (state === 'see' ? !parts.size || !whole() : fill < 8 && !whole()))) {
         lookT -= dt;
         if (lookT < 0) {
-          lookT = 1.4;
+          lookT = like ? 1.4 : 0.5;
+          if (state === 'doll') fill++; // a few more tries for what is still missing
           measure();
         }
       }
+    }
+    if (face && like && state !== 'melt') {
       // what the face can do: stars out of a wide open mouth, pink ones for a kiss
       const at = head.localToWorld(new THREE.Vector3(0, 0.05, 0.2));
       mouth = face.open > 0.5 ? mouth + dt : 0;
@@ -597,7 +881,7 @@ export function createMirror(kit, help) {
         g.fillRect(0, 0, MASK, MASK);
         mask.needsUpdate = true;
         state = 'doll';
-        shownHair = 0;
+        if (page) compare(0); // it goes on with a choice
         keep();
         party(20);
         kit.ding(7);
@@ -611,6 +895,7 @@ export function createMirror(kit, help) {
     if (dead) return;
     dead = true;
     faceStop();
+    for (const e of [sign, knob, finger]) e.remove();
     layers(false);
     const f = help.fig();
     if (f && f.mover.mirror) {
@@ -626,6 +911,7 @@ export function createMirror(kit, help) {
     vid.dispose();
     vid.image = null;
     own9.width = own9.height = 1;
+    tiny.width = 8; // also the 64 dots are wiped
     mask.dispose();
   }
   return {
@@ -637,6 +923,7 @@ export function createMirror(kit, help) {
       faceStop();
       U.uSee.value = 0; // and no picture stays on the glass
       own9.width = own9.height = 1;
+      tiny.width = 8; // also the 64 dots are wiped
     },
     get state() {
       return state;
@@ -646,6 +933,23 @@ export function createMirror(kit, help) {
     },
     get rubbed() {
       return parts.size / CELLS;
+    },
+    /** what the picture over the glass says is missing */
+    get sign() {
+      return told;
+    },
+    /** is there a doll to be seen now? */
+    get have() {
+      return U.uHave.value;
+    },
+    get offer() {
+      return offer;
+    },
+    get page() {
+      return page;
+    },
+    get cmp() {
+      return cmp;
     },
     get like() {
       return like;

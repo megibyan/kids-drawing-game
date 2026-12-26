@@ -98,13 +98,14 @@ const REST = {
 export const ell = (x, y, z, rx, ry, rz, k = 0.04) => [0, x, y, z, rx, ry, rz, k];
 export const cone = (a, b, ra, rb, k = 0.04) => [1, ...a, ...b, ra, rb, k];
 const ring = (y, z, R, r, k = 0.01, tilt = 0) => [2, y, z, R, r, k, tilt];
+const far3 = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // asked a million times for one body: Math.hypot is ten times as slow
 function dist(e, x, y, z) {
   if (e[0] === 0) {
     const a = (x - e[1]) / e[4],
       b = (y - e[2]) / e[5],
       c = (z - e[3]) / e[6],
-      q = Math.hypot(a, b, c);
-    return q < 1e-5 ? -Math.min(e[4], e[5], e[6]) : (q * (q - 1)) / Math.hypot(a / e[4], b / e[5], c / e[6]);
+      q = far3(a, b, c);
+    return q < 1e-5 ? -Math.min(e[4], e[5], e[6]) : (q * (q - 1)) / far3(a / e[4], b / e[5], c / e[6]);
   }
   if (e[0] === 1) {
     const bx = e[4] - e[1],
@@ -114,18 +115,20 @@ function dist(e, x, y, z) {
       py = y - e[2],
       pz = z - e[3];
     const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz));
-    return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - lerp(e[7], e[8], t);
+    return far3(px - bx * t, py - by * t, pz - bz * t) - lerp(e[7], e[8], t);
   }
   const yy = y - e[1] - (z - e[2]) * e[6],
-    q = Math.hypot(x, z - e[2]) - e[3];
-  return Math.hypot(q, yy) - e[4];
+    q = far3(x, z - e[2], 0) - e[3];
+  return far3(q, yy, 0) - e[4];
 }
 export function solid(prims) {
+  const L = prims.map((e) => Float64Array.from(e)),
+    K = prims.map((e) => e[e.length === 8 && e[0] === 0 ? 7 : e[0] === 1 ? 9 : 5]);
   return (x, y, z) => {
     let d = 1e3;
-    for (const e of prims) {
-      const f = dist(e, x, y, z),
-        k = e[e.length === 8 && e[0] === 0 ? 7 : e[0] === 1 ? 9 : 5],
+    for (let i = 0; i < L.length; i++) {
+      const f = dist(L[i], x, y, z),
+        k = K[i],
         h = Math.max(k - Math.abs(d - f), 0) / k;
       d = Math.min(d, f) - h * h * k * 0.25;
     }

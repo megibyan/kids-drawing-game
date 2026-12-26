@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { C, c3, n3, rng, clamp, lerp, smooth, makeSky, blobTexture } from './look-kit.js';
+import { standingMirror } from './dress-glass.js';
 
 const TAU = Math.PI * 2,
   PI = Math.PI;
@@ -951,7 +952,11 @@ export function* buildStage(kit, first = 'castle') {
     pool.material.opacity = k * 0.42;
   };
   put(first);
+  const mirror = standingMirror(kit, gold);
+  yield;
   return {
+    /** The golden mirror that stands before everybody: dress-glass.js */
+    mirror,
     ground: () => 0,
     crowd,
     WALL,

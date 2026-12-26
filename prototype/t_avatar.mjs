@@ -18,10 +18,23 @@ const enter = async () => {
   T.ok('the editor is open', (await T.d()).stage === 'avatar');
   await z(900);
 };
+let at = null;
+const HOME = { hair: 'g1', len: 'g1', hairC: 'g1', eye: 'g2', iris: 'g2', extra: 'g3' };
+const openRow = async (row) => {
+  if (HOME[row]) await T.act('look-in-' + HOME[row]);
+  await T.act('look-' + row);
+  at = row;
+};
+const home = async () => {
+  for (let i = 0; i < 3 && (await T.has('look-back')); i++) await T.act('look-back');
+};
 const choose = async (row, v) => {
   if (!(await T.has(`look-${row}-${v}`))) {
-    if (await T.has('look-back')) await T.act('look-back');
-    await T.act('look-' + row);
+    if (!(await T.has('look-more')) || !(await T.has('look-back')) || at !== row) {
+      for (let i = 0; i < 2 && (await T.has('look-back')); i++) await T.act('look-back');
+      await openRow(row);
+    }
+    for (let i = 0; i < 4 && !(await T.has(`look-${row}-${v}`)); i++) await T.act('look-more');
   }
   await T.act(`look-${row}-${v}`);
 };
@@ -94,7 +107,7 @@ if (part === 'keep') {
   await choose('eye', 'lashes');
   await choose('skin', 2);
   const k1 = await K();
-  await T.act('look-back');
+  await home();
   await T.act('look-undo');
   T.ok('back to the look at the beginning', same(await K(), k0));
   await T.act('look-undo');
@@ -115,7 +128,7 @@ if (part === 'keep') {
   T.ok('the same after turning the device', (await T.d()).stage === 'avatar' && same(await K(), k1));
   await room('turned');
   await T.pic('turned');
-  await T.act('look-hair');
+  await openRow('hair');
   await z(700);
   await room('turned hair');
   await T.pic('turned-hair');
@@ -124,6 +137,7 @@ if (part === 'keep') {
   await T.reopen();
   await z(900);
   T.ok('the same after opening again, still in the editor', (await T.d()).stage === 'avatar' && same(await K(), k1));
+  await home();
   await T.act('look-dice');
   T.ok('a surprise changes it', !same(await K(), k1));
   const k2 = await K();
@@ -181,14 +195,13 @@ if (part === 'hats') {
       await T.pic(n + '-' + h);
     }
     T.ok(n + ' is still worn', await T.ev(`[...${FIG}.worn.values()].some(w=>w.info.hat)`));
-    await T.act('look-back');
+    await home();
     await T.act('look-done');
     await z(900);
   }
 }
 if (part === 'time') {
-  await T.act('look-hair');
-  await T.act('look-hair-bob');
+  await choose('hair', 'bob');
   await z(1200);
   const m0 = await mem();
   const tap = (id) =>
@@ -196,12 +209,13 @@ if (part === 'time') {
       let last=performance.now(),gap=0;for(let i=0;i<3;i++){await new Promise(requestAnimationFrame);const n=performance.now();gap=Math.max(gap,n-last);last=n}return [a,gap]})()`);
   const all = [];
   for (const l of [0, 2, 1]) {
-    await T.act('look-back');
-    await T.act('look-len');
+    await home();
+    await openRow('len');
     await tap('look-len-' + l);
-    await T.act('look-back');
-    await T.act('look-hair');
+    await home();
+    await openRow('hair');
     for (const h of STYLES) {
+      for (let i = 0; i < 4 && !(await T.has('look-hair-' + h)); i++) await T.act('look-more');
       all.push([h + l, ...(await tap('look-hair-' + h))]);
       await z(60);
     }
@@ -220,14 +234,16 @@ if (part === 'time') {
     Math.max(...all.map((a) => a[2])).toFixed(0),
   );
   T.ok('every change of hair under 60 ms', all[0][1] < 60);
-  await T.act('look-back');
-  await T.act('look-hairC');
+  await home();
+  await openRow('hairC');
   const c = [];
-  for (let i = 0; i < 14; i++) c.push((await tap('look-hairC-' + i))[0]);
+  for (let i = 0; i < 14; i++) {
+    for (let q = 0; q < 4 && !(await T.has('look-hairC-' + i)); q++) await T.act('look-more');
+    c.push((await tap('look-hairC-' + i))[0]);
+  }
   console.log('   colour', Math.max(...c).toFixed(1), 'ms at most');
-  await T.act('look-back');
-  await T.act('look-hair');
-  await T.act('look-hair-bob');
+  await home();
+  await choose('hair', 'bob');
   await z(1500);
   const m1 = await mem();
   T.ok(`${all.length + 14} changes: ${JSON.stringify(m0)} -> ${JSON.stringify(m1)}`, m1.g <= m0.g && m1.p <= m0.p && m1.t <= m0.t);
