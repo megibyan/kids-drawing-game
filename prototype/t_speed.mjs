@@ -159,8 +159,11 @@ if (process.argv[1].endsWith('t_speed.mjs')) {
     if (!prof) {
       await T.ev(`G.kit.mode('play');0`);
       await z(600);
-      await still('empty');
-      await acts('empty ');
+      if (!process.env.FULL) {
+        // FULL=1: only the full place, so that a run in quiet.sh stays under a minute
+        await still('empty');
+        await acts('empty ');
+      }
     }
     await fill(T);
     await T.until('G.debug().waiting===0', 12000);
