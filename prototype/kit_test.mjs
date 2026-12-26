@@ -201,6 +201,7 @@ export async function open({
       ),
     has: async (a) => !!(await T.rect(a)),
     async act(a) {
+      if (['back', 'ready', 'unline'].includes(a) && (await T.has('want-free'))) await T.free();
       if (!(await T.until(() => T.has(a), 3000))) throw Error('no button ' + a);
       await z(330);
       await T.until(`!G.resting||!G.resting('${a}')`, 1500); // a button that came up under the finger rests for a moment
