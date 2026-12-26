@@ -395,6 +395,12 @@ function makeBall(t, kit) {
         vx *= -0.7;
         kit.ding(3, 0, 0.03);
       }
+      const free = kit.fromUnder(t, P.x, P.z);
+      if (Math.abs(free - P.x) > 0.004) {
+        // the buttons at the edge are a soft wall
+        if (vx * (free - P.x) < 0) vx *= -0.7;
+        P.x = near(P.x, free, 12, dt);
+      }
       if (P.z > 1.7 || P.z < -2.7) {
         P.z = clamp(P.z, -2.7, 1.7);
         vz *= -0.7;

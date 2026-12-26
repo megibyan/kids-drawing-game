@@ -2399,6 +2399,33 @@ function run(def, host, env) {
         snd.more();
       }
     };
+  const buttonsNow = () => {
+    if (now - freeAt > 0.3) {
+      freeAt = now;
+      taken = [...ui.taps.keys(), 'time'].map((k) => ui.rect(k)).filter(Boolean);
+    }
+    return taken;
+  };
+  /** The x for a thing that would come to rest at x, z: beside the buttons at the edge of the glass, not under them, where no finger gets hold of it. */
+  function fromUnder(t, x, z) {
+    const f = frameOf(t),
+      b = bodies.get(t.id);
+    if (!f || !b) return x;
+    const P = b.root.position,
+      c = (b.centre ? b.centre() : P.clone().addScaledVector(b.box.c, b.root.scale.x)).clone();
+    c.set(c.x + x - P.x, c.y + ground(x, z) - P.y, c.z + z - P.z);
+    const u = H / (2 * Math.tan((V.cam.fov * Math.PI) / 360) * V.cam.position.distanceTo(c)),
+      q = px(c),
+      m = Math.min(f.w, 44);
+    let X = q[0];
+    for (const r of buttonsNow()) {
+      const mid = r.x + r.w / 2;
+      if (r.y + r.h / 2 > H * 0.8 || (mid > W * 0.25 && mid < W * 0.75) || q[1] < r.y - 20 || q[1] > r.y + r.h + 20) continue;
+      if (mid > W / 2) X = Math.min(X, r.x - m - 6);
+      else X = Math.max(X, r.x + r.w + m + 6);
+    }
+    return X === q[0] ? x : x + (X - q[0]) / u;
+  }
   function gripOf() {
     if (stage !== 'chosen' || !chosen || !canOf(chosen).size) return null;
     const f = frameOf(chosen);
@@ -2406,10 +2433,7 @@ function run(def, host, env) {
     const R = clamp(Math.hypot(f.w, f.h) + 16, 62, Math.min(W, H) * 0.42),
       hold = down && down.size,
       at = (a) => [f.x + Math.cos(a) * R, f.y + Math.sin(a) * R];
-    if (!hold && now - freeAt > 0.3) {
-      freeAt = now;
-      taken = [...ui.taps.keys(), 'time'].map((k) => ui.rect(k)).filter(Boolean);
-    }
+    if (!hold) buttonsNow();
     const clear = ([a, b]) =>
       a > 40 && b > 40 && a < W - 40 && b < H - 40 && !taken.some((q) => a > q.x - 38 && a < q.x + q.w + 38 && b > q.y - 38 && b < q.y + q.h + 38);
     const a = hold ? hold.a : ([0.25, 0.75, -0.25, -0.75, 0, 1, -0.5].map((q) => q * Math.PI).find((q) => clear(at(q))) ?? Math.PI * 0.25); // never under a button
@@ -2660,7 +2684,7 @@ function run(def, host, env) {
       say();
       return;
     }
-    const to = home || !c.to ? [c.x, c.z] : c.to;
+    const to = home || !c.to ? [c.x, c.z] : [fromUnder(t, ...c.to), c.to[1]];
     put(t, ...to);
     if (!home) {
       const y = ground(...to);
@@ -3101,6 +3125,7 @@ function run(def, host, env) {
     sparkle,
     jump,
     frameOf,
+    fromUnder,
     paper,
     prewarm: (l) => V && V.prewarm(l),
     hero: (m) => V.hero(m),
