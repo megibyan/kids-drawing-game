@@ -56,7 +56,8 @@ looks into a mirror and there is the doll. One tap inside dress-up; the first ti
 Without a camera, or when the card was closed without a yes, the mirror opens like a door and the editor is behind it. The card comes again after the next start.
 
 **No doll without a measurement.** Until the skin is known the rubbed glass is only golden magic; the wand and the rubbing are remembered and the doll comes by
-itself. Half answers are put together. When the doll is already out, a fuller answer only fills in what was missing; what is shown or was picked by hand stays. A picture says what is missing: light, nearer, look here, one at a time. After 10 seconds without a result (5 when all but the skin is known) the skin
+itself. Half answers are put together. When the doll is already out, a fuller answer only fills in what was missing; what is shown or was picked by hand
+stays. A picture says what is missing: light, nearer, look here, one at a time. After 10 seconds without a result (5 when all but the skin is known) the skin
 can be picked, then colour and style of the hair, from a neutral start and never from the child on the stage.
 
 **What to do** is shown by a hand that really rubs. What it wipes does not count, so the work stays the child's; only when nobody helps
@@ -70,6 +71,20 @@ and hair, less and more, in steps of .25. Two more hair styles and a lighter and
 **Proposed, not built: from the door straight to the mirror.** On the door the picture of the dress-up world gets a small golden mirror of its own (at least
 2 cm on the glass) at its edge. A tap opens the world with `{ open: 'mirror' }`; `ready()` in `dress.js` then calls `toMirror(kit, who(kit))`. That makes one tap
 from the door. It needs `door.js` and `worlds.js` to hand one word over; card, camera and ways out stay the same.
+
+## A head of its own (built, `dress-face.js`)
+Without `f`, `beard`, `top`, `vol` a child is built as always. With them, in three layers: the bone of the head is stretched (hats and masks go with it),
+a soft push moves the skin (jaw, chin, cheeks), and nose, ears, eyes, mouth, beard and glasses are built anew. All of it stays in the two materials of the doll.
+
+- `look.f` as in `level-up.md` E, and for the nose `noseBig`, `noseHump`, `noseTip` (1 up), `noseBend` (1 = to the right of the picture). `f: {}` = measured
+  and quite average: this doll has a clear nose already. `look.grown` 0 child to 1 grown-up (left out: 0.6, with a beard 1) says how much of a nose that is.
+- `top` 2 is parted on the doll's own left, the right side of the picture; 3 the other way round. Tied hair changes only its line over the forehead.
+- `extra` 16 = large glasses. Without `beardC` a beard is a little darker than the hair; without `browC` grey hair has grey brows.
+- The nose is a hill on the face (`noseHill`): `side` is its outline from the side, `mid` the line of its bridge from the front. The real light alone makes a dark
+  bar under the tip that looks like a moustache, so the normals there are nearly flat and light, edge and nostrils are drawn. On dark skin more light is drawn.
+  Under a mask it lies flat (`body.mask`).
+- Skins and lips: full lips are the skin a little rosier, never a colour of their own. No wrinkles. Large ears do not come through hair that covers them.
+- **Checks** `t_faces.mjs people|ends|nose|phone|tops|beards|moves|pics|hats|keep|time`: sheets of invented people in `out/faces-*.png`, to be looked at.
 
 ## Own play (built, `dress-play.js`)
 | Step | What the child does | What happens |

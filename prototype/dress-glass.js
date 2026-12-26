@@ -156,11 +156,10 @@ export function standingMirror(kit, gold) {
   }
   /** Where the buttons of the left column end. */
   function measure() {
-    const o = document.querySelector('.xt.wk'),
-      L = o && o.querySelectorAll('.col.l>*');
-    if (!L || !L.length) return;
-    const q = o.getBoundingClientRect(),
+    const L = kit.root.querySelectorAll('.col.l>*'),
+      q = kit.root.getBoundingClientRect(),
       k = kit.W / q.width;
+    if (!q.width) return; // the world is out of sight: what is known stays
     let r = 0,
       b = 0;
     for (const e of L) {
@@ -169,7 +168,7 @@ export function standingMirror(kit, gold) {
       r = Math.max(r, (p.right - q.left) * k);
       b = Math.max(b, (p.bottom - q.top) * k);
     }
-    col = { r, b };
+    if (r) col = { r, b };
   }
   return {
     get rect() {

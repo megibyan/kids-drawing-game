@@ -1,5 +1,6 @@
 // Little pictures for the buttons of the dress-up world: the faces of the children, the places, the tools.
 import { pic, at, crayon } from './worldkit.js';
+import { newInPicture, pictureOf } from './dress-face.js';
 
 const INK = '#1b2a63',
   hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -207,7 +208,9 @@ function eyeOf(K, x, near) {
 const FRAME = {
   4: ['#e8404f', (x) => `<circle cx="${x}" cy="28" r="5"/>`],
   8: ['#2f7fe0', (x) => `<rect x="${x - 5.2}" y="23.600" width="10.400" height="8.800" rx="2.600"/>`],
+  16: ['#4a2f28', (x) => `<rect x="${x - 5.8}" y="22.600" width="11.600" height="10.800" rx="4"/>`],
 };
+const frameOf = (K) => FRAME[K.extra & 12 || K.extra & 16];
 function extrasOf(K) {
   let s = '';
   if (K.extra & 1)
@@ -221,7 +224,7 @@ function extrasOf(K) {
     ]
       .map(([x, y]) => dot(x, y, 0.65, 'rgba(120,50,20,.55)'))
       .join('');
-  const g = FRAME[K.extra & 12];
+  const g = frameOf(K);
   if (g)
     s += `<g stroke="${g[0]}" stroke-width="1.700">${g[1](17.5)}${g[1](30.5)}<path d="M22.500 27.500q1.500-1 3 0M9.500 26.500l3 .800M38.500 26.500l-3 .800"/></g>`;
   return s;
@@ -234,10 +237,16 @@ export function faceIn(K, close) {
     rosy = (K.extra & 2) > 0,
     cheek = (x) =>
       rosy ? dot(x, 33, 3.7, '#ff5a6e').replace('/>', ' opacity=".62"/>') : `<circle cx="${x}" cy="33" r="2.800" fill="${hex(K.blush)}" opacity=".55"/>`;
-  const s =
-    (two
+  const defs = two
       ? `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="${['puffs', 'bun', 'buns', 'afro', 'fuzz', 'curly', 'tousle', 'bowl'].includes(K.hair) && K.len < 2 ? 24 : 42}"><stop offset=".3" stop-color="${hex(K.hairC)}"/><stop offset=".85" stop-color="${hex(K.endC)}"/></linearGradient></defs>`
-      : '') +
+      : '';
+  if (newInPicture(K)) {
+    // a person from the magic mirror
+    const m = pictureOf(K, { behind, front, cheek, eye: (x) => eyeOf(K, x, close), freckles: extrasOf({ extra: K.extra & 1 }), frame: frameOf(K) });
+    return defs + (close ? at(m, -23.5, -29.5, 1.98) : m);
+  }
+  const s =
+    defs +
     behind +
     `<path d="M13 47c1-6 5-8 11-8s10 2 11 8z" fill="${hex(K.suit)}"/><circle cx="9" cy="28" r="2.700" fill="${hex(K.skin)}"/><circle cx="39" cy="28" r="2.700" fill="${hex(K.skin)}"/><path d="M9 26c0-9 7-13 15-13s15 4 15 13-6 15-15 15S9 35 9 26z" fill="${hex(K.skin)}"/>` +
     cheek(13.5) +

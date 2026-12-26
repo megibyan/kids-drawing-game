@@ -918,7 +918,7 @@ export function createMirror(kit, help) {
       faceStop();
       U.uSee.value = 0; // and no picture stays on the glass
       own9.width = own9.height = 1;
-    tiny.width = 8; // also the 64 dots are wiped
+      tiny.width = 8; // also the 64 dots are wiped
     },
     get state() {
       return state;
