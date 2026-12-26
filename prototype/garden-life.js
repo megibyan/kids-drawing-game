@@ -392,6 +392,22 @@ export const pathRoom = (t, x, z) => {
 };
 
 // ---------------------------------------------------------------- a butterfly: whatever was drawn, folded along its middle
+// body and feelers are one piece and the same for all, so all of them are drawn in one go (userData.crowd, worldkit-view.js)
+let trunk = null;
+function trunkOf() {
+  if (!trunk) {
+    const feel = [-1, 1].map((s) => new THREE.CylinderGeometry(0.014, 0.014, 0.36, 4).rotateZ(-s * 0.5).translate(s * 0.1, 0.52, 0.03));
+    trunk = { geo: mergeGeometries([new THREE.CapsuleGeometry(0.075, 0.62, 4, 8), ...feel]), mat: new THREE.MeshLambertMaterial({ color: 0x4a3550 }), users: 0 };
+  }
+  trunk.users++;
+  return trunk;
+}
+function trunkBack() {
+  if (--trunk.users) return;
+  trunk.geo.dispose();
+  trunk.mat.dispose();
+  trunk = null;
+}
 export function makeButterfly(t, kit, spotFor) {
   const half = (s) => {
       const P = t.art.points,
@@ -449,15 +465,11 @@ export function makeButterfly(t, kit, spotFor) {
     );
   wings.material.emissiveMap = wings.material.map;
   wings.castShadow = true;
-  const bodyG = new THREE.CapsuleGeometry(0.075, 0.62, 4, 8),
-    body = new THREE.Mesh(bodyG, new THREE.MeshLambertMaterial({ color: 0x4a3550 })),
-    feel = [-1, 1].map((s) => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 4), body.material);
-      m.position.set(s * 0.1, 0.52, 0.03);
-      m.rotation.z = -s * 0.5;
-      return m;
-    });
-  fly.add(wings, body, ...feel);
+  const T = trunkOf(),
+    body = new THREE.Mesh(T.geo, T.mat);
+  body.userData.crowd = 1;
+  body.castShadow = true;
+  fly.add(wings, body);
   root.add(fly);
   fly.scale.setScalar(0.3);
   fly.position.y = 1.6;
@@ -469,12 +481,10 @@ export function makeButterfly(t, kit, spotFor) {
     vx = 0;
   me.centre = () => fly.getWorldPosition(new THREE.Vector3());
   me.dispose = () => {
-    root.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
+    g.dispose();
     wings.material.map.dispose();
     wings.material.dispose();
-    body.material.dispose();
+    trunkBack();
   };
   me.tap = () => {
     me.sit = 0;

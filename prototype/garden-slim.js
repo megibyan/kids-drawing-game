@@ -2,51 +2,84 @@
 // and one for the shadow. Choosing a list is only a range of the index, so nothing is uploaded and no new shader is needed.
 import * as THREE from 'three';
 
+// a table for whole numbers, made for a few thousand of them at a time: text as a key and a Map took ten times as long
+function table(most) {
+  let size = 16;
+  while (size < most * 2) size *= 2;
+  const keys = new Float64Array(size).fill(-1),
+    vals = new Int32Array(size);
+  return {
+    /** the number kept for this key; a new key is given `v` */
+    seat(key, v) {
+      let h = (Math.imul(key % 4294967291 | 0, 0x9e3779b1) ^ Math.imul((key / 65536) | 0, 0x85ebca6b)) >>> 0;
+      for (h = (h ^ (h >>> 15)) & (size - 1); ; h = (h + 1) & (size - 1)) {
+        if (keys[h] === key) return vals[h];
+        if (keys[h] === -1) {
+          keys[h] = key;
+          return (vals[h] = v);
+        }
+      }
+    },
+  };
+}
 /** A coarser list of triangles over the same corners: corners that lie close together and look the same way become one. */
 export function coarser(geo, want, first = 0) {
-  const P = geo.attributes.position,
-    N = geo.attributes.normal,
-    I = geo.index.array;
+  const P = geo.attributes.position.array,
+    N = geo.attributes.normal && geo.attributes.normal.array,
+    I = geo.index.array,
+    count = P.length / 3;
   if (!geo.boundingBox) geo.computeBoundingBox();
   const s = geo.boundingBox.getSize(new THREE.Vector3());
   let cell = first || Math.max(s.x, s.y, s.z) / 60,
     out = I;
+  const of = new Int32Array(count);
+  let cells = 0;
   for (let go = 0; go < 14 && out.length / 3 > want; go++, cell *= 1.22) {
-    const seat = new Map(),
-      of = new Int32Array(P.count);
-    for (let i = 0; i < P.count; i++) {
-      const key = `${Math.round(P.getX(i) / cell)},${Math.round(P.getY(i) / cell)},${Math.round(P.getZ(i) / cell)},${N && N.getZ(i) < -0.15 ? 1 : 0}`;
-      let c = seat.get(key);
-      if (!c) seat.set(key, (c = { x: 0, y: 0, z: 0, n: 0, best: 0, d: 1e9, k: seat.size }));
-      c.x += P.getX(i);
-      c.y += P.getY(i);
-      c.z += P.getZ(i);
-      c.n++;
-      of[i] = c.k;
-    }
-    const all = [...seat.values()];
-    for (let i = 0; i < P.count; i++) {
-      const c = all[of[i]],
-        d = Math.hypot(P.getX(i) - c.x / c.n, P.getY(i) - c.y / c.n, P.getZ(i) - c.z / c.n);
-      if (d < c.d) {
-        c.d = d;
-        c.best = i;
-      }
+    const seats = table(count),
+      R = (v) => Math.round(v / cell) + 32768;
+    cells = 0;
+    for (let i = 0, p = 0; i < count; i++, p += 3) {
+      const c = seats.seat(((R(P[p]) * 65536 + R(P[p + 1])) * 65536 + R(P[p + 2])) * 2 + (N && N[p + 2] < -0.15 ? 1 : 0), cells);
+      if (c === cells) cells++;
+      of[i] = c;
     }
     out = [];
-    const had = new Set();
+    const had = table(I.length / 3);
     for (let t = 0; t < I.length; t += 3) {
       const a = of[I[t]],
         b = of[I[t + 1]],
         c = of[I[t + 2]];
       if (a === b || b === c || a === c) continue;
-      const lo = Math.min(a, b, c),
-        key = lo === a ? `${a},${b},${c}` : lo === b ? `${b},${c},${a}` : `${c},${a},${b}`;
-      if (had.has(key)) continue;
-      had.add(key);
-      out.push(all[a].best, all[b].best, all[c].best);
+      const lo = a < b ? (a < c ? a : c) : b < c ? b : c,
+        key = lo === a ? (a * cells + b) * cells + c : lo === b ? (b * cells + c) * cells + a : (c * cells + a) * cells + b;
+      if (had.seat(key, t) === t) out.push(a, b, c);
     }
   }
+  if (out === I) return out;
+  // each cell is shown by the corner nearest to its middle
+  const X = new Float64Array(cells * 3),
+    n = new Int32Array(cells),
+    best = new Int32Array(cells),
+    near = new Float64Array(cells).fill(1e9);
+  for (let i = 0, p = 0; i < count; i++, p += 3) {
+    const c = of[i];
+    X[c * 3] += P[p];
+    X[c * 3 + 1] += P[p + 1];
+    X[c * 3 + 2] += P[p + 2];
+    n[c]++;
+  }
+  for (let i = 0, p = 0; i < count; i++, p += 3) {
+    const c = of[i],
+      a = P[p] - X[c * 3] / n[c],
+      b = P[p + 1] - X[c * 3 + 1] / n[c],
+      e = P[p + 2] - X[c * 3 + 2] / n[c],
+      d = Math.sqrt(a * a + b * b + e * e);
+    if (d < near[c]) {
+      near[c] = d;
+      best[c] = i;
+    }
+  }
+  for (let i = 0; i < out.length; i++) out[i] = best[out[i]];
   return out;
 }
 

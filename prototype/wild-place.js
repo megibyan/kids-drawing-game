@@ -357,7 +357,7 @@ export function* placeBit(kit) {
   const PUFFS = 15,
     smoke = quads(
       PUFFS,
-      new THREE.MeshBasicMaterial({ map: puffTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+      new THREE.MeshBasicMaterial({ map: puffTexture(), vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }),
       1,
     );
   smoke.position.set(0, 9, 0.5);
@@ -523,7 +523,7 @@ export function* placeBit(kit) {
   // ---- the rainbow of the meadow, in the colours the child gave it
   const bow = new THREE.Mesh(
     bowGeometry(RAINBOW),
-    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+    new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }),
   );
   bow.position.set(0, -1.2, -22);
   bow.renderOrder = -4;
