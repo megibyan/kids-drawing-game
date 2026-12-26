@@ -598,6 +598,7 @@ export function makeAnimal(t, kit, worldOf) {
       // somebody else moved the root (thrown back from the bin, the screen turned): the creature goes along
       if (Math.hypot(root.position.x - c.x, root.position.z - c.z) > 0.6) c.place(root.position.x, root.position.z);
       if (last.s !== t.s) me.resized(t.s);
+      c.still(kit.chosen === t); // who is chosen does not stroll away from under the finger
       c.update(dt, world);
       // whoever was put or grew half off the screen comes back in
       const e = me.side(c.z);

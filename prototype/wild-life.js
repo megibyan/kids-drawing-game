@@ -357,6 +357,7 @@ function makeFriend(t, kit, X) {
     worn = null,
     first = null,
     back9 = 0,
+    from9 = 1e9, // from where it hopped back the last time
     scale9 = 0,
     near = 0, // 0: at home, 1: close to the child
     from = null;
@@ -518,12 +519,21 @@ function makeFriend(t, kit, X) {
       }
       if (kit.stage === 'chosen' && kit.chosen === t) {
         // its own tools must not hide it: it hops back until its feet are above them
+        c.still(true);
         if (!back9 || kit.now - back9 > 1.2) {
           const z = clearOf(kit, c.x * 0.6);
+          // a hop that did not bring it further back is the last one: the land ends there
+          if (z !== null && c.z > z + 0.12 && c.z < from9 - 0.1) {
+            from9 = c.z;
+            c.wish('jump', { h: 0.5, to: { x: c.x * 0.6, z } });
+          }
           back9 = kit.now;
-          if (z !== null && c.z > z + 0.12) c.wish('jump', { h: 0.5, to: { x: c.x * 0.6, z } });
         }
-      } else back9 = 0;
+      } else {
+        c.still(false);
+        back9 = 0;
+        from9 = 1e9;
+      }
       // on an upright screen the first friends are big, a herd has less room
       const k = approach(dt),
         S = k ? X.stage9() : null,

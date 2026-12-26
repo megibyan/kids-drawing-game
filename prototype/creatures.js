@@ -2453,8 +2453,13 @@ export function makeCreature(plan, o = {}) {
     }
     goTo((b.x0 + b.x1) / 2 + rand(-0.4, 0.4), (b.z0 + b.z1) / 2 + rand(-0.3, 0.3), { soft: true });
   }
+  /** still(true): the child has chosen it. It stays where it is, so that a finger hits it and its handle; it breathes, looks and answers as always. */
+  C.still = (on) => {
+    if (on && !C.stay) C.go = null;
+    C.stay = on;
+  };
   function idle(dt) {
-    if ((idleIn -= dt) > 0 || C.hold) return;
+    if ((idleIn -= dt) > 0 || C.hold || C.stay) return;
     const r = Math.random(),
       w = C.world,
       O = (w.others || []).filter((q) => q !== C && q.mode === 'awake' && !q.hold);
@@ -2634,7 +2639,7 @@ export function makeCreature(plan, o = {}) {
         C.z += (dz / d) * k;
       }
     }
-    if (!C.held && !C.hold) {
+    if (!C.held && !C.hold && !C.stay) {
       const p = keepIn(C.x, C.z);
       C.x = near(C.x, p.x, 4, dt);
       C.z = near(C.z, p.z, 4, dt);
@@ -2821,6 +2826,7 @@ export function makeCreature(plan, o = {}) {
         !C.act &&
         sinceTouch > 7 &&
         !C.hold &&
+        !C.stay &&
         !C.ball &&
         (C.tired = (C.tired || 0) + dt) > 1 + (id % 5) * 0.7
       ) {

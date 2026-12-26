@@ -344,6 +344,22 @@ const pickThing = async (T, i = 0) => {
   return false;
 };
 
+/** A chosen thing comes to rest within 5 s (it may hop clear of its buttons first) and then stays for 2 s: only so a finger hits it and its handle. */
+const still = async (T, id) => {
+  let from = null,
+    since = Date.now();
+  for (const t0 = Date.now(); Date.now() - t0 < 9000; await z(120)) {
+    const d = await T.d(),
+      q = d.things.find((e) => e.id === id);
+    if (d.stage !== 'chosen' || !q) return true; // things without tools
+    if (!from || Math.hypot(q.x - from.x, q.y - from.y) > 14) {
+      from = q;
+      since = Date.now();
+    } else if (Date.now() - since > 2000) return true;
+  }
+  return false;
+};
+
 export const CHECKS = {
   async c1(T) {
     // empty start -> draw -> ready -> alive within 5 s
@@ -498,6 +514,7 @@ export const CHECKS = {
         get = async () => (await T.d()).things.find((q) => q.id === id);
       await z(700);
       T.ok('a tap chooses it', await pickThing(T, i));
+      T.ok('what is chosen stands still', await still(T, id));
       const has = async (b) => T.has(b);
       if (await has('bigger')) {
         const s = (await get()).s;

@@ -448,9 +448,9 @@ function seats(kit) {
     }
     c.home = { x: at.x, z: at.z, r: pets.length > 5 ? 0.22 : 0.4 };
     had.push(c.home);
-    if (shown && b.fresh <= 0 && !c.go && !b.held9 && b.busy <= 0 && Math.hypot(c.x - at.x, c.z - at.z) > 0.3) c.wish('go', { x: at.x, z: at.z });
+    if (shown && b.fresh <= 0 && !c.stay && !c.go && !b.held9 && b.busy <= 0 && Math.hypot(c.x - at.x, c.z - at.z) > 0.3) c.wish('go', { x: at.x, z: at.z });
     // back from a visit
-    const away = Math.hypot(c.x - at.x, c.z - at.z) > 0.6 && !c.go && !c.hold && c.mode === 'awake' && b.busy <= 0;
+    const away = Math.hypot(c.x - at.x, c.z - at.z) > 0.6 && !c.go && !c.hold && !c.stay && c.mode === 'awake' && b.busy <= 0;
     b.away = away ? (b.away || 0) + 1 : 0;
     if (b.away > 1) c.wish('go', { x: at.x, z: at.z });
   }
