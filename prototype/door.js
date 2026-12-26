@@ -15,12 +15,13 @@ import { t as tr } from './words.js';
 // A rendered photo of a world, if there is one in this folder when the page is built. esbuild leaves out a require() that finds nothing, because it stands in a try.
 /* global require */
 const PHOTO = {};
+try { PHOTO.xmas = require('./th-xmas.jpg'); } catch (e) { /* the picture of the place */ }
 try { PHOTO.garden = require('./th-garden.jpg'); } catch (e) { /* the drawn picture below */ }
 try { PHOTO.wild = require('./th-wild.jpg'); } catch (e) { /* the same */ }
 try { PHOTO.dress = require('./th-dress.jpg'); } catch (e) { /* the same */ }
 const photo = (url) => `<img alt="" draggable="false" src="${url}">`;
 /** The big picture of a world: its photo, or the drawn one. */
-export const pic = (world, place = 'room') => (world === 'xmas' ? photo(PIC[place] || PIC.room) : typeof PHOTO[world] === 'string' ? photo(PHOTO[world]) : ART[world] || '');
+export const pic = (world, place = 'room') => (world === 'xmas' ? photo(typeof PHOTO.xmas === 'string' ? PHOTO.xmas : PIC[place] || PIC.room) : typeof PHOTO[world] === 'string' ? photo(PHOTO[world]) : ART[world] || '');
 
 export const XMAS_PLACES = Object.keys(PIC).map((id) => ({ id, name: NAME[id], pic: PIC[id] }));
 const ORDER = ['xmas', 'garden', 'wild', 'dress'];
@@ -36,6 +37,7 @@ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap
 .dr :focus-visible{outline:5px solid #6fb7ff;outline-offset:3px}
 .dr .w{border-radius:30px;border:7px solid var(--c);box-shadow:0 8px 26px rgba(4,8,40,.45);animation:dr-in .38s cubic-bezier(.2,1.3,.5,1) both}
 .dr .w>*{display:block;width:100%;height:100%;object-fit:cover;border-radius:22px}
+.dr .w[data-world=garden]>*{object-position:50% 85%}.dr .w[data-world=wild]>*{object-position:50% 58%}.dr .w[data-world=xmas]>*{object-position:50% 12%}
 .dr .tab{position:absolute;background:var(--c);border-radius:26px}
 .dr .p{border-radius:19px;border:4px solid #fff}
 .dr .p img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px}

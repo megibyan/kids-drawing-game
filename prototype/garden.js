@@ -1,5 +1,6 @@
 // The garden: what the child draws grows out of the ground, bears the child's own fruit, and the child's animals live between the plants.
 // The place is garden-place.js, plants are plants.js, everything that moves is garden-life.js. Screens, saving and painting come from worldkit.js.
+import { softCover } from './cover.js';
 import { makeWorld, THREE, PIC, pic, at, crayon, badge } from './worldkit.js';
 import { createShade } from './garden-shade.js';
 import { placeBit, GARDENLIGHT, groundAt } from './garden-place.js';
@@ -1185,6 +1186,7 @@ export const gardenWorld = makeWorld({
       s,
     ),
   colours: ['#7cc0ea', '#eef3dc', '#8abf4c'],
+  cover: softCover('garden', ['#7cc0ea', '#eef3dc', '#8abf4c']),
   light: GARDENLIGHT,
   max: 30,
   music: 'calm',

@@ -1,4 +1,5 @@
 // "Dinosaurs and unicorns": one land with two moods. The child paints an egg, draws who is in it, and it hatches out of that very egg.
+import { softCover } from './cover.js';
 import { makeWorld, THREE, pic, at, crayon } from './worldkit.js';
 import { creatureSamples, freeCreatures } from './creatures.js';
 import { placeBit, landAt, WILDLIGHT, RAINBOW } from './wild-place.js';
@@ -131,6 +132,7 @@ export const wildWorld = makeWorld({
       s,
     ),
   colours: ['#6fc4d0', '#ffe9c4', '#7fc86a'],
+  cover: softCover('wild', ['#6fc4d0', '#ffe9c4', '#7fc86a']),
   light: WILDLIGHT,
   max: 16,
   *place(kit) {
