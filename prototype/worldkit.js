@@ -344,6 +344,9 @@ function run(def, host, env) {
   const ui = createScreen(host, { photo }),
     { root, ink } = ui,
     x = ink.getContext('2d');
+  let asleep = !!env.hidden, // nobody sees this world: it is being got ready, or it rests (worlds.js)
+    met = !asleep, // the child has been here
+    late = null;
   const kindOf = (t) => KINDS[t.kind] || {},
     partOf = (j) => ((KINDS[j.kind] || {}).parts || {})[j.part || 'body'] || {},
     canOf = (t) => ({ recolour: true, redraw: true, size: true, move: true, bin: true, ...kindOf(t).can }),
@@ -530,7 +533,7 @@ function run(def, host, env) {
       },
       { once: true },
     );
-    V = createView(c, { width: W, height: H, dpr: dpr * K, light: def.light, calm });
+    V = createView(c, { width: W, height: H, dpr: dpr * K * (asleep ? 0.25 : 1), light: def.light, calm, patient: asleep });
     V.scene.add(world, stuff);
     V.cam.add(table);
     setCam();
@@ -2082,7 +2085,7 @@ function run(def, host, env) {
     });
   }
   function flush() {
-    if (!loaded || dead) return;
+    if (!loaded || dead || !met || asleep) return; // a resting world has saved; the save may be somebody else's by now
     saveAt = 0;
     const put = (s) => guard(() => (env.save ? env.save(s) !== false : mem.set(KEY, s)), false),
       sizes = [
@@ -2931,6 +2934,7 @@ function run(def, host, env) {
   }
   const kit = {
     THREE,
+    root,
     world,
     stuff,
     state,
@@ -3107,13 +3111,18 @@ function run(def, host, env) {
     say();
   }
   (text ? read(text).catch(ill) : Promise.resolve()).then(() => {
+    const go = () => {
+      late = null;
+      loaded = true;
+      paintCover();
+      begun(!!text);
+      making = build();
+    };
     if (dead) return;
-    loaded = true;
-    paintCover();
-    begun(!!text);
-    making = build();
+    if (asleep) late = go;
+    else go();
   });
-  raf = requestAnimationFrame(frame);
+  if (!asleep) raf = requestAnimationFrame(frame);
   const glass = (a, b) => {
     const o = root.getBoundingClientRect();
     return [Math.round(o.left + a * K), Math.round(o.top + b * K)];
@@ -3124,6 +3133,69 @@ function run(def, host, env) {
       if (v && !paused && def.rest) guard(() => def.rest(kit));
       paused = !!v; // the door stands before the place
       if (!v) idle = now;
+    },
+    /** Got ready while another world is played in: a little work, and true when nothing is left to do. Nothing moves, sounds or is saved meanwhile. */
+    work(ms) {
+      if (dead || !asleep) return true;
+      if (late) return (late(), false);
+      if (!loaded) return false;
+      if (retryAt) {
+        if (performance.now() > retryAt) {
+          retryAt = 0;
+          making = build();
+        }
+        return false;
+      }
+      if (making) return (slice(ms), false);
+      if (!V || !place) return tries > 5;
+      if (V.waiting || !V.ready) V.render();
+      return V.ready && !V.waiting;
+    },
+    /** The child goes to another world and this one stays as it is, ready to come back at once. */
+    rest() {
+      if (asleep) return V && V.rest();
+      if (down && down.carry) letGo(down, true);
+      down = null;
+      clearTimeout(press && press.timer);
+      if (def.rest) guard(() => def.rest(kit));
+      flush();
+      asleep = true;
+      cancelAnimationFrame(raf);
+      snd.rest();
+      if (V) V.rest();
+    },
+    wake() {
+      if (!asleep || dead) return;
+      asleep = false;
+      met = true;
+      paused = false;
+      sound = S.on !== false;
+      snd.wake();
+      snd.setOn(sound);
+      if (V) {
+        V.wake();
+        V.resize(W, H, dpr * K);
+      }
+      if (late) late();
+      ui.notch(env.notch ? env.notch() : [0, 0, 0, 0], K);
+      idle = now;
+      last = performance.now();
+      if (loaded) say();
+      frame(last); // the first picture at once
+    },
+    use: () => V && V.use(),
+    get whole() {
+      return shown && !making && !V.waiting && !over && stage !== 'show';
+    },
+    /** There is something to look at and to touch. */
+    get seen() {
+      return shown || (loaded && (stage === 'draw' || stage === 'paint'));
+    },
+    get lost() {
+      return !!(lost || (V && V.lost));
+    },
+    get weight() {
+      return V ? V.renderer.info.memory.textures * 1.4 + 6 : 0; // MB, about
     },
     silent: () => {
       if (S.asked || !sound) return;

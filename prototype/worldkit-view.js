@@ -47,7 +47,7 @@ const matsOf = (o) => (!o.material ? [] : Array.isArray(o.material) ? o.material
 const kindOf = (o) => (o.isInstancedMesh ? (o.instanceColor ? 3 : 1) : o.isSkinnedMesh ? 2 : 0);
 const four = () => [0, 1, 2, 3].map(() => new WeakSet());
 
-export function createView(canvas, { width, height, dpr, light = {}, calm = false }) {
+export function createView(canvas, { width, height, dpr, light = {}, calm = false, patient = false }) {
   const D = { ...LIGHT, ...light, grade: { ...LIGHT.grade, ...light.grade } };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.debug.checkShaderErrors = false;
@@ -336,6 +336,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   // The steps before anything can be drawn at all. True: go on and draw.
   function prepare() {
     if (phase > 2) return true;
+    if (patient) born = performance.now(); // got ready while nobody waits: the time limit begins when somebody does
     if (performance.now() - born > LIMIT) {
       force = true;
       todo = [];
@@ -421,6 +422,30 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     },
     stale: () => {
       stale = true;
+    },
+    /** The place is not looked at: the big pictures it is drawn on are given back (120 MB on a phone); its things, their pictures and all shaders stay. */
+    rest() {
+      renderer.setDrawingBufferSize(8, 8, 1);
+      comp._pixelRatio = 1;
+      comp.setSize(64, 64);
+      if (key.shadow.map) {
+        key.shadow.map.dispose();
+        key.shadow.map = null;
+      }
+    },
+    wake() {
+      patient = false;
+      born = performance.now();
+      stale = true;
+    },
+    /** What finish.js keeps for the place whose turn it is. */
+    use() {
+      setHero(HK.hero);
+      setCalm(calm);
+      finishDay(today);
+    },
+    get lost() {
+      return renderer.getContext().isContextLost();
     },
     /** Objects whose shaders will be needed later: built in quiet moments, drawn once too small to see, then taken out. */
     prewarm(list) {
