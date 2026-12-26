@@ -1747,6 +1747,14 @@ function run(def, host, env) {
     const v = voiceOn();
     return `<label class="chk"><input type="checkbox" data-voice ${v ? 'checked' : ''}>${tr('Record voices for plays')}</label><p>${tr('Recordings stay on this device.')}</p>${noVoice && !v ? `<p>${tr('The microphone is not allowed. You can change that in the settings of this device.')}</p>` : ''}${!v && voiceSome() ? `<div class="end"><button class="ok x" data-act="voice-forget">${tr('Delete all recordings')}</button></div>` : ''}`;
   }
+  /** The same switch as in Christmas: one iCloud for all worlds (worlds.js holds its state). */
+  function cloudPart(c) {
+    if (!c) return '';
+    const how = !c.on
+      ? 'For your devices with the same Apple account.'
+      : { ok: 'Everything is saved in your iCloud.', none: 'This device is not signed in to iCloud.', later: 'iCloud cannot be reached now. The game will try again.' }[c.state] || 'Connecting to iCloud…';
+    return `<label class="chk"><input type="checkbox" data-cloud ${c.on ? 'checked' : ''}>${tr('Go on playing on other devices (iCloud)')}</label><p>${tr(how)}</p>`;
+  }
   /** The panel is written anew, but stays where the grown-up had moved it. */
   function voiceSay() {
     if (panel === 'voice' && !dead) {
@@ -1813,7 +1821,7 @@ function run(def, host, env) {
       const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.filter((t) => t.art && t.art.points).length}. Pictures: ${cards.length}.`),
         old = hasOld();
       ui.panel(
-        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${toSlide(help.tidy)}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
+        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${toSlide(help.tidy)}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}${cloudPart(c)}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
         <div class="end"><button class="ok x" data-act="wipe">${tr(wipe ? 'Tap again to clear this place' : 'Clear this place')}</button>${old ? `<button class="ok x" data-act="unwipe">${tr('Bring back what was cleared')}</button>` : ''}<button class="ok" data-act="close">${tr('Done')}</button></div></section></div>`,
         [
           button('wipe', '', '', () => {
@@ -1835,6 +1843,16 @@ function run(def, host, env) {
         voice = card && card.querySelector('[data-voice]'),
         cam = card && card.querySelector('[data-face]');
       if (cam) cam.onchange = () => setFace(cam.checked);
+      const sky = card && card.querySelector('[data-cloud]');
+      if (sky)
+        sky.onchange = () => {
+          save();
+          const q = env.cloud();
+          q.on = sky.checked;
+          q.state = 'wait';
+          q.set(q.on);
+          say();
+        };
       if (voice)
         voice.onchange = () => {
           noVoice = false;
