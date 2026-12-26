@@ -10,7 +10,7 @@ import { tidyShape } from './lab.js';
 import { makeWants } from './wants.js';
 import { readPath, makePath } from './garden-life.js';
 import { enough } from './garden-poor.js';
-import { placeNew, hiddenAt, HANGING } from './garden-spot.js';
+import { placeNew, hangsHidden } from './garden-spot.js';
 import {
   clamp, lerp, smooth, cut, paintedMat, firstPaint, paintHouse, buildHouse, paintBall, ballForm, toyForm, buildSeat, buildFrame, buildRopes, HANG, buildSlide, paintBoat, buildBoat,
 } from './garden-things.js'; // prettier-ignore
@@ -470,6 +470,7 @@ function makeSwing(t, kit) {
     ropes.scale.y = len;
     seat.position.y = -len - s.top;
     frame.visible = !tree;
+    frame.layers.mask = tree ? 0 : 1; // a ray also finds what is invisible: the finger got the swing instead of the boat behind it
     return len;
   };
   lay();
@@ -492,14 +493,14 @@ function makeSwing(t, kit) {
         for (let i = 0; i < 26 && !y; i++) if (local(x, b.root.position.y + 0.5 + i * 0.1) < 0.06) y = 0.5 + i * 0.1;
         if (y < 1.15 * me.K() || y > 2.7 || local(x, b.root.position.y + y + 0.25) > 0.12) continue; // prettier-ignore
         // a swing behind the house is seen by nobody
-        const hid = q.id !== had && hiddenAt(kit, t, x, fz + 0.14, { parts: HANGING.parts.map((r) => r.map((n) => n * t.s)) }) > 0.12;
-        const e = Math.abs(d) + (hid ? 9 : 0) + (q.id === had ? -5 : 0) + Math.abs(x) * 0.2 + (Math.abs(x) > reach(kit, fz) - 0.7 ? 9 : 0) - (P.x - x) * d * 0.001;
+        const hid = (to === 'any' || q.id !== had) && hangsHidden(kit, t, x, fz + 0.14) > 0.12;
+        const e = Math.abs(d) + (hid ? 9 : 0) + (q.id === had ? -5 : 0) + (q.id === had && d === t.data.at ? -5 : 0) + Math.abs(x) * 0.2 + (Math.abs(x) > reach(kit, fz) - 0.7 ? 9 : 0) - (P.x - x) * d * 0.001;
         if (!best || e < best.e) best = { e, q, d, y, foot: [fx, fz] };
       }
     }
     tree = best && best.e < 4 ? { id: best.q.id, d: best.d, y: best.y + 0.3, s: best.q.s } : null;
-    if (tree) t.data.on = tree.id;
-    else delete t.data.on;
+    if (tree) [t.data.on, t.data.at] = [tree.id, tree.d]; // it stays at the place it has on the bough
+    else (delete t.data.on, delete t.data.at);
     high = tree ? tree.y / me.K() : HANG;
     len = lay();
     me.solid = !tree;
@@ -788,7 +789,7 @@ const part = (kind) => ({
     const q = l[(i + 1) % l.length];
     return l.length > 12 ? [p] : [0, 0.25, 0.5, 0.75].map((k) => [lerp(p[0], q[0], k), lerp(p[1], q[1], k)]);
   }),
-  mend: (s, job, kit) => (kind === 'ball' && wants.of(job, kit) !== 'ball' ? wants.mend(s, job, kit) : enough(kind, s, wants.mend(s, job, kit), (p, a, f) => wants.pull(p, a, f, job, kit))), // the free pencil may make a stick
+  mend: (s, job, kit, help) => (kind === 'ball' && wants.of(job, kit) !== 'ball' ? wants.mend(s, job, kit) : enough(kind, s, wants.mend(s, job, kit), help, (p, a, f) => tidyShape(wants.pull(p, a, f, job, kit), a))), // the free pencil may make a stick
   neat: (p, a, f, job, kit) => tidyShape(wants.pull(p, a, f, job, kit), a),
   focus: wants.focus,
   under(x, P, job, kit) {
@@ -906,7 +907,7 @@ const kindOf = (kind) => ({
           if (best.bad < 0.25 || s9 * k < 0.55) break;
           t.s = +(s9 * k).toFixed(3);
           const q = seek();
-          if (q.bad < best.bad - 0.08) best = { ...q, s: t.s };
+          if (q.c + 8 * (1 - k) < best.c + 8 * (1 - best.s / s9)) best = { ...q, s: t.s };
         }
         t.s = best.s;
         me.root.scale.setScalar(t.s);

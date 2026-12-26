@@ -1437,7 +1437,19 @@ const plantKind = (base) => ({
     if (job.part === 'body' && !job.id && b9 && b9.p) {
       // where it was drawn, or beside what stands there already
       const B = kit.bounds(),
-        { x, z } = placeNew(kit, t, b9, { like: [t.x, t.z], far: 0.4, side: 0.6, z0: -3.9, z1: B.z1, x1: B.x1 });
+        seek = () => placeNew(kit, t, b9, { like: [t.x, t.z], far: 0.4, side: 0.6, z0: -3.9, z1: B.z1, x1: B.x1 }),
+        big = t.s;
+      let best = { ...seek(), s: big };
+      for (const k of [0.85, 0.72, 0.6]) {
+        // no place where it is seen well: a little smaller than it was drawn it may find one
+        if (best.bad < 0.25) break;
+        t.s = r3(big * k);
+        const q = seek();
+        if (q.c + 8 * (1 - k) < best.c + 8 * (1 - best.s / big)) best = { ...q, s: t.s };
+      }
+      t.s = best.s;
+      b9.root.scale.setScalar(t.s);
+      const { x, z } = best;
       [t.x, t.z] = [x, z];
       b9.root.position.set(x, kit.ground(x, z), z);
     }

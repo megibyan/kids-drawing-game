@@ -1004,7 +1004,7 @@ function run(def, host, env) {
 
   // ---- drawing: a job goes through 'draw' and 'paint' and ends as a thing or as a part of one
   /** How this job's lines are helped: closed where they were left open, tidied as the grown-ups like it. */
-  const helped = (P, j) => ({ tidy: helpFor(P), fine: help.tidy < 0.06 ? 1 : help.tidy < 0.5 ? 0.5 : 0, neat: P.neat && ((p, t, f) => P.neat(p, t, f, j, kit)), mend: P.mend && ((s) => P.mend(s, j, kit)), plain: !!P.focus && !!P.focus(j, kit) });
+  const helped = (P, j) => ({ tidy: helpFor(P), fine: help.tidy < 0.06 ? 1 : help.tidy < 0.5 ? 0.5 : 0, neat: P.neat && ((p, t, f) => P.neat(p, t, f, j, kit)), mend: P.mend && ((s) => P.mend(s, j, kit, { tidy: helpFor(P), fine: help.tidy < 0.06 ? 1 : help.tidy < 0.5 ? 0.5 : 0, plain: !!P.focus && !!P.focus(j, kit) })), plain: !!P.focus && !!P.focus(j, kit) });
   let seen9 = null; // what the lines would become, shown under them while the child draws
   function foresee() {
     seen9 = null;
