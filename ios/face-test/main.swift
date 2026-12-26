@@ -23,7 +23,7 @@ for t in tones {
     var row = pad(t, 10), l: [Double] = []
     for (i, (_, c, p, s)) in lights.enumerated() {
         var k = Kid(); k.skin = t; k.hair = "#15110f"; k.light = c; k.power = p; k.side = s
-        let o = see(k), want = linear(t) * (i == 5 ? p : 1), d = deltaE(o.skin, want), none = deltaE(linear(t) * c * p, want)
+        let o = see(k), want = linear(t), d = deltaE(o.skin, want), none = deltaE(linear(t) * c * p, want)
         perLight[i].append(d); l.append(o.light)
         row += pad(f1(d) + " (" + f1(none).trimmingCharacters(in: .whitespaces) + ")", 15)
         check(d < (i == 0 ? 4 : i == 4 ? 7 : none + 3.5), "skin \(t) in \(lights[i].0): \(f1(d))")
@@ -35,7 +35,7 @@ for (i, l) in lights.enumerated() {
     let a = perLight[i][0..<5].reduce(0, +) / 5, b = perLight[i][5...].reduce(0, +) / 5
     print("  \(pad(l.0, 12)) five light tones \(f1(a)), five dark tones \(f1(b))")
     // The same coloured light is a bigger distance on light skin than on dark skin, so what is left is compared with what was there.
-    func share(_ r: Range<Int>) -> Double { r.map { perLight[i][$0] / max(deltaE(linear(tones[$0]) * l.1 * l.2, linear(tones[$0]) * (i == 5 ? l.2 : 1)), 0.01) }.reduce(0, +) / 5 }
+    func share(_ r: Range<Int>) -> Double { r.map { perLight[i][$0] / max(deltaE(linear(tones[$0]) * l.1 * l.2, linear(tones[$0])), 0.01) }.reduce(0, +) / 5 }
     if i != 0, i != 4 { print("               left of the wrong colour: light tones \(f2(share(0..<5))), dark tones \(f2(share(5..<10)))"); check(abs(share(0..<5) - share(5..<10)) < 0.2, "not the same quality for light and dark skin in \(l.0)") }
     check(b < a + 1, "dark skin measured worse in \(l.0)")
     // tones that this light makes too bright for the camera are honestly less sure
@@ -48,11 +48,6 @@ for (n, c) in [("orange", "#c98a4a"), ("blue", "#5a7fb0"), ("green", "#6f9a5a"),
     print("    \(pad(n, 8)) five light tones \(f1(d[0..<5].reduce(0, +) / 5)), five dark tones \(f1(d[5...].reduce(0, +) / 5)), worst \(f1(d.max()!))"); check(d.max()! < 9, "a \(n) wall colours the skin")
 }
 do { var k = Kid(); k.power = 0.06; let o = see(k).light; print("  almost dark: light \(f2(o))"); check(o < 0.5, "trusts the dark") }
-// brightness must not be touched
-for t in tones { var k = Kid(); k.skin = t; k.light = RGB(1.18, 1, 0.68); k.noise = 0; let a = see(k); var n = k; n.light = RGB(1, 1, 1); let b = see(n)
-    func y(_ c: RGB) -> Double { 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z }
-    let was = y(linear(t) * k.light) / y(linear(t)), now = y(a.skin) / y(b.skin); check(abs(now / was - 1) < 0.06, "skin \(t) made lighter or darker: \(f2(now / was))") }
-
 print("\nHAIR: distance of the colour / hairSure (- = none found). Rows are the skins, neutral light, short hair")
 let names = ["black", "dark brown", "brown", "red", "blond", "grey"]
 print("tone      " + names.map { pad($0, 14) }.joined())
@@ -183,6 +178,11 @@ do {
     print("  found \(found) of \(tones.count); Vision's own person mask answered for \(masks)")
     for o in [0.26, 0.31, 0.36, 0.41, 0.46, 0.55] { var k = Kid(); k.open = o; if let m = FaceVision.marks(buffer(soften(draw(k)).pix)), let l = faceLook(draw(k).pix, person: nil, marks: m) { print("  eye drawn \(f2(o)): eyeRatio \(f2(l.eyeRatio))") } else { print("  eye drawn \(f2(o)): no face") } }
 }
+
+testFair()
+testPersons()
+testLight()
+testMeshes()
 
 if CommandLine.arguments.count > 1 {
     let dir = URL(filePath: CommandLine.arguments[1]); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

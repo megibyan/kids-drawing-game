@@ -40,8 +40,10 @@ struct FacePix {
 struct FaceMarks: Codable {
     var jaw: [CGPoint], eyeL: [CGPoint], eyeR: [CGPoint], browL: [CGPoint], browR: [CGPoint], nose: [CGPoint], lips: [CGPoint], inner: [CGPoint]
     var pupilL: CGPoint?, pupilR: CGPoint?
+    /// lips and brows are only about there (points of a mesh)
+    var rough: Bool?
     func moved(_ f: (CGPoint) -> CGPoint) -> FaceMarks {
-        FaceMarks(jaw: jaw.map(f), eyeL: eyeL.map(f), eyeR: eyeR.map(f), browL: browL.map(f), browR: browR.map(f), nose: nose.map(f), lips: lips.map(f), inner: inner.map(f), pupilL: pupilL.map(f), pupilR: pupilR.map(f))
+        FaceMarks(jaw: jaw.map(f), eyeL: eyeL.map(f), eyeR: eyeR.map(f), browL: browL.map(f), browR: browR.map(f), nose: nose.map(f), lips: lips.map(f), inner: inner.map(f), pupilL: pupilL.map(f), pupilR: pupilR.map(f), rough: rough)
     }
 }
 
@@ -167,6 +169,17 @@ func faceWay(_ t: CGAffineTransform) -> CGImagePropertyOrientation {
 struct FaceLook {
     var skin = RGB(), hair: RGB?, hairSure = 0.0, bald = 0.0, len = 0.0, curl = 0.0, up = 0.0, glasses = 0.0, iris: RGB?
     var faceRatio = 1.0, eyeRatio = 0.35, eyeSize = 0.2, light = 0.0, tags: [String: Double] = [:]
+    // from FaceShape.swift: sizes against the average, the places of a beard, the frame of the glasses, the outline of the hair
+    var sizes: [String: Double] = [:], beard: [String: Double] = [:], frame: [String: Double] = [:], browC: RGB?, beardC: RGB?
+    var vol: Double?, knots = 0.0, fringe: Double?, forehead: Double?, part: Double?, lenL = 0.0, lenR = 0.0
+    /// skin and hair as the camera saw them, and what frees a colour from the light
+    var raw = RGB(), hairRaw: RGB?, gain = RGB(1, 1, 1), hat = false
+    /// of many meshes (ARKit), added at the end
+    var mesh: [String: Double]?
+    /// false: the light allows no answer about the skin
+    var skinSure = true
+    /// false: without the outline of the person nothing is known about the hair
+    var whole = true, exact = false, front = 0.0, at = 0.0
 
     static func hex(_ c: RGB) -> String {
         func b(_ v: Double) -> Int { let u = clamp(v); return Int((255 * (u <= 0.0031308 ? 12.92 * u : 1.055 * pow(u, 1 / 2.4) - 0.055)).rounded()) }
@@ -174,9 +187,22 @@ struct FaceLook {
     }
     var page: [String: Any] {
         func r(_ v: Double) -> Double { (v * 100).rounded() / 100 }
-        return ["skin": Self.hex(skin), "hair": hair.map { Self.hex($0) } ?? NSNull(), "hairSure": r(hairSure), "bald": r(bald), "len": r(len), "curl": r(curl), "up": r(up),
+        return ["skin": skinSure ? Self.hex(skin) : NSNull(), "hair": hair.map { Self.hex($0) } ?? NSNull(), "hairSure": r(hairSure), "bald": r(bald), "len": r(len), "curl": r(curl), "up": r(up),
                 "glasses": r(glasses), "iris": iris.map { Self.hex($0) } ?? NSNull(), "faceRatio": r(faceRatio), "eyeRatio": r(eyeRatio), "eyeSize": r(eyeSize), "light": r(light),
-                "tags": tags.mapValues(r)]
+                "tags": tags.mapValues(r)].merging(more) { $1 }
+    }
+    /// What an older page does not know. What was not seen is not there.
+    private var more: [String: Any] {
+        func r(_ v: Double) -> Double { (v * 10).rounded() / 10 } // coarse on purpose
+        var o: [String: Any] = ["shape": shape(mesh: mesh).mapValues(r), "knots": Int(knots.rounded()), "lenL": r(lenL), "lenR": r(lenR)]
+        if let c = browC { o["browC"] = Self.hex(c) }
+        if !whole { for k in ["hair", "bald", "len", "curl", "up", "lenL", "lenR", "knots"] { o[k] = NSNull() } }
+        if !beard.isEmpty { let k = beardKind(FaceNorm.child(mesh ?? sizes)); o["beard"] = k; if k > 1, let c = beardC { o["beardC"] = Self.hex(c) } }
+        if let v = vol { o["vol"] = r(v) }
+        if let v = fringe { o["fringe"] = r(v) }
+        if let v = topKind { o["top"] = v }
+        if let v = frameKind { o["frame"] = v }
+        return o
     }
     /// The middle of several pictures. A colour that most of them did not find is not known.
     static func middle(_ all: [FaceLook]) -> FaceLook? {
@@ -188,6 +214,14 @@ struct FaceLook {
         o.hairSure = o.hair == nil ? 0 : m(\.hairSure); o.bald = m(\.bald); o.len = m(\.len); o.curl = m(\.curl); o.up = m(\.up); o.glasses = m(\.glasses)
         o.faceRatio = m(\.faceRatio); o.eyeRatio = m(\.eyeRatio); o.eyeSize = m(\.eyeSize); o.light = m(\.light)
         for t in all { for (k, v) in t.tags { o.tags[k] = max(o.tags[k] ?? 0, v) } }
+        func some(_ v: [Double]) -> Double? { v.count * 2 < all.count || v.isEmpty ? nil : median(v) }
+        func each(_ v: [[String: Double]]) -> [String: Double] { Set(v.flatMap(\.keys)).reduce(into: [:]) { o, k in o[k] = some(v.compactMap { $0[k] }) } }
+        o.sizes = each(all.map(\.sizes)); o.beard = each(all.map(\.beard)); o.frame = each(all.map(\.frame)); o.browC = c(all.compactMap(\.browC)); o.beardC = c(all.compactMap(\.beardC))
+        o.vol = some(all.compactMap(\.vol)); o.knots = m(\.knots).rounded(); o.fringe = some(all.compactMap(\.fringe)); o.forehead = some(all.compactMap(\.forehead)); o.part = some(all.compactMap(\.part))
+        o.exact = all.allSatisfy(\.exact)
+        o.whole = all.contains(where: \.whole)
+        o.skinSure = all.filter(\.skinSure).count * 2 >= all.count
+        o.lenL = m(\.lenL); o.lenR = m(\.lenR)
         return o
     }
 }
@@ -211,7 +245,11 @@ private func core(_ c: [RGB], _ from: Double, _ to: Double) -> RGB? {
 
 /// Measures one picture. `person` is a mask of the same size (255 = person); without it nothing is said about hair. `tags` are labels of a classifier.
 func faceLook(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, tags: [String: Double] = [:]) -> FaceLook? {
-    guard let f = FaceAxes(m) else { return nil }
+    guard let f = FaceAxes(m), var o = faceColours(pix, person: person, marks: m, axes: f, tags: tags) else { return nil }
+    faceMore(pix, person: person, marks: m, axes: f, into: &o)
+    return o
+}
+private func faceColours(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, axes f: FaceAxes, tags: [String: Double]) -> FaceLook? {
     let H = f.high, E = f.eyes, half = f.wide / 2, step = max(H / 120, 1)
     var o = FaceLook()
     o.tags = tags
@@ -243,17 +281,18 @@ func faceLook(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, tags: [Strin
     let raw = skin
 
     // --- the colour of the light, from everything that is not the person
-    var sum = RGB(), n = 0.0, around: [Double] = [], all: [RGB] = []
+    var sum = RGB(), n = 0.0, around: [Double] = [], all: [RGB] = [], burnt = 0.0
     let far = max(Int(Double(min(pix.w, pix.h)) / 120), 1)
     func survey(_ whole: Bool) {
-        for y in stride(from: 0, to: pix.h, by: far) { for x in stride(from: 0, to: pix.w, by: far) where (whole || !inside(x, y)) && !pix.clipped(x, y) {
+        for y in stride(from: 0, to: pix.h, by: far) { for x in stride(from: 0, to: pix.w, by: far) where whole || !inside(x, y) {
+            if pix.clipped(x, y) { burnt += 1; continue }
             let c = pix.at(x, y), q = c * c * c
             sum += q * q; n += 1; around.append(luma(c)); all.append(c)
         } }
     }
     let whole = Double((pix.w / far) * (pix.h / far))
     if person != nil { survey(false) }
-    if n < whole * 0.12 { sum = RGB(); n = 0; around = []; all = []; survey(true) }
+    if n < whole * 0.12 { sum = RGB(); n = 0; burnt = 0; around = []; all = []; survey(true) }
     var warm = 0.0, tint = 0.0
     if n > 0 {
         func cast(_ c: RGB) -> (Double, Double) { let r = log(max(c.x, 1e-4)), g = log(max(c.y, 1e-4)), b = log(max(c.z, 1e-4)); return ((r - b) / 2, (r + b) / 2 - g) }
@@ -263,20 +302,29 @@ func faceLook(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, tags: [Strin
         let s = cast(RGB(pow(sum.x / n, 1 / 6), pow(sum.y / n, 1 / 6), pow(sum.z / n, 1 / 6))), w = core(all, 0.98, 1).map(cast) ?? s
         warm = both(s.0, w.0); tint = both(s.1, w.1)
     }
+    let shine = core(all, 0.97, 1).map(luma) ?? 0, whites = FaceLight.white(pix, m, f), lit = whites.compactMap { $0 }.sorted { luma($0) < luma($1) }
+    // the same mixture of both sides as for the skin
+    let white = lit.isEmpty ? nil : lit.count == 1 ? lit[0] : lit[1] * (sides > 0.25 ? 0.75 : 0.5) + lit[0] * (sides > 0.25 ? 0.25 : 0.5), power = FaceLight(white: white, room: shine, burnt: burnt / max(n + burnt, 1))
     // Lamps and sky lie on the line from red to blue, so green or violet is more likely a painted wall: that part is trusted less. Never more than a part is taken away.
     // And a very strong colour is a wall too: the camera itself would not have left so much of a lamp.
-    let w = clamp(warm * 0.6, -0.16, 0.16) * (1 - 0.6 * ramp(abs(warm), 0.3, 0.6)), t = clamp(tint * 0.4, -0.06, 0.06)
+    var w = clamp(warm * 0.6, -0.16, 0.16) * (1 - 0.6 * ramp(abs(warm), 0.3, 0.6)), t = clamp(tint * 0.4, -0.06, 0.06)
+    if let ew = power.warm, let et = power.tint { // the white of the eyes is under the same light as the skin
+        w = clamp(0.6 * ew + 0.3 * warm, -0.3, 0.3); t = clamp(0.4 * et + 0.2 * tint, -0.08, 0.08)
+    }
     var gain = RGB(exp(-w - t / 2), exp(t / 2), exp(w - t / 2))
-    gain *= luma(raw) / max(luma(raw * gain), 1e-6) // the brightness of the skin stays exactly as it was seen
+    gain *= luma(raw) / max(luma(raw * gain), 1e-6) // this step changes the colour only
+    // the brightness: against the light on the face. Nobody's skin gives back less than a hundredth or more than three quarters of it
+    gain *= clamp(luma(raw) / power.power, 0.01, 0.75) / max(luma(raw), 1e-6)
     skin = raw * gain
-    o.skin = skin
+    o.skinSure = power.sure && luma(raw) > 0.0015 && (lost * 2 < taken || white != nil && luma(skin) > 0.4) // too dark; or burnt out, then it is at least this light
+    o.skin = skin; o.raw = raw; o.gain = gain
 
     // --- how good the light is. Nothing here depends on the skin: surroundings and the white of the eyes, not the face
-    var white: [Double] = []
+    var pale: [Double] = []
     for e in [m.eyeL, m.eyeR] { let xs = e.map(\.x), ys = e.map(\.y)
-        for y in Int(ys.min()!)...Int(ys.max()!) { for x in Int(xs.min()!)...Int(xs.max()!) where pix.holds(x, y) { white.append(luma(pix.at(x, y))) } } }
+        for y in Int(ys.min()!)...Int(ys.max()!) { for x in Int(xs.min()!)...Int(xs.max()!) where pix.holds(x, y) { pale.append(luma(pix.at(x, y))) } } }
     func high(_ v: [Double]) -> Double { v.isEmpty ? 0 : v.sorted()[min(Int(Double(v.count) * 0.92), v.count - 1)] }
-    let day = max(high(around), high(white))
+    let day = max(high(around), high(pale))
     o.light = ramp(day, 0.012, 0.16) * (1 - 0.8 * clamp(Double(lost) / Double(max(taken, 1)))) * (1 - 0.5 * ramp(sides, 0.25, 1.4)) * (1 - 0.6 * ramp(max(abs(warm), abs(tint)), 0.18, 0.7))
 
     // --- shape of face and eyes
@@ -329,6 +377,7 @@ func faceLook(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, tags: [Strin
     // --- hair
     guard person != nil else { return o }
     let hat = clamp(["hat", "baseball_hat", "sunhat", "cowboy_hat", "headgear", "helmet", "hoodie"].map { tags[$0] ?? 0 }.max()! * 1.5) > 0.6
+    o.hat = hat
     // how high the person reaches above the brows, over the middle of the face
     var tops: [Double] = [], a = -0.3 * f.wide
     while a <= 0.3 * f.wide {
@@ -366,20 +415,21 @@ func faceLook(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, tags: [Strin
     if !crown.isEmpty, !hat {
         let strands = rough(-0.28 * f.wide, 0.28 * f.wide, -(top - 0.06) * H, -max(0.5, top - 0.4) * H)
         let calm = eyes.map { rough($0.0 - 0.15 * E, $0.0 + 0.15 * E, $0.1 + 0.45 * (mouth.1 - $0.1), $0.1 + 0.8 * (mouth.1 - $0.1)) }.min()!
-        o.bald = ramp(bare, 0.5, 0.9) * (1 - ramp(strands - 1.5 * calm, 0.03, 0.09))
+        o.bald = ramp(bare, 0.4, 0.75) * (1 - ramp(strands - 1.5 * calm, 0.03, 0.09))
     }
     guard found.count > need / 2, let seen = core(found, 0.15, 0.75) else {
         // no colour that differs from the skin: hair in the colour of the skin, or none
-        if o.bald < 0.5, !crown.isEmpty, !hat, let c = core(crown, 0.15, 0.75) { o.hair = c * gain; o.hairSure = 0.25 * o.light }
+        if o.bald < 0.5, !crown.isEmpty, !hat, let c = core(crown, 0.15, 0.75) { o.hairRaw = c; o.hair = c * gain; o.hairSure = 0.25 * o.light }
         return o
     }
-    o.hair = seen * gain
+    o.hairRaw = seen; o.hair = seen * gain
     let even = 1 - ramp(median(found.map { apart($0, seen) }), 0.8, 2.5)
     o.hairSure = clamp(ramp(Double(found.count) / Double(max(need, 1)), 0.5, 3) * (0.4 + 0.6 * ramp(apart(seen, raw), 0.8, 2)) * (0.4 + 0.6 * even) * (0.35 + 0.65 * o.light) * (1 - 0.8 * o.bald) * (hat ? 0.5 : 1))
     func hairy(_ x: Int, _ y: Int) -> Bool { guard inside(x, y) else { return false }; let c = pix.at(x, y), d = apart(c, seen); return d < 1.5 && d < apart(c, raw) }
 
     // --- length: how far down hair goes on at the sides of the face and the neck
     var deep = 0.0, cut = false
+    func long(_ d: Double) -> Double { d < 0.55 ? 0 : d < 1.15 ? 0.5 * (d - 0.55) / 0.6 : clamp(0.5 + 0.5 * (d - 1.15) / 1.05) }
     for side in [-1.0, 1.0] {
         var b = 0.3 * H, last = 0.0
         while b < 3 * H, b - max(last, 0.55 * H) < 0.16 * H {
@@ -395,8 +445,9 @@ func faceLook(_ pix: FacePix, person: [UInt8]?, marks m: FaceMarks, tags: [Strin
             b += step
         }
         deep = max(deep, last / H)
+        if side < 0 { o.lenL = long(last / H) } else { o.lenR = long(last / H) }
     }
-    o.len = deep < 0.55 ? 0 : deep < 1.15 ? 0.5 * (deep - 0.55) / 0.6 : clamp(0.5 + 0.5 * (deep - 1.15) / 1.05)
+    o.len = long(deep)
     if cut, deep > 0.9 { o.len = max(o.len, 0.6) } // it goes on below the picture
 
     // --- curls: strands of straight hair run the same way within a small piece, curls run every way
@@ -481,10 +532,19 @@ enum FaceVision {
     /// Vision's points make the same eye flatter on dark skin than on light skin (0.22 to 0.45 for one drawn eye, ios/face-test). So only a hint of it is told:
     /// the shape of a child's eyes must not come from the colour of the skin.
     static func fair(_ eyeRatio: Double) -> Double { 0.36 + 0.3 * (eyeRatio - 0.36) }
-    /// Everything about one kept picture; nil when there is no face in it.
-    static func look(_ b: CVPixelBuffer, tags: [String: Double], known: FaceMarks? = nil) -> FaceLook? {
-        guard let m = known ?? marks(b), let p = pix(b), var l = faceLook(p, person: person(b), marks: m, tags: tags) else { return nil }
-        l.eyeRatio = fair(l.eyeRatio)
+    /// The points of ARKit are always there. Vision's know lips and brows better, but count only when they lie on the same eyes.
+    static func best(_ found: FaceMarks?, _ known: FaceMarks?) -> FaceMarks? {
+        guard let k = known else { return found }
+        guard k.rough == true, let v = found, let a = FaceAxes(k), let b = FaceAxes(v) else { return k }
+        func off(_ p: CGPoint, _ q: CGPoint) -> Double { Double(hypot(p.x - q.x, p.y - q.y)) / a.eyes }
+        return off(a.eyeL, b.eyeL) < 0.2 && off(a.eyeR, b.eyeR) < 0.2 && off(a.mouth, b.mouth) < 0.35 ? v : k
+    }
+    /// Everything about one picture; nil when there is no face in it. `quick`: only what the points of ARKit allow at once: colours, brows, beard, no hair.
+    static func look(_ b: CVPixelBuffer, tags: [String: Double], known: FaceMarks? = nil, quick: Bool = false) -> FaceLook? {
+        guard let m = quick ? known : best(known == nil || known!.rough == true ? marks(b) : nil, known), let p = pix(b) else { return nil }
+        let who = quick ? nil : person(b)
+        guard var l = faceLook(p, person: who, marks: m, tags: tags) else { return nil }
+        l.eyeRatio = fair(l.eyeRatio); l.whole = who != nil
         return l
     }
 }
@@ -503,6 +563,8 @@ struct FaceShot {
     var search = false
     /// or somebody knows them already (0..1 of the picture, y down): test pictures, because Vision finds only nonsense in the simulator
     var known: FaceMarks?
+    /// how the face differs from the average one (ARKit)
+    var mesh: [String: Double]?
 }
 
 /// Where the pictures come from. Everything is called on the queue of `Face`; `shot` is called there too.
@@ -516,7 +578,7 @@ protocol FaceSource: AnyObject {
 extension FaceSource { @MainActor func place(_ view: UIView) {} }
 
 final class Face: NSObject, @unchecked Sendable { // everything below is touched on `queue` only, except `web`, which belongs to the main thread
-    private static let rate = 24.0, silence = 6.0, patience = 4.0, keep = 6
+    private static let rate = 24.0, silence = 6.0, patience = 4.0, keep = 6, many = 40
     private let queue = DispatchQueue(label: "face", qos: .userInitiated, autoreleaseFrequency: .workItem) // pictures of the camera go at once
     private let heavy = DispatchQueue(label: "face-look", qos: .userInitiated)
     private let paint = CIContext(options: [.cacheIntermediates: false])
@@ -526,8 +588,8 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
     private var waiting: [CheckedContinuation<Any, Never>] = []
     private var dog: DispatchSourceTimer?
     private var habit = FaceHabit(), calm = FaceCalm(), before = 0.0
-    /// the last good pictures for "look": in memory only, gone with "stop"
-    private var kept: [(image: CVPixelBuffer, at: Double, front: Double, known: FaceMarks?)] = []
+    /// What was measured for "look" while the mirror runs: numbers only, in memory only, gone with "stop". No picture is kept: one is measured, then it is gone.
+    private var looks: [FaceLook] = [], quick: FaceLook?, meshes: [[String: Double]] = [], measuring = false, tags: [String: Double]?, why = "none"
     @MainActor private weak var web: WKWebView?
     @MainActor private var shown = false, cover: UIView?
 
@@ -600,7 +662,7 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         }
         guard Self.test != nil || AVCaptureDevice.authorizationStatus(for: .video) == .authorized else { c.resume(returning: false); return }
         run += 1; busy = false; next = 0
-        habit = FaceHabit(); calm.forget(); before = 0
+        habit = FaceHabit(); calm.forget(); before = 0; forget()
         let mine = run
         guard open(pick(), mine) else { halt(); c.resume(returning: false); return }
         waiting.append(c)
@@ -633,11 +695,12 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
     }
     /// Making faces needs no touch: the screen stays on as long as the camera runs. Always called on `queue`, so the last word is the right one.
     private func awake(_ on: Bool) { DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = on } }
+    private func forget() { looks = []; quick = nil; meshes = []; tags = nil; why = "none" }
     private func halt() {
         awake(false)
         if source != nil { note("camera off") }
         source?.stop(); source = nil
-        kept = []
+        forget()
         dog?.cancel(); dog = nil
         run += 1; busy = false; next = 0
         paint.clearCaches()
@@ -662,20 +725,38 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         before = now
         guard let j = paint.jpegRepresentation(of: square, colorSpace: srgb, options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.6]) else { return }
         var f = s.face
-        if let k = s.known { let e = s.image.extent; f = faceNow(k.moved { CGPoint(x: $0.x * e.width, y: $0.y * e.height) }, w: e.width, h: e.height, habit: &habit, dt: dt) }
+        if s.face == nil, let k = s.known { let e = s.image.extent; f = faceNow(k.moved { CGPoint(x: $0.x * e.width, y: $0.y * e.height) }, w: e.width, h: e.height, habit: &habit, dt: dt) }
         else if s.search { f = draw(middle(s.image, 480)).flatMap(FaceVision.marks).flatMap { faceNow($0, w: 480, h: 480, habit: &habit, dt: dt) } }
         if let g = f { if !(source is FaceQuiet) { f = calm.calm(g, dt: dt) } } else { calm.forget() }
-        // a good one for "look": the face from the front, eyes open, not at the edge
-        if let g = f, !(source is FaceQuiet), now - (kept.last?.at ?? 0) > 0.15, abs(g.yaw) < 0.5, abs(g.pitch) < 0.65, max(g.blinkL, g.blinkR) < 0.45, g.w > 0.12, abs(g.x - 0.5) < 0.45, abs(g.y - 0.5) < 0.45 {
-            let e = s.image.extent, k = min(640 / min(e.width, e.height), 1)
-            if let b = draw(s.image.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY).concatenating(CGAffineTransform(scaleX: k, y: k)))) {
-                kept.append((b, now, abs(g.yaw) + abs(g.pitch) + g.open * 0.3 + max(g.blinkL, g.blinkR) * 0.5, s.known?.moved { CGPoint(x: $0.x * e.width * k, y: $0.y * e.height * k) }))
-                if kept.count > Self.keep { kept.removeFirst() }
-            }
+        if let g = f, !(source is FaceQuiet) { measure(s, g, now, mine) } else if f == nil {
+            why = "none"
+            if let l = looks.last?.at ?? quick?.at, now - l > 3 { looks = []; quick = nil; meshes = [] } // the next one may be somebody else
         }
         let text = j.base64EncodedString(), page = f?.page
         busy = true
         Task { @MainActor in self.send(text, page, mine) }
+    }
+    /// Measures while the glass is still being rubbed, one picture at a time and away from the live ones, so that "look" has its answer ready. The first use of
+    /// Vision takes seconds on a phone: asked only then, the answer came too late, and the doll stayed somebody else.
+    private func measure(_ s: FaceShot, _ g: FaceNow, _ now: Double, _ mine: Int) {
+        if g.w < 0.1 { why = "far"; return }
+        if abs(g.yaw) > 0.6 || abs(g.pitch) > 0.85 { why = "turned"; return }
+        if why != "dark" { why = "slow" }
+        if let m = s.mesh, g.smile < 0.6, g.open < 0.4, g.pucker < 0.4 { meshes.append(m); if meshes.count > Self.many { meshes.removeFirst() } }
+        // eyes that look down at the screen are half shut: worse, but no reason to say nothing
+        let front = abs(g.yaw) + abs(g.pitch) + g.open * 0.3 + max(g.blinkL, g.blinkR) * 0.5 + abs(g.brow) * 0.2 + g.smile * 0.2
+        guard !measuring, looks.count < Self.keep || now - (looks.last?.at ?? 0) > 1.5 else { return }
+        if looks.count >= 2, front > (looks.map(\.front).max() ?? 0) + 0.3 { return }
+        let e = s.image.extent, k = min(640 / min(e.width, e.height), 1), known = s.known?.moved { CGPoint(x: $0.x * e.width * k, y: $0.y * e.height * k) }, first = looks.isEmpty && quick == nil, names = tags
+        guard let b = draw(s.image.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY).concatenating(CGAffineTransform(scaleX: k, y: k)))) else { return }
+        measuring = true
+        heavy.async { [self] in
+            func hand(_ l: FaceLook?, _ then: @escaping (FaceLook) -> Void) { queue.async { if self.run == mine, var l { l.front = front; l.at = now; self.why = l.skinSure ? "slow" : "dark"; then(l) } } }
+            if first, known != nil { hand(autoreleasepool { FaceVision.look(b, tags: [:], known: known, quick: true) }) { self.quick = $0 } }
+            hand(autoreleasepool { FaceVision.look(b, tags: names ?? [:], known: known) }) { self.looks.append($0); if self.looks.count > Self.keep { self.looks.removeFirst() } }
+            let t = names == nil ? autoreleasepool { FaceVision.tags(b) } : nil // last: it only helps to find glasses and hats
+            queue.async { if self.run == mine { self.measuring = false; if let t { self.tags = t } } }
+        }
     }
     /// The square in the middle of a picture, `px` wide.
     private func middle(_ i: CIImage, _ px: Double) -> CIImage {
@@ -703,23 +784,22 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         if source is FaceDoll { asked += 1; c.resume(returning: FaceDoll.looks[(asked - 1) % FaceDoll.looks.count]); return }
         #endif
         guard source != nil else { c.resume(returning: NSNull()); return }
-        gather(c, run, Self.now + 1.2)
+        gather(c, run, Self.now + 2.2)
     }
-    /// Waits a moment for enough good pictures, then measures them away from the live ones.
+    /// Waits a moment for enough measured pictures; then says what there is, or in one word why there is nothing. The word tells about light and place, never about somebody.
     private func gather(_ c: CheckedContinuation<Any, Never>, _ mine: Int, _ until: Double) {
         let now = Self.now
         guard run == mine else { c.resume(returning: NSNull()); return }
-        kept.removeAll { now - $0.at > 2.5 }
-        if kept.count < Self.keep, now < until { queue.asyncAfter(deadline: .now() + 0.1) { self.gather(c, mine, until) }; return }
-        let best = kept.sorted { $0.front < $1.front }
-        guard let first = best.first else { c.resume(returning: NSNull()); return }
-        heavy.async {
-            let from = Self.now, tags = FaceVision.tags(first.image)
-            var all: [FaceLook] = []
-            for b in best where all.isEmpty || Self.now - from < 1.8 { if let l = autoreleasepool(invoking: { FaceVision.look(b.image, tags: tags, known: b.known) }) { all.append(l) } }
-            let page: Any = FaceLook.middle(all)?.page ?? NSNull()
-            self.queue.async { c.resume(returning: self.run == mine ? page : NSNull()) }
-        }
+        let good = looks.filter(\.whole)
+        if looks.count < 3, now < until { queue.asyncAfter(deadline: .now() + 0.1) { self.gather(c, mine, until) }; return }
+        // a picture in which the light tells nothing must not outvote one in which it does
+        let use = good.isEmpty ? looks : good, lit = use.filter(\.skinSure)
+        guard var l = FaceLook.middle(lit.isEmpty ? use : lit) ?? quick else { c.resume(returning: ["why": why]); return }
+        if let t = tags { for (k, v) in t { l.tags[k] = max(l.tags[k] ?? 0, v) } }
+        if meshes.count >= 5 { l.mesh = Set(meshes.flatMap(\.keys)).reduce(into: [:]) { o, k in o[k] = median(meshes.compactMap { $0[k] }) } }
+        var page = l.page
+        if !l.skinSure { page["why"] = "dark" }
+        c.resume(returning: page)
     }
 }
 
@@ -731,6 +811,7 @@ final class FaceTracking: NSObject, FaceSource, ARSessionDelegate, @unchecked Se
     private let queue: DispatchQueue, session = ARSession()
     private var shot: ((FaceShot) -> Void)?, lost: (() -> Void)?
     private var upright = UIInterfaceOrientation.unknown // on `queue`
+    private var average: FaceMesh?, tried = false, last = 0.0, apart: [String: Double]?
     init(_ q: DispatchQueue) { queue = q; super.init() }
 
     func start(_ shot: @escaping (FaceShot) -> Void, lost: @escaping () -> Void) -> Bool {
@@ -774,7 +855,24 @@ final class FaceTracking: NSObject, FaceSource, ARSessionDelegate, @unchecked Se
         }
         let image = CIImage(cvPixelBuffer: frame.capturedImage).oriented(faceWay(turn))
         let a = frame.anchors.lazy.compactMap { $0 as? ARFaceAnchor }.first { $0.isTracked }
-        shot(FaceShot(image: image, face: a.flatMap { Self.numbers($0, point) }))
+        let face = a.flatMap { Self.numbers($0, point) }
+        var known: FaceMarks? // with every picture: whichever is measured needs its own points
+        if face == nil { apart = nil }
+        if let a, face != nil {
+            if !tried, let g = ARFaceGeometry(blendShapes: [:]) { tried = true; average = FaceMesh(g.vertices, g.triangleIndices.map(Int.init)) }
+            let v = a.geometry.vertices
+            if frame.timestamp - last > 0.08, let mesh = average { // the shape: ten times a second is enough, the last one goes with the pictures between
+                last = frame.timestamp
+                if let usual = ARFaceGeometry(blendShapes: a.blendShapes) { apart = mesh.apart(v, from: usual.vertices) }
+            }
+            // the square in the middle, as parts of the whole picture
+            let e = image.extent, side = min(e.width, e.height)
+            func at(_ p: simd_float3) -> CGPoint { let w = a.transform * simd_float4(p.x, p.y, p.z, 1), q = point(simd_float3(w.x, w.y, w.z)); return CGPoint(x: ((e.width - side) / 2 + q.x / 1000 * side) / e.width, y: ((e.height - side) / 2 + q.y / 1000 * side) / e.height) }
+            let l4 = a.leftEyeTransform.columns.3, r4 = a.rightEyeTransform.columns.3, l = simd_float3(l4.x, l4.y, l4.z), r = simd_float3(r4.x, r4.y, r4.z), turned = at(l).x > at(r).x // as in `numbers`
+            func mirrored(_ p: simd_float3) -> CGPoint { let q = at(p); return turned ? CGPoint(x: 1 - q.x, y: q.y) : q }
+            known = average?.marks(v, mirrored) ?? FaceMesh.plain(v, left: l, right: r, mirrored)
+        }
+        shot(FaceShot(image: image, face: face, known: known, mesh: apart))
     }
 
     private static func numbers(_ a: ARFaceAnchor, _ point: (simd_float3) -> CGPoint) -> FaceNow? {
@@ -867,13 +965,17 @@ final class FaceDoll: FaceSource, FaceQuiet {
 
     static let looks: [[String: Any]] = [
         ["skin": "#e0ac85", "hair": "#6b4226", "hairSure": 0.9, "bald": 0.0, "len": 0.55, "curl": 0.2, "up": 0.0, "glasses": 0.0, "iris": "#5b7a4a",
-         "faceRatio": 1.08, "eyeRatio": 0.42, "eyeSize": 0.2, "light": 0.9, "tags": [String: Double]()],
+         "faceRatio": 1.08, "eyeRatio": 0.42, "eyeSize": 0.2, "light": 0.9, "tags": [String: Double](),
+         "shape": ["wide": -1.2, "long": 1.1, "jaw": -0.8, "noseBig": 1.6, "noseHump": 1.8, "browThick": 1.2, "eyeGap": -0.9], "browC": "#4a2e1c", "beard": 0, "top": 2, "vol": 0.2, "fringe": 0.0],
         ["skin": "#5a3825", "hair": "#17110e", "hairSure": 0.85, "bald": 0.0, "len": 0.1, "curl": 0.9, "up": 0.4, "glasses": 0.0, "iris": "#2f1c12",
-         "faceRatio": 1.12, "eyeRatio": 0.45, "eyeSize": 0.21, "light": 0.8, "tags": [String: Double]()],
+         "faceRatio": 1.12, "eyeRatio": 0.45, "eyeSize": 0.21, "light": 0.8, "tags": [String: Double](),
+         "shape": ["wide": 1.3, "cheek": 1.2, "eyeBig": 1.4, "noseWide": 0.8, "lips": 1.0, "mouthWide": 0.9], "browC": "#17110e", "beard": 4, "beardC": "#1c1512", "top": 0, "vol": 0.7, "fringe": 0.0],
         ["skin": "#f3d9c6", "hair": "#d9b36a", "hairSure": 0.8, "bald": 0.0, "len": 1.0, "curl": 0.1, "up": 0.0, "glasses": 0.9, "iris": "#6f93ad",
-         "faceRatio": 1.0, "eyeRatio": 0.4, "eyeSize": 0.19, "light": 0.95, "tags": ["eyeglasses": 0.9]],
+         "faceRatio": 1.0, "eyeRatio": 0.4, "eyeSize": 0.19, "light": 0.95, "tags": ["eyeglasses": 0.9],
+         "shape": ["jaw": 1.5, "chin": 1.2, "browUp": 1.0, "noseTip": 1.4, "eyeTilt": 0.8, "browThick": -1.2], "browC": "#a8854f", "beard": 0, "top": 1, "vol": 0.1, "fringe": 1.0, "frame": "large"],
         ["skin": "#b98056", "hair": NSNull(), "hairSure": 0.0, "bald": 1.0, "len": 0.0, "curl": 0.0, "up": 0.0, "glasses": 0.0, "iris": NSNull(),
-         "faceRatio": 1.05, "eyeRatio": 0.38, "eyeSize": 0.2, "light": 0.5, "tags": [String: Double]()],
+         "faceRatio": 1.05, "eyeRatio": 0.38, "eyeSize": 0.2, "light": 0.5, "tags": [String: Double](),
+         "shape": ["long": 1.5, "noseLong": 1.2, "noseBend": 1.0, "ears": 1.2, "chin": -0.8], "browC": "#8d8a88", "beard": 5, "beardC": "#b5b1ad"],
     ]
 
     func start(_ shot: @escaping (FaceShot) -> Void, lost: @escaping () -> Void) -> Bool {

@@ -18,3 +18,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A camera needs an end for every way out](a-camera-has-many-ways-out.md)
 - [Test drawing with bad drawings](test-with-bad-drawings.md)
 - [What a child has chosen stands still](chosen-stands-still.md)
+- [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)

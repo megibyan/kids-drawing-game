@@ -85,7 +85,7 @@ func draw(_ k: Kid, seed: UInt64 = 7) -> Drawn {
         c.setFillColor(shade(k.hair, 0.8)); c.fill(CGRect(x: x - 0.24 * half, y: -0.03 * hi, width: 0.48 * half, height: 0.06 * hi))
         c.setFillColor(shade(k.skin, 0.55)); c.fillEllipse(in: oval(x, eyeB, ew * 1.1, eh * 1.25))
         c.saveGState(); c.addEllipse(in: oval(x, eyeB, ew, eh)); c.clip()
-        c.setFillColor(shade("#ece8e4")); c.fill(oval(x, eyeB, ew, eh))
+        c.setFillColor(shade("#a59283")); c.fill(oval(x, eyeB, ew, eh)) // the lit part of the white in calibrated photographs, see FaceLight
         c.setFillColor(shade(k.iris)); c.fillEllipse(in: oval(x, eyeB, ew * 0.4, ew * 0.4))
         c.setFillColor(shade("#080808")); c.fillEllipse(in: oval(x, eyeB, ew * 0.17, ew * 0.17))
         c.setFillColor(shade("#ffffff")); c.fillEllipse(in: oval(x - ew * 0.12, eyeB - ew * 0.12, ew * 0.07, ew * 0.07))
