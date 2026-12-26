@@ -1,7 +1,7 @@
 // Fewer different shaders, the same pictures.
 // On a new device each DIFFERENT fragment shader costs about half a second, while shaders that differ only in a switch the graphics chip does not see cost
-// nothing (docs/lessons/speed-on-a-phone.md). three.js writes "has a picture", "has its own colours" and "two-sided" into the text of the fragment shader,
-// so one plain material becomes six shaders. Here the vertex shader says it instead (white, no picture), which is cheap, and the fragment shader stays one.
+// nothing (docs/lessons/speed-on-a-phone.md). three.js writes "has its own colours" and "two-sided" into the text of the fragment shader,
+// so one plain material becomes four shaders. Here the vertex shader says it instead (white), which is cheap, and the fragment shader stays one.
 // Imported by glow.js, so it holds for every world.
 import { ShaderChunk as S } from 'three';
 
@@ -20,14 +20,7 @@ change('color_pars_vertex', COLORS, '#if 1');
 change('color_vertex', COLORS, '#if 1');
 // turned to the viewer: of a one-sided thing only the front is ever drawn, and there faceDirection is 1
 change('normal_fragment_begin', '#ifdef DOUBLE_SIDED', '#if 1');
-// the picture, for the large materials only: read always, used if there is one
-const ALWAYS = '#if defined( USE_MAP ) || defined( STANDARD )';
-change('uv_pars_fragment', '#ifdef USE_MAP\n\n\tvarying vec2 vMapUv;', ALWAYS + '\n\n\tvarying vec3 vMapAt;\n\t#define vMapUv vMapAt.xy');
-change('uv_pars_vertex', '#ifdef USE_MAP\n\n\tuniform mat3 mapTransform;\n\tvarying vec2 vMapUv;', ALWAYS + '\n\n\tuniform mat3 mapTransform;\n\tvarying vec3 vMapAt;');
-change('uv_vertex', '#ifdef USE_MAP\n\n\tvMapUv = ( mapTransform * vec3( MAP_UV, 1 ) ).xy;\n\n#endif', '#ifdef USE_MAP\n\n\tvMapAt = vec3( ( mapTransform * vec3( MAP_UV, 1 ) ).xy, 1. );\n\n#elif defined( STANDARD )\n\n\tvMapAt = vec3( 0. );\n\n#endif');
-change('map_pars_fragment', '#ifdef USE_MAP', ALWAYS);
-change('map_fragment', '#ifdef USE_MAP', ALWAYS);
-change('map_fragment', 'diffuseColor *= sampledDiffuseColor;', 'if ( vMapAt.z > .5 ) diffuseColor *= sampledDiffuseColor;');
+// Not the picture: that would give every material one more texture to read, and reading textures is what makes a shader dear (measured: nothing gained).
 
 /** The five blurs of the glow differ in how many neighbours they read. One shader that is told the number. */
 export function oneBlur(materials) {
