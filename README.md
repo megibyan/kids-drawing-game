@@ -1,8 +1,9 @@
-# Draw Your Christmas Tree
+# Wakey Doodle
 
 <img src="docs/images/icon.png" width="96" alt="The icon: a white line that turns into a turquoise dinosaur">
 
 A drawing game for children on iPhone and iPad. The child draws something, and it comes alive in 3D.
+There are four worlds, not only a Christmas tree. In German the game is called **Malwunder**.
 
 | A line on paper ... | ... and somebody looks back |
 |---|---|
