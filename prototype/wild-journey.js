@@ -13,7 +13,7 @@ import { bandsOf } from './wild-gifts.js';
 import { wayBit, wayAt, WAYS, OFFERS, planWay, makeCraft, HI, ROCK, RIVER, CAVE, NEST, LAMPZ } from './wild-way.js';
 import { clamp, lerp, smooth, decal } from './look-kit.js';
 
-const PAUSE = 1.5, // so long nothing is drawn: then the friends try it
+const PAUSE = 1.3, // so long nothing is drawn: then the friends try it
   LINES = 24,
   DOTS = 170;
 // where everybody stands behind the first one: [back, to the side]
@@ -557,7 +557,7 @@ const styleOf = (f) => {
   if (D.uni) return 'gallop';
   return c.plan.legs && c.plan.legs.length && c.gait !== 'slither' && c.gait !== 'swim' ? 'stomp' : 'glide';
 };
-const PACE = { fly: 1.9, hop: 2.1, gallop: 2.3, stomp: 1.25, glide: 1.4 },
+const PACE = { fly: 2.3, hop: 2.5, gallop: 2.7, stomp: 1.65, glide: 1.75 },
   JOY = { fly: 'spin', hop: 'jump', gallop: 'sparkle', stomp: 'roar', glide: 'dance' };
 /** A friend on the bridge, the stairs or in the cave. */
 function ride(kit, f, dt, now, most) {
@@ -572,7 +572,7 @@ function ride(kit, f, dt, now, most) {
     l = P.len[i] - P.len[i - 1] || 1e-4,
     q = clamp((f.u - P.len[i - 1]) / l),
     steep = Math.abs(b[1] - a[1]) / l;
-  let w = most ? 0.42 : PACE[s] * (1 - 0.5 * steep) * (J.lead ? 1.35 : 1);
+  let w = most ? 0.75 : PACE[s] * (1 - 0.5 * steep) * (J.lead ? 1.35 : 1);
   if (!most && s === 'hop' && steep <= 0.8) {
     if (!c.act) c.wish('jump', { h: 0.3 });
     if (!c.air) w *= 0.12;
@@ -688,24 +688,24 @@ function party(kit, dt, now) {
     // it stands on it: does it hold? A small hop, a bigger one, yes!
     const t = (J.t += dt),
       on = (s) => t >= s && t - dt < s;
-    if (on(0.15)) first.c.wish('look', { x: P.path[P.path.length >> 1][0], y: k === 2 ? HI + 1.8 : -0.2, z: 0.4 });
+    if (on(0.05)) first.c.wish('look', { x: P.path[P.path.length >> 1][0], y: k === 2 ? HI + 1.8 : -0.2, z: 0.4 });
     for (const [s, h] of [
-      [0.45, 0.16],
-      [1, 0.34],
+      [0.25, 0.16],
+      [0.75, 0.34],
     ])
       if (on(s)) {
         first.c.wish('jump', { h });
         kit.play('squeak');
       }
-    if (on(0.8) || on(1.45)) J.bob.v -= 1.1;
-    if (on(1.65)) {
+    if (on(0.55) || on(1.15)) J.bob.v -= 1.1;
+    if (on(1.25)) {
       first.c.wish('giggle');
       X.fx.say(first.c, 2);
       kit.play('surprise');
       J.phase = 'cross';
       first.ride = 'go';
       J.party.forEach((f) => {
-        f.wait = 0.25 + 0.5 * order(f);
+        f.wait = 0.15 + 0.38 * order(f);
         if (f !== first) f.late = 0.1 + 0.08 * order(f);
       });
       kit.say();

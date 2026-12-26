@@ -124,7 +124,7 @@ try {
     return phase(at > 2 ? 'nest' : 'wait', at);
   };
   const homeNow = async () =>
-    T.ev(`(()=>{const k=G.kit,c=k.cam;return {stage:k.stage,cam:[...c.position.toArray(),c.fov].map(q=>+q.toFixed(3)).join(),desk:k.view.desk.parent===c&&k.view.desk.intensity,kids:k.world.children.length,j:!!k.state.journey,
+    T.ev(`(()=>{const k=G.kit,c=k.cam;WILD9.X.fx.free();/* the ground may just tremble under a hop */return {stage:k.stage,cam:[...c.position.toArray(),c.fov].map(q=>+(+q.toFixed(3)+0)).join(),desk:k.view.desk.parent===c&&k.view.desk.intensity,kids:k.world.children.length,j:!!k.state.journey,
       t:k.things.map(t=>[t.id,+t.x.toFixed(2),+t.z.toFixed(2),t.s].join()),size:k.things.map(t=>+k.body(t).friend.size.toFixed(3)),seen:k.things.every(t=>k.body(t).root.visible&&!k.body(t).held9)}})()`);
   /** What must be the same after the journey as before it. */
   const sameHome = (t, a, b) => {
