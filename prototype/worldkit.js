@@ -65,7 +65,7 @@ import { readInside, reliefGeometry, inkRelief, hasHoles, flip, cutPath, shadeLi
 import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
-import { getHelp, setHelp, amount } from './help.js';
+import { getHelp, setHelp, amount, LITTLE } from './help.js';
 import { faceCan, faceOn, faceSwitch } from './face.js';
 import { voiceOn, voiceSwitch, voiceForget, voiceSome } from './voice.js';
 import { createView } from './worldkit-view.js';
@@ -955,8 +955,24 @@ function run(def, host, env) {
   function foresee() {
     seen9 = null;
     const P = stage === 'draw' && partOf(job);
-    if (P && P.mend && strokes.length) seen9 = guard(() => outlineOf(strokes, helped(P, job)), null);
+    if (P && helpable(P) && strokes.length) seen9 = guard(() => outlineOf(strokes, helped(P, job)), null);
   }
+  const helpable = (P) => P.on !== 'scene' && !P.sheet;
+  /** How much the game helps, right beside the drawing: as drawn, a little, picture-perfect. What it does is seen at once in the cloth under the lines. */
+  function helpButton() {
+    const at9 = help.tidy < 0.06 ? 0 : help.tidy < 0.5 ? 1 : 2;
+    return button('help', ['Exactly as drawn', 'A little help', 'Picture-perfect'][at9], PIC.help[at9], () => {
+      const n = (at9 + 1) % 3;
+      help = setHelp({ tidy: [0, LITTLE, 1][n] });
+      helpWas = help.tidy; // what is finished already stays as it is
+      foresee();
+      glow9 = now;
+      ding(3 + n * 2);
+      save();
+      say();
+    });
+  }
+  let glow9 = -9;
   /** The other hand: with it every line on one side is drawn on the other side as well. */
   let twin = false;
   const twinOf = (s) => (twin && partOf(job).twin && s.length > 1 && (s.every((p) => p[0] < 0.045) || s.every((p) => p[0] > -0.045)) ? s.map(([a, b]) => [-a, b]) : null);
@@ -1590,6 +1606,7 @@ function run(def, host, env) {
           { cls: 'back9' },
         ),
       );
+    if (stage === 'draw' && helpable(partOf(job))) L.push(helpButton());
     if (!busy && def.left) L.push(...(guard(() => def.left(kit)) || []));
     if (full) L.push({ id: 'full', node: ui.sign });
     if (!busy || firstTime)
@@ -2809,6 +2826,16 @@ function run(def, host, env) {
         x.stroke();
       }
     }
+    if (stage === 'draw' && seen9 && strokes.length && !(down && down.draw)) {
+      // the edge as it will be, over the lines, so that the help can be seen
+      const P = paper();
+      x.strokeStyle = '#ff4f9a';
+      x.lineWidth = 4 + 5 * clamp(1 - (now - glow9) / 0.6);
+      x.beginPath();
+      seen9.forEach((p) => x.lineTo(...toGlass(p, P)));
+      x.closePath();
+      x.stroke();
+    }
     if (stage === 'paint' && work && !(work.m && shown)) {
       const P = paper(),
         n = P.r * 0.9 * 2.3,
@@ -2936,6 +2963,7 @@ function run(def, host, env) {
     say,
     at: thingAt,
     ghost: showGhost,
+    seen9: () => seen9,
     askFace,
     body: (t) => bodies.get(t.id) || null,
     find,

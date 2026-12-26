@@ -117,8 +117,9 @@ export function mend(strokes, want) {
 export function magnet(points, t, frame, want) {
   const w = WANTS[want];
   if (!w || t <= 0) return points;
-  const reach = 0.045 + 0.1 * t,
-    pull = Math.min(1, t * 1.6),
+  const h = t < 0.06 ? (t / 0.06) * 0.5 : 0.5 + (0.5 * (t - 0.06)) / 0.94, // .06 is 'a little help' for clothes
+    reach = 0.05 + 0.15 * h,
+    pull = Math.min(1, h * 1.5),
     segs = [];
   for (const l of w.lines) for (let i = 1; i < l.length + (l.length > 2 ? 1 : 0); i++) segs.push([l[i - 1], l[i % l.length]]);
   return points.map(([u, v]) => {

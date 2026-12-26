@@ -83,7 +83,6 @@ export function likeness(m, was) {
   if (skin !== null) look.skin = skinAt(skin);
   if (hair !== null && num(m.hairSure, 1) > 0.25) look.hairC = clean(hair, NATURAL, 0.4);
   if (iris !== null) look.iris = clean(iris, IRISES.slice(0, 7), 0.6);
-  look.eye = open < 0.29 ? 'almond' : open > 0.44 ? 'big' : 'round';
   look.extra = (num(was && was.extra) & 3) | (num(m.glasses) > 0.5 ? X.round : 0);
   return { look, hairs };
 }

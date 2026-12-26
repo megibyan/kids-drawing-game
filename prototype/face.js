@@ -62,6 +62,13 @@ export async function faceSwitch(v) {
   if (my !== asked) return faceOn();
   return (on = store(ok));
 }
+const picture = async (j) => {
+  const s = atob(j),
+    b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return createImageBitmap(new Blob([b], { type: 'image/jpeg' }));
+};
+/** The picture is only good while f runs: draw it at once. */
 export async function faceStart(f) {
   if (!faceOn() || live || document.hidden) return false;
   const my = ++turn,
@@ -69,11 +76,11 @@ export async function faceStart(f) {
   window.faceIn = (m) => {
     if (live !== me || me.busy || !m || typeof m.j !== 'string') return;
     me.busy = true;
-    const img = new Image();
-    img.src = 'data:image/jpeg;base64,' + m.j;
-    img
-      .decode()
-      .then(() => live === me && me.f({ img, f: sound(m.f) }))
+    picture(m.j)
+      .then((img) => {
+        if (live === me) me.f({ img, f: sound(m.f) });
+        img.close(); // it was drawn; WebKit keeps pictures with a data address, about 8 MB a minute
+      })
       .catch(() => {})
       .then(() => (me.busy = false));
   };
