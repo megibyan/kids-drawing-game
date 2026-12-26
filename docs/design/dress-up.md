@@ -18,6 +18,17 @@ The heights of a cut are written twice, in `cutHeight` (form) and in the shader 
 
 **Checks** `t_sew.mjs` at every size: the sheet is ready at once, the six arms are the same, three ways to sew it on, five cuts, no error.
 
+## Drawing clothes (built, `dress-want.js`)
+
+- **"What shall it be?"** comes before the drawing: the free pencil first, then dress, crown, trousers, shirt, skirt, hat, mask, shoes, wand (cape and
+  wings for the back). The picked shape lies dotted on the child and the camera looks closely at that part. The dots are an offer: what is drawn
+  further away stays. A picked thing is what the child said (`data.want`), however it was drawn.
+- **Both sides at once** (butterfly): on for a picked shape, off for the free pencil.
+- **Help** (top left while drawing): exactly as drawn, a little, picture-perfect. The same setting as the slider for grown-ups, but it leaves finished clothes
+  alone. The cloth and a pink edge show the result while the child draws.
+- **Nobody sews with wire:** open lines are closed (`mend`), a zigzag on the head gets a band, a crown drawn over the eyes is a crown, short legs stay legs.
+- Checks: `t_real.mjs crown|legs|on|want1|want2|want3` draws like people do; look at the pictures. `t_level.mjs` measures the help.
+
 ## Look of the child (built, `dress-avatar.js`)
 From the tray of the children, the last button (comb and star): 14 hair styles in three lengths, hair colour, eyes, eye colour, skin, freckles,
 rosy cheeks and glasses; a dice for a surprise; one button back to how it was. Every tap shows on the child at once and is saved.
