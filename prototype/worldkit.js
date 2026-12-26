@@ -560,6 +560,7 @@ function run(def, host, env) {
   }
   function wreck() {
     // everything that hangs on the graphics goes; what the child made stays
+    if (def.rest) guard(() => def.rest(kit));
     sync();
     for (const t of things) dropBody(t);
     if (work) leaveTable();
@@ -1785,6 +1786,7 @@ function run(def, host, env) {
   }
   const closePanel = () => {
       if (panel === 'grown' && help.tidy !== helpWas) tidyAll();
+      if (panel === 'face' && !faceOn()) faceSwitch(false); // gone without a yes: an answer that comes later counts no more
       panel = null;
       wipe = 0;
       say();
@@ -2307,7 +2309,7 @@ function run(def, host, env) {
       return;
     }
     if (down) {
-      if (down.pinch || !chosen || down.id === e.pointerId || stage !== 'chosen') return;
+      if (down.pinch || !down.q || !chosen || down.id === e.pointerId || stage !== 'chosen') return;
       down.pinch = { id: e.pointerId, q: p, d: Math.max(30, Math.hypot(p[0] - down.q[0], p[1] - down.q[1])), s: chosen.s };
       if (down.carry) letGo(down, true);
       down.thing = null;
@@ -2894,6 +2896,9 @@ function run(def, host, env) {
     where,
     get sound() {
       return !!sound;
+    },
+    get covered() {
+      return !!panel;
     },
     get hasTray() {
       return !!tray;

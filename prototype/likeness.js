@@ -72,7 +72,7 @@ export function hairOf(m) {
   else (n === 0 ? ['tousle', 'bowl', 'pony'] : n === 1 ? ['bob', 'wavy', 'bowl'] : ['long', 'wavy', 'pony']).forEach((h) => add(h, h === 'pony' ? Math.max(1, n) : n));
   return L.slice(0, 3);
 }
-/** { look, hairs } for the doll. `was` = its complete look now: what the camera cannot know stays. */
+/** { look, hairs } for the doll. `was` = the look that is saved, with extra: what the camera could not see stays exactly as it is. */
 export function likeness(m, was) {
   const hairs = hairOf(m),
     skin = read(m.skin),

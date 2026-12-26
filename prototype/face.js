@@ -49,7 +49,9 @@ let on = store(),
 export const faceCan = () => !!port();
 export const faceOn = () => on && window.FACE !== false && faceCan();
 export const faceLive = () => !!live;
+let asked = 0;
 export async function faceSwitch(v) {
+  const my = ++asked; // only the last word of the grown-up counts, however late the answer comes
   if (!v) {
     faceStop();
     return (on = store(false));
@@ -57,6 +59,7 @@ export async function faceSwitch(v) {
   // the question of the system may stay open as long as the grown-up reads it
   const ok = (await ask('allow', {}, 120000)) === true;
   window.FACE = ok;
+  if (my !== asked) return faceOn();
   return (on = store(ok));
 }
 export async function faceStart(f) {
