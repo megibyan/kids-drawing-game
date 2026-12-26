@@ -1007,7 +1007,13 @@ export function createPlays(kit, help) {
       wideOpen = clamp(lev * 1.15 * (0.82 + 0.18 * Math.sin(kit.now * 21)));
     if (f) {
       const F = f.body.face;
-      if (F && F.uMouth) F.uMouth.value.x = Math.max(F.uMouth.value.x, wideOpen);
+      if (F && F.uMouth) {
+        // by turns wide and round, as with a, o, a: a small face on a phone has to show it
+        const m = F.uMouth.value;
+        m.x = Math.max(m.x, wideOpen * 1.25);
+        m.z = Math.max(m.z, Math.min(1, lev * 2) * (0.45 + 0.35 * Math.sin(kit.now * 6.3)));
+      }
+      if (f.body.at && !kit.calm) f.body.bones[f.body.at.head].rotateX(-lev * 0.13); // the mover sets the head anew for every picture
     } else if (b.say) b.say(wideOpen);
     if (f && f.body.at) f.body.bones[f.body.at.head].getWorldPosition(V3);
     else V3.copy(pos(t)).setY(pos(t).y + (b.inner ? b.inner.position.y : 0) + 0.45);
