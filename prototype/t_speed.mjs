@@ -49,6 +49,11 @@ export const FILL = {
     while(F.length<23)F.push(()=>k.add('piece',{art:A(${JSON.stringify(BLOSSOM)},'#ffe08a')}));return F}`,
 };
 export async function fill(T, world = process.argv[2]) {
+  if (world === 'wild' && (await T.d()).stage === 'paint') {
+    await T.tap(...(await T.rect('done'))); // the first egg
+    await T.z(9000);
+  }
+  if ((await T.d()).stage === 'draw' && (await T.rect('back'))) await T.tap(...(await T.rect('back')));
   await T.ev(`(async()=>{const k=G.kit;k.mode('play');for(const f of (${FILL[world]})(k)){if(k.things.length>=${world==='wild'?15:23})break;f();await new Promise(r=>requestAnimationFrame(r))}})()`);
 }
 const med = (l, p = 0.5) => [...l].sort((a, b) => a - b)[Math.min(l.length - 1, Math.floor(l.length * p))] || 0,

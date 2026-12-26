@@ -8,11 +8,11 @@ import { writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const [world, A, B, size = '402x874'] = process.argv.slice(2);
 process.env.DPR = '2';
-const CLOCK = `(()=>{let a=7;const seed=()=>{a=7};Math.random=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const CLOCK = `(()=>{let a=7,N=0;const seed=()=>{a=7;N=0};Math.random=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
  const raf=window.requestAnimationFrame.bind(window),real=performance.now.bind(performance);let q=[],id=0,t=0,go=true,on=false,off=0;window.TICK=()=>on;
  window.requestAnimationFrame=f=>(q.push([++id,f]),id);window.cancelAnimationFrame=i=>{q=q.filter(e=>e[0]!==i)};
  performance.now=()=>on?off+t:real();Date.now=()=>1.79e12+Math.floor(on?t:0);
- const turn=()=>{const l=q;q=[];t+=on?1000/60:1e-6;l.forEach(e=>e[1](t))};const loop=()=>{raf(loop);if(go)turn()};raf(loop);
+ const turn=()=>{const l=q;q=[];t+=on?1000/60:1e-6;if(on)a=++N*7919;l.forEach(e=>e[1](t));if(on)a=++N*7919};const loop=()=>{raf(loop);if(go)turn()};raf(loop);
  window.STEP=async(n,f)=>{go=false;if(!on){off=real();on=true;}for(let i=0;i<n;i++){if(f)f(i);turn();if(i%4===3)await new Promise(r=>raf(r))}};window.SEED=seed})()`;
 const shots = [];
 for (const [k, page] of [['a', A], ['b', B]]) {
@@ -29,6 +29,12 @@ for (const [k, page] of [['a', A], ['b', B]]) {
     writeFileSync(f, Buffer.from(r.data, 'base64'));
     shots.push([name, k, r.data]);
   };
+  if (world === 'wild') {
+    await T.ev('STEP(1);0'); // the egg first
+    await T.tap(...(await T.rect('done')));
+    await T.ev('SEED();STEP(900)');
+    if ((await T.d()).stage === 'draw') await T.tap(...(await T.rect('back')));
+  }
   await T.ev(`(async()=>{SEED();const k=G.kit;k.mode('play');const L=(${FILL[world]})(k);await STEP(L.length*2,(i)=>{const n=${world === 'wild' ? 15 : 23};if(i%2===0&&k.things.length<n)L[i/2]()});})()`);
   await T.z(1500);
   await T.ev(`STEP(360)`);
