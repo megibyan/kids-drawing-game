@@ -772,6 +772,12 @@ export function mane(bag, name, { line, s, hair, paint, bone, head, front, swap 
     }
   }
 }
+/** One colour in a few soft shades, for a mane or a wing whose colour is already known. */
+export function shadesOf(css) {
+  const c = new THREE.Color(css),
+    out = [0.88, 1, 0.94, 0.82, 0.97].map((k) => [c.r * k, c.g * k, c.b * k, 0.5]);
+  return (k) => out[Math.floor((((k % 1) + 1) % 1) * 5)];
+}
 /** Colours for hair, plates and spikes that go with the child's paint: darker and a little turned, or its own bright family when the paint is dark or grey. */
 export function hairOf(paint, own = null) {
   if (own === 'pastel') return (k) => [...PASTEL[Math.floor((((k % 1) + 1) % 1) * PASTEL.length)], 0.5];

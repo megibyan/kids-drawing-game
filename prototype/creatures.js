@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { along } from './nearest.js';
 import { soft } from './look-kit.js';
-import { LOOKS, makeBag, ballOf, lidOf, mouthOf, droop, ear as putEar, tail as putTail, mane as putMane, hairOf, foot } from './creature-parts.js';
+import { LOOKS, makeBag, ballOf, lidOf, mouthOf, droop, ear as putEar, tail as putTail, mane as putMane, hairOf, shadesOf, foot } from './creature-parts.js';
 import { ANIMALS, isAnimal, animalPlan, animalBody } from './creature-animals.js';
 export { LOOKS } from './creature-parts.js';
 export { ANIMALS, isAnimal, animalLine } from './creature-animals.js';
@@ -398,8 +398,8 @@ const circle = (r = 0.8) => Array.from({ length: 49 }, (_, i) => [Math.cos((i / 
  * Never fails: a dot becomes a round one, a line a snake.
  * Returns { view: 'side'|'front'|'snake', gait: 'walk'|'biped'|'waddle'|'hop'|'slither'|'swim'|'flutter', dir, legs, limbs, eyes, mouth, ... }.
  */
-export function readCreature(outline, inside = null, texture = null, { view = null, want = null } = {}) {
-  return want && isAnimal(want) ? animalOf(readDrawing(outline, inside, texture, 'side'), want) : readDrawing(outline, inside, texture, view);
+export function readCreature(outline, inside = null, texture = null, { view = null, want = null, dir = 0 } = {}) {
+  return want && isAnimal(want) ? animalOf(readDrawing(outline, inside, texture, 'side', dir), want) : readDrawing(outline, inside, texture, view, dir);
 }
 const herds = new WeakMap(); // the plans of animals, by the plan of the drawing
 /** The same drawing as the animal the child has picked (data.want). */
@@ -444,10 +444,16 @@ function seats(D) {
   return (x, y) => {
     if (sample(D, x, y) > edge) return [x, y];
     const k = of[idx(y) * N + idx(x)];
-    return k < 0 ? [x, y] : [at(k % N), at((k / N) | 0)];
+    if (k < 0) return [x, y];
+    // what lies outside mirrors a little of what is inside: with one point for all of it the soft edge of a stroke became a big spot of a colour nobody chose
+    const X = at(k % N),
+      Y = at((k / N) | 0),
+      l = Math.hypot(X - x, Y - y) || 1,
+      m = (edge * (1 - Math.exp(-l * 4))) / l;
+    return [X + (X - x) * m, Y + (Y - y) * m];
   };
 }
-function readDrawing(outline, inside, texture, wanted) {
+function readDrawing(outline, inside, texture, wanted, facing = 0) {
   let pts = (outline || []).filter((p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1])).map((p) => [p[0], p[1]]),
     fit = { k: 1, x: 0, y: 0 };
   let b = pts.length ? box(pts) : { w: 0, h: 0 };
@@ -539,6 +545,7 @@ function readDrawing(outline, inside, texture, wanted) {
   const thick = area / Math.max(long / 2, 0.1),
     face = drawnFace(lines, b);
   const plan = {
+    facing,
     points: pts,
     D,
     on,
@@ -604,7 +611,7 @@ function readDrawing(outline, inside, texture, wanted) {
   };
   let gait = null,
     view = null,
-    dir = 0;
+    dir = wanted === 'side' ? facing : 0; // a picked friend looks where its dots look
   const wm = waist(0.38, 0.62);
   if (legs.length < 5 && even > 0.84 && ratio > 0.85 && wm.m < 0.6 * Math.min(wm.l, wm.r) && !(pair && legs.length)) {
     gait = 'flutter';
@@ -1909,8 +1916,12 @@ export function makeCreature(plan, o = {}) {
   // ---------- what it wears: the look, chosen by the child, else what is natural for it
   let look = { ...(o.look || {}) };
   const natural = an ? an.look : {},
+    kindOfMane = an && { plates: 'spikes', spikes: 'spikes', none: null }[LOOKS.mane[an.look.mane]],
+    manePart = kindOfMane === undefined ? 'mane' : kindOfMane;
+  let own = { ...(o.own || {}) }; // { horn, spikes, wings, mane, tail }: kinds the child has its own of; the body leaves them out
+  const nature = (k) => (k === 'tail' && own.tail && an ? LOOKS.tail.indexOf('none') : k === 'mane' && own[manePart] ? 0 : natural[k]),
     has9 = (k) => Number.isInteger(look[k]) && look[k] >= 0 && look[k] < LOOKS[k].length,
-    worn = (k) => (has9(k) ? look[k] : natural[k]),
+    worn = (k) => (has9(k) ? look[k] : nature(k)),
     wornName = (k) => (worn(k) === undefined ? null : LOOKS[k][worn(k)]),
     mean = [0.5, 0.5, 0.5];
   const seat = plan.free ? plan.free.seat : (x, y) => [x, y],
@@ -2026,6 +2037,7 @@ export function makeCreature(plan, o = {}) {
     skinLook();
     const spot9 = paintAt(e0.x - B.ox, e0.y + e0.r * 1.7 - B.oy),
       hair = hairOf(mean, (an && an.hair && worn('mane') === natural.mane && an.hair) || null);
+    const shade = (k) => (own.shades && own.shades[k]) || hair;
     face.lidded = droop(eye);
     face.eyes.forEach((e, i) => {
       bag.add(ballOf(eye), e.S, J + i * 2, 0);
@@ -2063,7 +2075,7 @@ export function makeCreature(plan, o = {}) {
     if (tailName && q.tail) {
       const t9 = q.tail;
       if (!t9.bone) limb.push(makeLimb({ kind: 'tail', base: [t9.at[0] + B.ox, t9.at[1] + B.oy], mid: [t9.at[0] + B.ox + t9.back[0] * 0.8 * t9.s, t9.at[1] + B.oy], z: t9.at[2], bone: JT }, t9.host));
-      putTail(bag, tailName, { ...t9, paint: paintAt, hair, bone: t9.bone || ((t) => [[JT, 1 - step(0.36, 0.7, t)], [JT + 1, step(0.36, 0.7, t)]]) });
+      putTail(bag, tailName, { ...t9, paint: paintAt, hair: shade('tail'), bone: t9.bone || ((t) => [[JT, 1 - step(0.36, 0.7, t)], [JT + 1, step(0.36, 0.7, t)]]) });
     }
     const maneName = wornName('mane');
     if (maneName && q.mane) {
@@ -2071,7 +2083,7 @@ export function makeCreature(plan, o = {}) {
       putMane(bag, maneName, {
         line: maneName === 'plates' || maneName === 'spikes' ? m9.line : m9.neck || m9.line,
         s: m9.s * (maneName === 'plates' ? m9.size : 1),
-        hair,
+        hair: shade(maneName === 'plates' || maneName === 'spikes' ? 'spikes' : 'mane'),
         paint: paintAt,
         head: m9.head,
         swap: m9.swap,
@@ -2084,7 +2096,7 @@ export function makeCreature(plan, o = {}) {
         },
       });
     }
-    if (an) B.more(bag, hair, tailName);
+    if (an) B.more(bag, hair, tailName, own);
     const old = mesh.geometry,
       g = bag.geometry(B.base),
       I = g.index.array;
@@ -2174,7 +2186,61 @@ export function makeCreature(plan, o = {}) {
       return [x - n[0] * l - mx, y - n[1] * l - my];
     };
   }
+  /**
+   * A part was drawn onto the drawing, and the animal is a little different: neck, brow and rump are elsewhere. So the part slides to the place where the animal has it by nature,
+   * as far as it lies away from it, and what is far too big for this body becomes smaller towards its root. The painting goes with it.
+   */
+  let moved9 = null;
+  function seatPart(pts, type, root, b) {
+    const q = B.anchors,
+      s = B.s,
+      size = Math.max(b.w, b.h),
+      most = { horn: 0.5, spikes: 1.5, wings: 1.15, mane: 0.85, tail: 1 }[type] * s || 9,
+      k = clamp(most / size, 0.45, 1),
+      from = root.slice(),
+      at = (p) => [p[0] + B.ox, p[1] + B.oy];
+    let to = null,
+      free = 0.07 * s;
+    if (type === 'tail') to = [q.tail.at[0] + B.ox + dir * 0.06 * s, q.tail.at[1] + B.oy];
+    else if (type === 'mane') {
+      // its middle on the nape
+      const n = q.mane.neck,
+        m = n[Math.min(n.length - 1, Math.max(1, n.length >> 1))];
+      from[0] = (b.x0 + b.x1) / 2 + dir * 0.22 * b.w;
+      from[1] = (b.y0 + b.y1) / 2;
+      to = at(m);
+    } else if (type === 'horn') {
+      const n = q.mane.line[0];
+      to = at(n);
+      free = 0.3 * s; // three horns stand side by side
+    } else if (type === 'wings') {
+      const w = B.wings[0];
+      to = w ? at(w.base) : null;
+      free = 0.12 * s;
+    }
+    let dx = 0,
+      dy = 0;
+    if (to) {
+      dx = to[0] - from[0];
+      dy = to[1] - from[1];
+      const l = Math.hypot(dx, dy) || 1,
+        f = Math.max(0, l - free) / l;
+      dx *= f;
+      dy *= f;
+    }
+    const f9 = root.slice();
+    for (const o of pts) {
+      o[0] = f9[0] + (o[0] - f9[0]) * k + dx;
+      o[1] = f9[1] + (o[1] - f9[1]) * k + dy;
+    }
+    root[0] = f9[0] + dx;
+    root[1] = f9[1] + dy;
+    b.w *= k;
+    b.h *= k;
+    moved9 = (x, y) => [f9[0] + (x - dx - f9[0]) / k, f9[1] + (y - dy - f9[1]) / k];
+  }
   function addPart(p) {
+    moved9 = null;
     const fr = p.frame || { x: 0, y: 0, s: 1 },
       type = p.type || 'thing',
       pts = p.points.map((q) => [fr.x + q[0] * fr.s, fr.y + q[1] * fr.s]),
@@ -2202,15 +2268,17 @@ export function makeCreature(plan, o = {}) {
         }
       if (n > 2 && n < pts.length * 0.8) root9 = [x / n, y / n];
     }
+    if (an) seatPart(pts, type, root9, b);
     const wings = type === 'wings',
       two = wings && (side || snake),
       deep = { horn: 1.05, spikes: 0.8, wings: 0.42, tail: 1, mane: 1.1 }[type] || 1;
     const g = puffShape(pts, { deep }),
       a = g.attributes.position,
       uv = g.attributes.uv;
-    if (p.frame || was)
+    if (p.frame || was || moved9)
       for (let i = 0; i < a.count; i++) {
-        const [x, y] = was ? was(a.getX(i), a.getY(i)) : [a.getX(i), a.getY(i)];
+        const o9 = moved9 ? moved9(a.getX(i), a.getY(i)) : [a.getX(i), a.getY(i)],
+          [x, y] = was ? was(...o9) : o9;
         uv.setXY(i, (x - fr.x) / fr.s / UV + 0.5, (y - fr.y) / fr.s / UV + 0.5);
       }
     for (let i = 0; i < a.count; i++) a.setXYZ(i, a.getX(i) - B.ox, a.getY(i) - B.oy, a.getZ(i));
@@ -2223,7 +2291,7 @@ export function makeCreature(plan, o = {}) {
     if (type === 'horn') m.roughness = 0.35;
     if (type === 'horn') {
       const c = g.attributes.color,
-        A0 = Math.atan2(cxy[1] - root9[1], cxy[0] - root9[0]);
+        A0 = Math.atan2(pts.reduce((n, q) => n + q[1], 0) / pts.length - root9[1], pts.reduce((n, q) => n + q[0], 0) / pts.length - root9[0]);
       for (let i = 0; i < a.count; i++) {
         const t = (a.getX(i) + B.ox - root9[0]) * Math.cos(A0) + (a.getY(i) + B.oy - root9[1]) * Math.sin(A0),
           k = 0.86 + 0.14 * Math.sin(t * 46 + a.getZ(i) * 14);
@@ -2257,6 +2325,7 @@ export function makeCreature(plan, o = {}) {
         out.meshes.push({ h, s });
       }
     out.reach = reach;
+    out.box = box(pts);
     C.parts.push(out);
     return out;
   }
@@ -2269,7 +2338,7 @@ export function makeCreature(plan, o = {}) {
     q.material.dispose();
     if (q.texture && q.texture.userData.mine) q.texture.dispose();
   }
-  const winged = () => !!(an && B.wings.length) || C.parts.some((p) => p.type === 'wings');
+  const winged = () => !!(an && B.wings.length && !own.wings) || C.parts.some((p) => p.type === 'wings');
   for (const p of o.parts || []) addPart(p);
 
   // ---------- acts
@@ -2870,15 +2939,41 @@ export function makeCreature(plan, o = {}) {
     asideIn = 0;
   };
   let asideIn = 0;
-  /** Who stands before the one that is being changed goes round behind it. */
+  /** What the child has chosen is seen whole: who stands before it on the glass goes to the side or behind it, whatever it was doing. */
   function aside(dt) {
     if ((asideIn -= dt) > 0) return;
-    asideIn = 1.2;
-    for (const q of (C.world && C.world.others) || [])
-      if (q !== C && q.wish && !q.stay && !q.held && !q.go && !q.riding && q.z > C.z - 0.1 && Math.abs(q.x - C.x) < 1.5 * C.size + q.radius) {
-        const s = q.x >= C.x ? 1 : -1;
-        q.wish('go', keepIn(C.x + s * (1.9 * C.size + q.radius), C.z - 0.8));
-      }
+    asideIn = 0.25;
+    const w = C.world || quietWorld,
+      b = w.bounds || quietWorld.bounds,
+      eye = w.viewer || { x: 0, z: b.z1 + 7 },
+      half = (q) => {
+        const e = q.extent(); // with wings, beak and tail
+        return Math.max(0.42, 0.52 * e.w + Math.abs(e.x)) * q.size * (q === C ? C.grow : 1);
+      },
+      ray = (x, z) => (x - eye.x) / Math.max(0.5, eye.z - z), // where it is on the glass, from left to right
+      over = (q, x, z) => (half(q) + 0.2) / Math.max(0.5, eye.z - z) + half(C) / Math.max(0.5, eye.z - C.z) - Math.abs(ray(x, z) - ray(C.x, C.z)),
+      O = (w.others || []).filter((q) => q !== C && q.wish && q.plan);
+    for (const q of O) {
+      if (q.held || q.riding || q.z < C.z - 0.25 || over(q, q.x, q.z) <= 0) continue;
+      if (q.go && q.go.aside && q.aside9 > clock) continue; // on its way; sent elsewhere meanwhile, it is asked again
+      let best = null;
+      for (const dz of [-0.6, -1, -1.5, -2.1, 0.1])
+        for (let k = 0; k <= 12; k++) {
+          const z = C.z + dz,
+            f = (b.flare || 0) * (b.z1 - z),
+            x = lerp(b.x0 - f, b.x1 + f, k / 12),
+            o = over(q, x, z);
+          if (z < b.z0 || z > b.z1 || (dz > 0 && o > 0)) continue;
+          const crowd = O.reduce((n, p) => (p === q ? n : n + Math.max(0, 1 - Math.hypot(p.x - x, (p.z - z) * 1.4) / (p.radius + q.radius + 0.1))), 0),
+            v = Math.hypot(x - q.x, z - q.z) + Math.max(0, o) * 6 + crowd * 1.5;
+          if (!best || v < best.v) best = { v, x, z };
+        }
+      if (!best) best = { x: C.x + (q.x < C.x ? -1 : 1) * (half(q) + half(C)), z: Math.max(b.z0, C.z - 0.6) };
+      q.wish('stop');
+      q.wish('run', { x: best.x, z: best.z });
+      if (q.go) q.go.aside = 1;
+      q.aside9 = clock + 2.5;
+    }
   }
   function idle(dt) {
     if ((idleIn -= dt) > 0 || C.hold || C.stay) return;
@@ -2886,6 +2981,12 @@ export function makeCreature(plan, o = {}) {
       w = C.world,
       O = (w.others || []).filter((q) => q !== C && q.mode === 'awake' && !q.hold);
     idleIn = rand(1.4, 3.8);
+    if (O.some((q) => q.star9)) {
+      // somebody is being changed: nobody runs about before it
+      lookAt = O.find((q) => q.star9);
+      lookFor = 2;
+      return;
+    }
     if (r < 0.42 || (C.home && Math.hypot(C.home.x - C.x, C.home.z - C.z) > C.home.r * 1.8)) wander();
     else if (r < 0.56) {
       lookAt = w.viewer || { x: C.x * 0.4, y: 1.2, z: C.z + 4 };
@@ -3038,7 +3139,7 @@ export function makeCreature(plan, o = {}) {
       az = dz / d;
     const w = C.world; // round trees and round each other
     for (const a of w.avoid || []) push9(a.x, a.z, a.r + C.radius, 1.1);
-    if (!g.eat && !squeezes(C)) for (const q of w.others || []) if (q !== C) push9(q.x, q.z, q.radius + C.radius, 0.8);
+    if (!g.eat && !squeezes(C)) for (const q of w.others || []) if (q !== C && (!g.aside || q.star9)) push9(q.x, q.z, q.radius + C.radius, 0.8);
     function push9(x, z, r, k) {
       const px = C.x - x,
         pz = C.z - z,
@@ -3078,6 +3179,7 @@ export function makeCreature(plan, o = {}) {
   function apart(dt) {
     for (const q of C.world.others || []) {
       if (q === C || C.held || q.held || squeezes(C) || squeezes(q)) continue;
+      if (((C.go && C.go.aside) || (q.go && q.go.aside)) && !C.star9 && !q.star9) continue; // it makes room for the chosen one
       const dx = C.x - q.x,
         dz = C.z - q.z,
         d = Math.hypot(dx, dz) || 0.01,
@@ -3214,7 +3316,7 @@ export function makeCreature(plan, o = {}) {
     dt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0;
     dt9 = dt;
     if (watched) {
-      C.stay = !!watched();
+      C.star9 = C.stay = !!watched();
       if (C.stay) {
         C.go = null;
         aside(dt);
@@ -3226,7 +3328,10 @@ export function makeCreature(plan, o = {}) {
           long9 = plan.box.w * C.size;
         C.grow = clamp((0.85 * wide) / long9, 1, 1.4);
         const free = Math.max(0, 0.3 * wide - 0.5 * long9 * C.grow);
-        if (!C.held) C.x = near(C.x, clamp(C.x, mid9 - free, mid9 + free), 3, dt);
+        if (!C.held) {
+          C.x = near(C.x, clamp(C.x, mid9 - free, mid9 + free), 3, dt);
+          C.z = near(C.z, Math.max(C.z, Math.min(b9.z1, b9.z0 + 0.9)), 3, dt); // behind it there is room for the others
+        }
         if (side && !C.act && !C.held) turn(Math.cos(C.heading) >= 0 ? 0.62 : PI - 0.62, dt, 0.7);
       } else {
         watched = null;
@@ -3394,6 +3499,8 @@ export function makeCreature(plan, o = {}) {
     // ---- the way it goes
     const flightTo = C.held || C.riding
       ? 0
+      : C.near9
+        ? (floats || C.flight > 0 ? 0.1 * C.size : 0) // close to the glass it flies low: all of it stays to be seen
       : floats
         ? ((asleep ? (an ? 0 : 0.1) : gait === 'swim' ? 0.34 : 0.62) * C.size) / 0.5 + 0.05 * Math.sin(clock * 1.7 + id)
         : (C.flight = Math.max(0, (C.flight || 0) - dt)) > 0
@@ -4039,6 +4146,19 @@ export function makeCreature(plan, o = {}) {
       return C;
     },
     look: () => ({ ...look }),
+    /** setOwn({ horn, spikes, wings, mane, tail }): kinds that come with addPart(); the body leaves out what it has of them by nature. A look the child chose stays. */
+    setOwn(l, tint = null) {
+      const n = l || {},
+        was = own;
+      own = { ...n, shades: was.shades };
+      if (tint && !own.shades) {
+        own.shades = {};
+        for (const k in tint) if (tint[k][0] === '#') own.shades[k] = shadesOf(tint[k]);
+        was.tail = !own.tail; // seen for the first time
+      }
+      if (['horn', 'spikes', 'wings', 'mane', 'tail'].some((k) => !was[k] !== !own[k])) wear();
+      return C;
+    },
     /** What it wears now, with everything that was not chosen: for the pictures of the buttons. */
     wears: () => Object.fromEntries(Object.keys(LOOKS).map((k) => [k, worn(k) ?? null])),
     bodyMaterial: skin,
@@ -4067,6 +4187,25 @@ export function makeCreature(plan, o = {}) {
       C.size = k;
       setRadius();
       A.sq.v += 2.4;
+    },
+    /** How much room all of it takes, with wings, horns and tail: { x, y } the middle from where it stands, w, h; in drawing units. */
+    extent() {
+      const e = { ...plan.box },
+        add = (x0, y0, x1, y1) => ((e.x0 = Math.min(e.x0, x0)), (e.x1 = Math.max(e.x1, x1)), (e.y0 = Math.min(e.y0, y0)), (e.y1 = Math.max(e.y1, y1)));
+      for (const p of C.parts) add(p.box.x0, p.box.y0, p.box.x1, p.box.y1 + (p.type === 'wings' ? 0.12 : 0));
+      if (an && plan.animal.id === 'flyer') add(e.x0, e.y0, Math.max(e.x1, dir > 0 ? plan.animal.head[0][0] + 0.76 * B.s : e.x1), e.y1), dir < 0 && add(plan.animal.head[0][0] - 0.76 * B.s, e.y0, e.x1, e.y1);
+      if (an && !own.wings)
+        for (const w of B.wings) {
+          const x = w.base[0] + B.ox,
+            y = w.base[1] + B.oy;
+          add(Math.min(x, x - dir * 0.8 * w.size), y, Math.max(x, x - dir * 0.8 * w.size), y + 0.85 * w.size);
+        }
+      if (an && ['plates', 'spikes'].includes(wornName('mane'))) add(e.x0, e.y0, e.x1, Math.max(e.y1, plan.c[1] + plan.half + 0.34 * B.s));
+      return { x: (e.x0 + e.x1) / 2 - B.ox, y: (e.y0 + e.y1) / 2 - e.y0, w: e.x1 - e.x0, h: e.y1 - e.y0 };
+    },
+    /** near(true): it stands big in front of everybody. */
+    near(on) {
+      C.near9 = !!on;
     },
     /** pose('photo' | 'draw' | null): stands still, shown from its painted side; 'draw' is exactly side-on for drawing parts on it. */
     pose(name) {

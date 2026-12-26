@@ -24,6 +24,18 @@ export default {
   'The first face again': 'Wieder das erste Gesicht',
   'Stamps all over': 'Überall Stempel',
   'Draw another stamp': 'Einen anderen Stempel malen',
+  // friends: who is in the egg, what grows on them
+  'Draw whoever you like': 'Malen, wen du magst',
+  'More friends': 'Noch mehr Freunde',
+  'A long-neck': 'Ein Langhals',
+  'A three-horn': 'Ein Dreihorn',
+  'A big-jaw': 'Ein Großmaul',
+  'A plate-back': 'Ein Plattenrücken',
+  'A little dragon': 'Ein kleiner Drache',
+  'A flying dinosaur': 'Ein Flugsaurier',
+  'A unicorn': 'Ein Einhorn',
+  'A winged horse': 'Ein Flügelpferd',
+  'How it looks': 'Aussehen ändern',
   'Take the last stamp back': 'Den letzten Stempel zurücknehmen',
   // the journey (wild-journey.js)
   'Go on a journey': 'Auf die Reise gehen',

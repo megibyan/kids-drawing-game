@@ -201,6 +201,9 @@ export function lookTray(kit, thing, { creature = null, back = null } = {}) {
     else delete t.data.look;
     if (c) {
       c.setLook(l);
+      // parts the child drew stand back for a look that was chosen in their place, and come again on the way back
+      const b = kit.body(t);
+      if (b && b.dress) b.dress();
       const at = c.spot(row === 'tail' || row === 'coat' || row === 'mark' ? 'back' : 'head');
       if (!kit.calm) kit.burst(at.x, at.y, at.z + 0.2, 10, 0.8);
       if (row === 'all') c.wish('trick');
@@ -253,7 +256,7 @@ export function lookTray(kit, thing, { creature = null, back = null } = {}) {
           id: `look-${row}-${i}`,
           name: NAMES[row][i + 1],
           pic: SVG(picOf(row, { ...full, [row]: i }, c)),
-          on: full[row] === i,
+          on: full[row] === i && !(kit.body(t) && kit.body(t).owns && kit.body(t).owns(row)),
           tap: () => {
             me.redo = null;
             put({ ...now, [row]: i }, i, row);
@@ -279,7 +282,9 @@ export function lookTray(kit, thing, { creature = null, back = null } = {}) {
               return l[(Math.random() * l.length) | 0];
             };
             me.redo = null;
-            put(Object.fromEntries(ROWS.map((k) => [k, any(k)])), 5, 'all');
+            // what the child drew itself is no matter of luck
+            const b = kit.body(t);
+            put(Object.fromEntries(ROWS.filter((k) => !(b && b.owns && b.owns(k))).map((k) => [k, any(k)])), 5, 'all');
             kit.play('surprise');
           },
         },

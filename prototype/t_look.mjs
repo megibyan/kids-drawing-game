@@ -9,6 +9,7 @@ if (process.argv[2] === 'world') await inWorld(process.argv[3], process.argv[4],
 async function inWorld(world, size = '402x874', only) {
   const { open } = await import('./kit_test.mjs'),
     T = await open({ world, size, name: 'look' }),
+    FRIENDS = world === 'wild' ? (await import('./wild-want.js')).FRIENDS : null,
     LIST = { garden: ['cat', 'dog', 'rabbit', 'duck', 'hedgehog', 'horse'], wild: ['longneck', 'threehorn', 'plateback', 'bigjaw', 'flyer', 'unicorn', 'pegasus', 'dragon'] },
     list = only ? only.split(',') : LIST[world],
     { animalLine } = await animals(),
@@ -26,7 +27,7 @@ async function inWorld(world, size = '402x874', only) {
     }
     await T.ev(`[...G.kit.things].forEach(t=>G.kit.remove(t));0`);
     const n = list.length,
-      lines = Object.fromEntries(list.map((id) => [id, animalLine(id).map(([x, y], i) => [+(x * 0.88 + 0.02 * Math.sin(i * 2.3)).toFixed(3), +(y * 0.92 + 0.02 * Math.cos(i * 1.7)).toFixed(3)])]));
+      lines = Object.fromEntries(list.map((id) => [id, (FRIENDS ? [...FRIENDS[id].body, FRIENDS[id].body[0]] : animalLine(id)).map(([x, y], i) => [+(x * 0.88 + 0.02 * Math.sin(i * 2.3)).toFixed(3), +(y * 0.92 + 0.02 * Math.cos(i * 1.7)).toFixed(3)])]));
     // the way a save holds them: outline and painting of the child, and the picked animal
     const ms = await T.ev(`(()=>{const k=G.kit,L=${JSON.stringify(lines)},ms=[],col=['#f39a3c','#c98a52','#e9dccb','#ffd62e','#5aa6e0','#b57ae0','#ff9ed0','#36b28a'];
       Object.entries(L).forEach(([id,P],i)=>{const a=k.artFrom([P],{base:col[i%8]}),t0=performance.now();
@@ -48,6 +49,30 @@ async function inWorld(world, size = '402x874', only) {
           for(let i=0;i<p.count;i+=5){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);const q=G.kit.px(v)[0];a=Math.min(a,q);b=Math.max(b,q)}return [a,b,G.kit.W].map(Math.round)})()`);
         T.ok(`${id}: whole on the glass from the ${s > 0 ? 'right' : 'left'} edge ${x0}..${x1} of ${W}`, x0 >= 0 && x1 <= W);
       }
+      // three others stand right before it: they go, and nobody comes back while the row is open
+      await T.ev(`(()=>{const c=${of(id)}.c,O=c.world.others.filter(q=>q!==c).slice(0,3),b=c.world.bounds;O.forEach((q,i)=>{q.wish('stop');q.x=c.x+(i-1)*.35;q.z=Math.min(b.z1,c.z+.35+.2*i)});return 0})()`);
+      if (id === list[0]) await T.pic('crowd');
+      // seconds of the game: on a Mac with much to do they are longer than those of the clock
+      const game = async (s) => {
+        await T.ev(`(()=>{const c=${of(id)}.c;if(!window.C9){window.C9=c;const u=c.update;c.update=(dt,w)=>{window.T9+=dt;return u(dt,w)}}window.T9=0;return 0})()`);
+        T.ok(`${id}: the game goes on`, await T.until(() => T.ev(`window.T9>=${s}`), 25000));
+      };
+      if (process.env.TRACE)
+        for (let i = 0; i < 16; i++) {
+          console.log('  t', await T.ev(`(()=>{const c=${of(id)}.c;return JSON.stringify([+(window.T9||0).toFixed(1),'x '+c.x.toFixed(1)+' z '+c.z.toFixed(1),...c.world.others.filter(q=>q!==c&&q.z>c.z&&Math.abs(q.x-c.x)<1.3).map(q=>q.plan.animal.id+' '+q.x.toFixed(1)+' '+q.z.toFixed(1)+(q.go?' > '+q.go.x.toFixed(1)+' '+q.go.z.toFixed(1)+' v'+q.speed.toFixed(1)+' t'+q.go.t.toFixed(1):' stands '+(q.act?'act':'')))])})()`));
+          await wait(200);
+        }
+      await game(2.6);
+      let most = 0;
+      for (let i = 0; i < 6; i++) {
+        most = Math.max(most, await T.ev(`(()=>{const c=${of(id)}.c,cells=(q)=>{const m=q.mesh,p=m.geometry.attributes.position,v=c.spot('eye').clone(),S=new Set();m.updateWorldMatrix(true,false);
+          for(let i=0;i<p.count;i+=3){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);const s=G.kit.px(v);S.add((s[0]/9|0)+','+(s[1]/9|0))}return S},me=cells(c),h=new Set();
+          for(const q of c.world.others)if(q!==c&&q.z>c.z)for(const s of cells(q))if(me.has(s))h.add(s);return Math.round(100*h.size/me.size)})()`));
+        await wait(350);
+      }
+      if (most > 3)
+        console.log('  who:', await T.ev(`(()=>{const c=${of(id)}.c,f=(q)=>[q.plan.animal&&q.plan.animal.id,q.x,q.z,q.mode,!!q.go,q.go&&[q.go.x,q.go.z],q.stay,q.hold,q.riding,q.size,q.extent().w,JSON.stringify(q.act||q.doing||0)].map(v=>typeof v==='number'?+v.toFixed(2):v).join(' ');return JSON.stringify([JSON.stringify(c.world.bounds),f(c),...c.world.others.filter(q=>q!==c).map(f)])})()`));
+      T.ok(`${id}: nobody stands before it, hidden at most ${most} %`, most <= 3);
       const rows = await T.ev(`new Set([...document.querySelectorAll('.row [data-act], [data-act]')].filter(b=>b.offsetWidth&&/^(look|close)/.test(b.dataset.act)).map(b=>Math.round(b.getBoundingClientRect().top/12))).size`);
       if (id === list[0]) {
         T.ok('at most two rows of buttons: ' + rows, rows <= 2);
@@ -77,7 +102,7 @@ async function inWorld(world, size = '402x874', only) {
       await wait(100);
       await reach('look-dice');
       await wait(100);
-      T.ok(id + ': dice', await T.ev(`Object.keys(${of(id)}.t.data.look).length===7`));
+      T.ok(id + ': dice', await T.ev(`(()=>{const q=${of(id)},b=G.kit.body(q.t),n=b.owns?['mane','tail'].filter(b.owns).length:0;return Object.keys(q.t.data.look).length===7-n})()`));
       await reach('look-undo');
       await wait(100);
       const undone = await T.ev(`JSON.stringify(${of(id)}.t.data.look||{})`);

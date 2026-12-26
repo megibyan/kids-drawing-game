@@ -20,9 +20,11 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A camera needs an end for every way out](a-camera-has-many-ways-out.md)
 - [Test drawing with bad drawings](test-with-bad-drawings.md)
 - [What a child has chosen stands still](chosen-stands-still.md)
+- [Close an open drawing along the dots](close-along-the-dots.md): fit, ask whether it is that shape, then walk round it
 - [No result must never look like a result](no-result-is-not-the-old-one.md)
 - [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)
 - [A picked shape is built, not guessed](a-picked-shape-is-built-not-guessed.md)
 - [Lending the camera, growing a mesh under the finger](lending-the-camera.md)
 - [A new thing swells for a moment: do not measure it then](size-while-it-pops-up.md)
 - [One skin for an animal and all it wears](one-skin-per-animal.md)
+- [Many points must not share one pixel of the painting](many-points-one-pixel.md): and why a test counts seconds of the game

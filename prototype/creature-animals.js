@@ -142,7 +142,7 @@ export const ANIMALS = {
     acts: ['sparkle', 'rear', 'gallop'],
     more(q) {
       q.nostrils(0.31, -0.13, 0.021);
-      horn(q.bag, { p: q.head(0.05, 0.14, 0), d: q.dirTo(0.42, 0.9), l: 0.46 * q.s, r: 0.062 * q.s, twist: true, bone: q.headBone, paint: q.paint });
+      if (!q.own.horn) horn(q.bag, { p: q.head(0.05, 0.14, 0), d: q.dirTo(0.42, 0.9), l: 0.46 * q.s, r: 0.062 * q.s, twist: true, bone: q.headBone, paint: q.paint });
     },
   },
   pegasus: {
@@ -214,9 +214,9 @@ export const ANIMALS = {
           at = (r, w) => [...F9(r, a).slice(0, 3), w * q.s];
         bag.tube([at(0.42, 0.045), at(0.475, 0.04), at(0.54, 0.008)], q.o({ n: 6, m: 4, bone: H, col: () => TONES.horn }));
       }
-      for (const z of [-1, 1])
+      for (const z of q.own.horn ? [] : [-1, 1])
         horn(bag, { p: q.head(0.1, 0.17, z * 0.12), d: q.dirTo(0.78, 0.62, z * 0.22), l: 0.4 * q.s, r: 0.062 * q.s, bend: 0.12, bone: H, paint: q.paint });
-      horn(bag, { p: q.head(0.31, 0.0, 0), d: q.dirTo(0.5, 0.85), l: 0.19 * q.s, r: 0.055 * q.s, bone: H, paint: q.paint });
+      if (!q.own.horn) horn(bag, { p: q.head(0.31, 0.0, 0), d: q.dirTo(0.5, 0.85), l: 0.19 * q.s, r: 0.055 * q.s, bone: H, paint: q.paint });
       bag.tube([q.head(0.27, -0.13, 0, 0.1), q.head(0.38, -0.17, 0, 0.085), q.head(0.41, -0.26, 0, 0.02)], q.o({ n: 8, m: 6, bone: H, up: [0, 0, 1], flat: 0.8, col: () => TONES.horn }));
     },
   },
@@ -321,7 +321,7 @@ export const ANIMALS = {
     acts: ['flight', 'puff', 'flap'],
     more(q) {
       q.nostrils(0.375, -0.02, 0.022);
-      for (const z of [-1, 1]) horn(q.bag, { p: q.head(-0.06, 0.18, z * 0.11), d: q.dirTo(-0.55, 0.8, z * 0.25), l: 0.24 * q.s, r: 0.05 * q.s, bend: 0.1, bone: q.headBone, paint: q.paint });
+      for (const z of q.own.horn ? [] : [-1, 1]) horn(q.bag, { p: q.head(-0.06, 0.18, z * 0.11), d: q.dirTo(-0.55, 0.8, z * 0.25), l: 0.24 * q.s, r: 0.05 * q.s, bend: 0.1, bone: q.headBone, paint: q.paint });
     },
   },
 };
@@ -419,7 +419,7 @@ export function fit(plan, id) {
       }),
     );
   const start = [];
-  for (const dir of [1, -1])
+  for (const dir of plan.facing ? [plan.facing] : [1, -1])
     for (const b of [box(all), box([...parts[0], ...parts[1], ...parts[2], ...parts[3]])]) {
       let sx = B.w / (b[1] - b[0]),
         sy = B.h / (b[3] - b[2]);
@@ -760,7 +760,7 @@ export function animalBody(plan, K, { puff, UV }) {
       ];
     };
   /** Everything only this animal has, again and again with other colours: more(bag, hair). */
-  function more(target, hair, tailName) {
+  function more(target, hair, tailName, own = {}) {
     /** How far the snout really reaches at this height: a nose sits on the drawing, not before it or inside. */
     const tipOf = (u, v) => {
       let a = u + 0.16;
@@ -769,6 +769,7 @@ export function animalBody(plan, K, { puff, UV }) {
     };
     const q = {
       tailName,
+      own,
       bag: target,
       s,
       dir,
@@ -842,7 +843,8 @@ export function animalBody(plan, K, { puff, UV }) {
       },
     };
     if (S.more) S.more(q);
-    if (S.wings)
+    const feathers = own.shades && own.shades.wings ? own.shades.wings : hair;
+    if (S.wings && !own.wings)
       for (const w of wings) {
         const [X, Y] = w.base,
           put = Object.assign((u, v, d = 0) => [X + dir * v, Y + d, w.z * (w.root + u)], { up: [0, 1, 0], flip: w.z * dir < 0 }),
@@ -860,8 +862,8 @@ export function animalBody(plan, K, { puff, UV }) {
               ];
             },
           };
-        if (S.wings.kind === 'feather') featherWing(target, { ...o9, col: (row, t) => (row === 1 ? [0.96, 0.95, 1, 0.5] : row === 2 ? [1, 1, 1, 1] : hair(t * 0.8)) });
-        else skinWing(target, { ...o9, col: (row, t) => (row === 1 ? hair(0.9) : [0.92, 0.92, 0.92, 1]) });
+        if (S.wings.kind === 'feather') featherWing(target, { ...o9, col: (row, t) => (row === 1 ? [0.96, 0.95, 1, 0.5] : row === 2 ? [1, 1, 1, 1] : feathers(t * 0.8)) });
+        else skinWing(target, { ...o9, col: (row, t) => (row === 1 ? feathers(0.9) : [0.92, 0.92, 0.92, 1]) });
       }
   }
 
