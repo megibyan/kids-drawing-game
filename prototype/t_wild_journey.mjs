@@ -412,6 +412,19 @@ try {
     for (const [ms, p] of l) ((by[p] = by[p] || { n: 0, sum: 0, top: [] }).n++, (by[p].sum += ms), by[p].top.push(ms));
     for (const p in by) console.log('  ', p.padEnd(14), 'pictures', by[p].n, 'mean', (by[p].sum / by[p].n).toFixed(1), 'longest', by[p].top.sort((a, b) => b - a).slice(0, 4).join(' '));
   }
+  if (check === 'seen') {
+    // everybody stands in the picture: the middle of each body, and how much of its width is on the glass
+    await friends(+many);
+    for (let k = 0; k < 4; k++) {
+      await jump(k);
+      await z(5000);
+      const l = await T.ev(`(()=>{const V=new WILD9.THREE.Vector3(),B=new WILD9.THREE.Box3(),K=G.debug().size[2];return ${J}.party.map(f=>{f.c.root.updateMatrixWorld(true);B.setFromObject(f.c.mesh);const y=(B.min.y+B.max.y)/2,m=(B.min.z+B.max.z)/2,a=G.kit.px(V.set(B.min.x,y,m))[0]*K,b=G.kit.px(V.set(B.max.x,y,m))[0]*K;return Math.round(100*(Math.min(innerWidth,b)-Math.max(0,a))/(b-a))})})()`);
+      T.ok(`place ${k}: seen in per cent ${l.join(' ')}`, l.every((q) => q >= 70));
+      await T.pic('seen' + k);
+      await T.act('journey-home');
+      await T.until(`!${J}&&G.kit.stage==='play'`, 6000);
+    }
+  }
   if (check === 'free') {
     await friends(+many);
     await z(600);

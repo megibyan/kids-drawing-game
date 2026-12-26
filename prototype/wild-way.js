@@ -544,7 +544,7 @@ export const WAYS = [
 ];
 /** The same places on an upright screen: everything stands closer together, so that the camera can come nearer. */
 export const TALL = [
-  { ...WAYS[0], stop: RIVER - 2, view: RIVER - 0.4 },
+  { ...WAYS[0], stop: RIVER - 2, view: RIVER - 0.6 },
   { ...WAYS[1], stop: ROCK - 2.75, view: ROCK - 1.3 },
   { ...WAYS[2], x0: CAVE - 2.6, x1: CAVE + 2.6, stop: CAVE - 2.95, view: CAVE - 0.62 },
   { stop: NEST - 1.5, view: NEST },
