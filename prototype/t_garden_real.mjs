@@ -1,5 +1,5 @@
 // Plants, animals, fruit and butterflies as small children really draw them: open lines, several strokes, half a shape, too small, too low. Then look at the pictures.
-//   ./build-world.sh garden && node t_garden_real.mjs trees|blooms|tree|flower|animal|fruit|fly [size]
+//   ./build-world.sh garden && node t_garden_real.mjs trees|blooms|tree|flower|animal|fruit|fly|keep|old [size] [one,two]
 import { open } from './kit_test.mjs';
 const [set = 'trees', size = '402x874', only] = process.argv.slice(2);
 export const line = (p, n = 7, w = 0.012) => {
@@ -35,6 +35,8 @@ const FREE = {
     petals: [loop(0, 0.4, 0.13), ...[0, 1, 2, 3, 4].map((i) => loop(Math.sin(i * 1.257) * 0.28, 0.4 + Math.cos(i * 1.257) * 0.28, 0.14)), line([[0, 0.1], [0, -0.8]])],
     tulip: [line([[-0.25, 0.7], [-0.25, 0.25], [0, 0.1], [0.25, 0.25], [0.25, 0.7], [0.12, 0.5], [0, 0.72], [-0.12, 0.5], [-0.24, 0.68]]), line([[0, 0.1], [0, -0.8]]), loop(0.15, -0.5, 0.07, 0.2)],
     head: [loop(0, 0, 0.45)],
+    three: [loop(-0.4, 0.4, 0.2), loop(0.05, 0.6, 0.2), loop(0.45, 0.35, 0.2), line([[-0.4, 0.2], [0, -0.3], [0, -0.8]]), line([[0.05, 0.4], [0, -0.3]]), line([[0.45, 0.15], [0, -0.3]])],
+    shroom: [line([[-0.13, -0.8], [-0.12, 0], [-0.6, 0], [-0.5, 0.4], [0, 0.6], [0.5, 0.42], [0.6, 0], [0.13, 0], [0.13, -0.8]])],
   },
 };
 const T = await open({ world: 'garden', size, name: 'real-' + set }),
@@ -72,9 +74,10 @@ if (PICK) {
       await T.draw(line([[0, 0.6], [-0.5, 0.2], [0, -0.2]]), 1);
       await T.act('ready');
       await z(300);
-      if (set === 'fruit') await grown();
+      if (set === 'fruit' || set === 'fly') await grown();
       else await clear();
     }
+    if (set === 'fruit' && i) await T.ev(`(()=>{const t=G.kit.things[0];delete t.parts.fruit;delete t.data.fruit;G.kit.remake(t);G.kit.say();return 0})()`);
     await T.act('make-' + set);
     if (!i && size !== '1194x834') await T.pic('tray');
     for (let k = 0; k < 3 && !(await T.has('want-' + id)); k++) await T.act('want-more');
@@ -96,7 +99,8 @@ if (PICK) {
       await grown();
       await z(set === 'animal' ? 2500 : 900);
       await T.pic(id);
-      if (set !== 'fruit') await clear();
+      if (set === 'fly') await T.ev(`G.kit.things.filter((t)=>t.kind==='fly').forEach((t)=>G.kit.remove(t));G.kit.say();0`);
+      else if (set !== 'fruit') await clear();
       await z(150);
     }
   }
@@ -105,6 +109,95 @@ if (PICK) {
     await z(900);
     await T.pic('row');
   }
+}
+/** A number for everything one sees of the plants: corners, leaves, colours, places. */
+const SUM = `JSON.stringify(G.kit.things.map((t)=>{const b=G.kit.body(t);if(!b||!b.p)return [t.kind,t.x,t.z,t.s];let h=0,n=0;b.p.group.traverse((o)=>{if(!o.isMesh)return;const A=[o.geometry.attributes.position.array,o.isInstancedMesh?o.instanceMatrix.array:[]];if(o.geometry.attributes.color)A.push(o.geometry.attributes.color.array);if(o.geometry.attributes.aInf&&o.isInstancedMesh)A.push(o.geometry.attributes.aInf.array);const im=o.material.map&&o.material.map.image;if(im&&im.width&&im.getContext)A.push(im.getContext('2d').getImageData(im.width>>1,im.height>>3,1,1).data);if(o.geometry.attributes.aPaint)A.push(o.geometry.attributes.aPaint.array);for(const a of A)for(let i=0;i<a.length;i+=3){h=(h*31+Math.round(a[i]*1e3))|0;n++}});return [t.kind,t.x,t.z,t.s,b.p.kind,b.p.leaves,n,h,b.p.U.uLeafC.value.getHexString()]}))`;
+const picked = async (id) => {
+  for (let i = 0; i < 6; i++) {
+    const d = await T.d(),
+      q = d.things.find((t) => t.id === id);
+    if (d.stage === 'chosen' && d.chosen === id) return true;
+    await T.tap(q.x, q.y);
+    await z(300);
+  }
+  return false;
+};
+if (set === 'keep') {
+  // every plant: made, alive, chosen, dressed up with one tap each, changed, kept after reopening
+  for (const [kind, table] of [['tree', M.TREES], ['flower', M.FLOWERS]])
+    for (const id of Object.keys(table)) {
+      if (only && !only.split(',').includes(id)) continue;
+      await clear();
+      if ((await T.d()).stage === 'draw') await T.ev(`G.kit.begin({kind:'${kind}',twin:true,data:{v:2,want:'${id}'}});0`);
+      else {
+        await T.act('make-' + kind);
+        for (let k = 0; k < 4 && !(await T.has('want-' + id)); k++) await T.act('want-more');
+        await T.act('want-' + id);
+      }
+      await z(200);
+      await T.draw(table[id].lines[0].slice(0, id === 'bell' ? undefined : Math.ceil(table[id].lines[0].length / 2)), 1);
+      await T.act('ready');
+      await z(200);
+      let t = (await T.d()).things.at(-1);
+      T.ok(`${id}: alive`, !!t && t.alive && (await T.ev(`G.kit.find('${t.id}').data.want`)) === id);
+      await grown();
+      await z(200);
+      T.ok('  chosen by a tap', await picked(t.id));
+      await T.act('grows');
+      const a = await T.ev(SUM);
+      for (const k of ['leaf', 'bloom', 'bark', 'dice']) {
+        const b = await T.ev(SUM);
+        await T.ev(`window.R9=G.kit.remake;window.M9=0;G.kit.remake=(t)=>{const s=performance.now();R9(t);M9=performance.now()-s};0`);
+        await T.act('style-' + k);
+        const c = await T.ev(SUM);
+        T.ok(`  ${k}: another look at once (${(await T.ev('M9')).toFixed(0)} ms)`, b !== c);
+        await T.ev(`G.kit.remake=R9;0`);
+      }
+      await T.pic(id + '-styled');
+      const s0 = await T.ev(SUM);
+      T.ok('  not as before', s0 !== a);
+      await z(900);
+      await T.reopen();
+      await z(300);
+      T.ok('  the same after reopening', (await T.ev(SUM)) === s0);
+      if (await T.has('stop')) await T.act('stop');
+      T.ok('  chosen again', await picked(t.id));
+      await T.act('redraw');
+      await z(200);
+      await T.draw([[-0.6, 0.1], [-0.75, 0.3], [-0.6, 0.5]], 1);
+      await T.act('ready');
+      await z(300);
+      t = (await T.d()).things.at(-1);
+      T.ok('  drawn again, still what it was', t.alive && (await T.ev(`G.kit.find('${t.id}').data.want`)) === id);
+      await grown();
+    }
+}
+if (set === 'old') {
+  // a garden made before there was anything to pick opens exactly as it was. OLD: the page of the old game
+  const O = await open({ world: 'garden', size, name: 'old', page: P.OLD || 'out/old/prototype/out/w-garden.html' });
+  for (const [kind, S] of [['tree', FREE.trees.lolly], ['tree', FREE.trees.ball], ['flower', FREE.blooms.tulip], ['flower', FREE.blooms.lolly], ['tree', FREE.trees.arms]]) {
+    await O.ev(`G.kit.begin({kind:'${kind}'});0`);
+    await z(200);
+    for (const s of S) await O.draw(s, 1);
+    await O.act('ready');
+    await z(300);
+  }
+  await O.until(`G.kit.things.every((t) => !G.kit.body(t).p.growing)`, 15000);
+  await z(1500);
+  await O.reopen();
+  await z(1500);
+  const was = await O.ev(SUM),
+    save = await O.ev(`localStorage.getItem('world-garden-v1')`);
+  await O.pic('before');
+  await O.end();
+  await T.ev(`localStorage.setItem('world-garden-v1', ${JSON.stringify(save)});Storage.prototype.setItem=function(){};0`);
+  await T.reopen();
+  await z(1500);
+  const is = await T.ev(SUM);
+  await T.pic('after');
+  if (!T.ok('five old plants: every corner, leaf and colour as before', was === is && JSON.parse(is).length === 5)) console.log(was, '\n', is);
+  // the grown-ups change the help: old things stay
+  await T.ev(`G.kit.things.length`);
 }
 await T.clean();
 process.exit((await T.end()) ? 1 : 0);

@@ -5,7 +5,7 @@
 //   returns { L: leaves, face: where fruit can hang [x, y, z][], size, geo: another shape of leaf, ever: 1 the leaves stay in autumn and winter }
 //   a leaf { x, y, z, n: direction of light, s | (q: Quaternion, sx, sy, sz), born, r: chance, shade: 0 inside .. 1 outside, tone: colour of its own }
 import * as THREE from 'three';
-import { clamp, lerp, smooth, lin, mix, mul, readShape, widths } from './plants.js';
+import { clamp, lerp, smooth, lin, mix, mul, readShape, widths, growFlower } from './plants.js';
 
 const TAU = Math.PI * 2,
   GA = 2.399963,
@@ -27,7 +27,7 @@ export function footed(points, kind, want, lines = []) {
     const Y = (l) => l.map((p) => p[1]),
       big = lines.filter((l) => l.length > 5).sort((a, b) => Math.max(...Y(b)) - Math.min(...Y(b)) - Math.max(...Y(a)) + Math.min(...Y(a)));
     if (!big.length || Math.min(...big.map((l) => Math.min(...Y(l)))) - Math.min(...points.map((p) => p[1])) > 0.25 * S.h) return { strokes: [points], lift: 0 };
-  } else if (has >= least) return { strokes: [points], lift: 0 };
+  } else if (has >= least || (flower && S.h > 1.7 * S.w)) return { strokes: [points], lift: 0 };
   if (want === 'willow' && S.stemW < 0.4 * S.w) return { strokes: [points], lift: 0 };
   const y0 = Math.min(...points.map((p) => p[1])),
     lift = S.h * (flower ? 1.05 : want === 'palm' ? 0.9 : 0.34),
@@ -739,32 +739,33 @@ function growRose(S, o, R, solid) {
 const growDisc = (kind) => (S, o, R, solid) => {
   const h = S.h,
     sun = kind === 'sunflower',
+    free = kind === 'free',
     H = headOf(S, 0.45),
     c = shades(o.color),
     // the middle of the head is its thickest place
-    q = S.cells.filter((p) => p[1] > H.y0).reduce((a, b) => (b[2] > a[2] ? b : a), [H.cx, (H.y0 + H.y1) / 2, 0]),
-    C = [lerp(q[0], H.cx, 0.6), lerp(q[1], (H.y0 + H.y1) / 2 + 0.02 * h, 0.6), 0.05 * h],
+    q = S.cells.filter((p) => p[1] > (free ? Math.max(H.y0, 0.42 * h) : H.y0)).reduce((a, b) => (b[2] > a[2] ? b : a), [H.cx, (H.y0 + H.y1) / 2, 0]),
+    C = free ? [q[0], q[1], 0.05 * h] : [lerp(q[0], H.cx, 0.6), lerp(q[1], (H.y0 + H.y1) / 2 + 0.02 * h, 0.6), 0.05 * h],
     P = stem(S, o, solid, V(C[0], C[1] - 0.02 * h, -0.05 * h), clamp(S.stemW * 0.36, (sun ? 0.028 : 0.018) * h, (sun ? 0.042 : 0.03) * h)),
     reach = (a) => {
       let l = q[2] * 0.6;
-      for (; l < h; l += S.cell * 0.8) if (C[1] + Math.sin(a) * l < H.y0 - 0.01 * h || !S.at(C[0] + Math.cos(a) * l, C[1] + Math.sin(a) * l)) break;
+      for (; l < h; l += S.cell * 0.8) if (C[1] + Math.sin(a) * l < H.y0 - 0.01 * h || (free && l > 2.6 * q[2]) || !S.at(C[0] + Math.cos(a) * l, C[1] + Math.sin(a) * l)) break;
       return l;
     },
     K = 72,
     raw = Array.from({ length: K }, (_, i) => reach((i / K) * TAU)),
-    mean = raw.reduce((a, b) => a + b) / K,
+    mean = raw.slice().sort((a, b) => a - b)[K >> 1],
     // petals reach over the notches of the drawing; where the stem comes in the head stays whole
-    far = raw.map((_, i) => Math.max(0.82 * mean, ...[-3, -2, -1, 0, 1, 2, 3].map((d) => raw[(i + d + K) % K]))),
+    far = raw.map((_, i) => clamp(Math.max(...[-3, -2, -1, 0, 1, 2, 3].map((d) => raw[(i + d + K) % K])), 0.82 * mean, 1.6 * mean)),
     at = (a) => far[((Math.round((a / TAU) * K) % K) + K) % K],
-    n = sun ? 21 : 15,
+    n = sun ? 21 : free ? 10 : 15,
     own = o.petal && widths(o.petal),
     form = sun ? (t) => Math.sin(Math.PI * clamp(0.14 + 0.86 * t) ** 0.95) ** 0.8 : (t) => (t < 0.8 ? 0.5 + 0.5 * Math.sin((t / 0.8) * Math.PI * 0.5) : Math.sqrt(Math.max(0, 1 - ((t - 0.8) / 0.2) ** 2))),
     core = mean * (sun ? 0.45 : 0.3);
-  for (const [turn, k, z, cup, shade, b] of [[0.5, 1, -0.02 * h, 0.1, sun ? 0.74 : 0.66, 0], [0, sun ? 0.9 : 0.97, 0.012 * h, 0.2, 1, 0.05]])
+  for (const [turn, k, z, cup, shade, b] of [[0.5, 1, -0.02 * h, 0.1, sun ? 0.74 : 0.66, 0], [0, sun ? 0.9 : 0.97, 0.012 * h, 0.2, 1, 0.05], ...(free ? [[0.3, 0.62, 0.04 * h, 0.5, 1.12, 0.1]] : [])])
     for (let i = 0; i < n; i++) {
       const a = ((i + turn) / n) * TAU + (R() - 0.5) * 0.06,
         len = at(a) * k * (0.95 + 0.07 * R()),
-        w = Math.sin(Math.PI / n) * mean * (sun ? 0.98 : 0.74);
+        w = Math.sin(Math.PI / n) * mean * (sun ? 0.98 : free ? 1.0 : 0.74) * (k < 0.7 ? 0.7 : 1);
       solid.petal(
         C,
         a,
@@ -772,7 +773,7 @@ const growDisc = (kind) => (S, o, R, solid) => {
         own ? (t) => own(t).map((v) => v * len * 0.55) : (t) => { const v = w * form(t); return [v, v]; },
         cup,
         z,
-        (t, s) => mul(sun ? mix(mix([c.p[0] * 0.95, c.p[1] * 0.42, c.p[2] * 0.3], c.p, smooth(t * 1.7 - 0.35)), c.pale, 0.3 * s) : mix(mul(c.p, 0.5), c.p, smooth(t * 1.9 - 0.2) * (1 - 0.5 * s * s)), shade),
+        (t, s) => mul(sun ? mix(mix([c.p[0] * 0.95, c.p[1] * 0.42, c.p[2] * 0.3], c.p, smooth(t * 1.7 - 0.35)), c.pale, 0.3 * s) : mix(mix(free ? c.deep : mul(c.p, 0.5), c.p, smooth(t * 1.9 - 0.2) * (1 - 0.5 * s * s)), c.pale, free ? smooth((t - 0.6) * 2) * 0.6 : 0), shade),
         0.42 + b + 0.004 * i,
         1.35,
         0,
@@ -866,5 +867,16 @@ function growBell(S, o, R, solid) {
   return { L: [], face, size: 0.1 * h };
 }
 
+/** With the free pencil: one round head, or several when the child has drawn several side by side. */
+function growAny(S, o, R, solid) {
+  const up = S.cells.filter((c) => c[1] > 0.35 * S.h).sort((a, b) => b[2] - a[2]),
+    heads = [];
+  for (const c of up) {
+    if (c[2] < 0.55 * up[0][2]) break;
+    if (heads.every((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) > 1.25 * (q[2] + c[2]))) heads.push(c);
+  }
+  const X = heads.map((q) => q[0]);
+  return (heads.length > 1 && Math.max(...X) - Math.min(...X) > 0.35 * S.w && heads.length < 7 ? growFlower : growDisc('free'))(S, o, R, solid);
+}
 /** want -> how it grows; a tree drawn with the free pencil is `leafy` too. */
-export const GROW = { leafy: growLeafy, round: growLeafy, heart: growLeafy, bush: growLeafy, fir: growFir, palm: growPalm, willow: growWillow, tulip: growTulip, rose: growRose, daisy: growDisc('daisy'), sunflower: growDisc('sunflower'), bell: growBell };
+export const GROW = { leafy: growLeafy, any: growAny, round: growLeafy, heart: growLeafy, bush: growLeafy, fir: growFir, palm: growPalm, willow: growWillow, tulip: growTulip, rose: growRose, daisy: growDisc('daisy'), sunflower: growDisc('sunflower'), bell: growBell };

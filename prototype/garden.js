@@ -4,7 +4,7 @@ import { makeWorld, THREE, PIC, pic, at, crayon, badge } from './worldkit.js';
 import { tidyShape } from './lab.js';
 import { createShade } from './garden-shade.js';
 import { placeBit, GARDENLIGHT, groundAt } from './garden-place.js';
-import { createPlant, plainPicture, finishPicture, APPLE, BLOSSOM } from './plants.js';
+import { createPlant, readShape, plainPicture, finishPicture, APPLE, BLOSSOM } from './plants.js';
 import { freeCreatures, creatureSamples } from './creatures.js';
 import { createBag, createRain, readPath, makePath, pathPicture, pathRoom, makeButterfly, makeAnimal } from './garden-life.js';
 import { pace } from './garden-slim.js';
@@ -307,13 +307,10 @@ function makePlant(t, kit) {
   if (fresh) {
     const F = footed(t.art.points.map(([x, y]) => [x * 2, y * 2]), t.kind, want9, unit);
     lift = F.lift;
-    Object.assign(spec, { strokes: F.strokes, filled: true, lines: unit.map((l) => l.map(([x, y]) => [x, y + lift])), grow: GROW[want9] || (t.kind === 'tree' ? GROW.leafy : null) });
+    Object.assign(spec, { strokes: F.strokes, filled: true, lines: unit.map((l) => l.map(([x, y]) => [x, y + lift])), grow: GROW[want9] || (t.kind === 'tree' ? GROW.leafy : GROW.any) });
     // a mushroom drawn with the free pencil among the flowers is a mushroom
-    p = createPlant({ ...spec, kind: t.kind === 'tree' || spec.grow || lift ? t.kind : undefined }, g.G);
-    if (p.kind === 'tree' && t.kind === 'flower') {
-      p.dispose();
-      p = createPlant({ ...spec, kind: 'flower' }, g.G);
-    }
+    const shroom = t.kind === 'flower' && !want9 && !lift && readShape(spec.strokes, true).kind === 'shroom';
+    p = createPlant({ ...spec, kind: shroom ? 'shroom' : t.kind, ...(shroom ? { grow: null } : {}) }, g.G);
   } else {
     p = createPlant({ ...spec, kind: undefined }, g.G);
     const want = t.kind === 'flower' ? (p.kind === 'shroom' ? 'shroom' : 'flower') : p.kind === 'shroom' ? 'shroom' : 'tree';
@@ -1143,9 +1140,12 @@ const leafShape = (p, c, s = 17) => `<path d="M${p.map(([a, b]) => `${(24 + a * 
         : `<path d="M15 44c4-8 4-24 1-39h16c-3 15-3 31 1 39z" fill="${l ? l[1] : '#a87d54'}" stroke="${INK}" stroke-width="2.200"/><path d="M19 12h7M22 20h7M19 28h6M23 36h7" stroke="${l ? l[0] : '#66472f'}" stroke-width="2.800"/>`,
   },
   DICE = '<rect x="7" y="7" width="34" height="34" rx="8" fill="#fff" stroke="#1b2a63" stroke-width="2.600"/><path d="M16 16v.1M24 24v.1M32 32v.1M32 16v.1M16 32v.1" stroke="#e8408a" stroke-width="6.500"/>',
+  alike = (a, b) => [1, 3, 5].reduce((s, i) => s + Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)), 0) < 110,
   styleButtons = (kit, t) => {
     const one = (k, name) => {
-      const n = (((t.data.style || {})[k] || 0) + 1) % STYLE[k](t).length;
+      const L = STYLE[k](t);
+      let n = (((t.data.style || {})[k] || 0) + 1) % L.length;
+      if (k === 'bloom' && t.kind === 'flower' && n && alike(L[n].c, firstColour(t))) n = (n + 1) % L.length; // a tap that shows nothing is no answer
       return B('style-' + k, name, pic(NEXTPIC[k](STYLE[k](t)[n], t)), () => {
         restyle(kit, t, { [k]: n });
         kit.ding(2 + n);

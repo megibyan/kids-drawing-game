@@ -774,7 +774,7 @@ function growTree(S, o, R, solid) {
   const face = C.filter((c) => c[2] > 0.045 * h).map((c) => [c[0], c[1], B.depth(c[2]) * 1.03 + 0.01 * h]);
   return { L, face: face.length ? face : C.map((c) => [c[0], c[1], 0.12]), spots, size };
 }
-function growFlower(S, o, R, solid) {
+export function growFlower(S, o, R, solid) {
   const h = S.h,
     green = lin(o.stemC || 0x4b9a3c),
     dark = mul(green, 0.55),
