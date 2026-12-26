@@ -75,6 +75,10 @@ const cloth = (inner) => `<rect x="5" y="5" width="38" height="38" rx="9" fill="
 const bare = (x) =>
   `<g transform="translate(${x} 3) scale(.86)"><circle cx="24" cy="9" r="7.500" fill="#ffd2ac" stroke="${INK}" stroke-width="2.400"/><path d="M19 18h10l6 11-4 2-3-4 1 15h-4l-1-9-1 9h-4l1-15-3 4-4-2z" fill="#8fe0c8" stroke="${INK}" stroke-width="2.200"/></g>`;
 const flying = (x, y, a) => `<g transform="translate(${x} ${y}) rotate(${a}) scale(.56)">${dress('#ff7eb6')}</g>`;
+const flake = (x, y, r, c, w = 3.4) =>
+  `<g transform="translate(${x} ${y})" stroke="${c}" stroke-width="${w}" stroke-linecap="round" fill="none">${[0, 60, 120, 180, 240, 300].map((a) => `<path transform="rotate(${a})" d="M0 0V${-r}M0 ${-r * 0.55}l${r * 0.3} ${-r * 0.28}M0 ${-r * 0.55}l${-r * 0.3} ${-r * 0.28}"/>`).join('')}</g>`;
+const gown = (x) =>
+  `<path d="M18 6l3 3h6l3-3 8 5-4 7-4-2 1 4 8 21q-15 6-30 0l8-21 1-4-4 2-4-7z" fill="#ff7ab8" stroke="${INK}" stroke-width="2.200" stroke-linejoin="round"/>${x}`;
 export const ART = {
   undress: pic(bare(-10) + flying(20, 1, 12) + line('M22 41c6 4 13 2 17-6', '#ff8a1f', 4) + '<path d="M44 37l-5-9-6 7z" fill="#ff8a1f"/>', 80),
   redress: pic(bare(-10) + flying(20, 1, 12) + line('M41 32c-1 9-8 12-14 9', '#1f9d57', 4) + '<path d="M28 35l-8 5 8 7z" fill="#1f9d57"/>', 80),
@@ -106,6 +110,19 @@ export const ART = {
   ),
   motif: pic(crayon(24, 42, '#e8408a', 1.1) + star(12, 14, 9, '#ffc31f'), 46),
   pen: pic(crayon(24, 42, '#2b78f0', 1.2), 42),
+  star: pic(flake(24, 24, 19, '#2b78f0')),
+  sew: [
+    pic(cloth([14, 24, 34].map((y, j) => [13, 24, 35].map((x) => (j % 2 && x > 30 ? '' : flake(x + (j % 2) * 5.5, y, 5, '#fff', 1.6))).join('')).join(''))),
+    pic(cloth(flake(24, 25, 13, '#fff', 2.6))),
+    pic(cloth([13, 24, 35].map((x) => flake(x, 35, 5, '#fff', 1.7)).join(''))),
+  ],
+  cut: {
+    plain: pic(gown('')),
+    pleats: pic(gown('<path d="M20 20L12 42M22.500 20L18.500 42M25.500 20L29.500 42M28 20L36 42" stroke="#a81f5c" stroke-width="2" fill="none"/>')),
+    frills: pic(gown('<path d="M15 26q2.250 4 4.500 0t4.500 0 4.500 0 4.500 0M12 34q3 4 6 0t6 0 6 0 6 0" stroke="#a81f5c" stroke-width="2.200" fill="none"/>')),
+    quilt: pic(gown('<path d="M17 24l16 16M23 19l14 15M12 34l8 8M31 24L15 40M25 19L11 34M36 34l-8 8" stroke="#a81f5c" stroke-width="1.700" fill="none"/>')),
+    petals: pic(gown('<path d="M16 25a4 4 0 0 0 8 0 4 4 0 0 0 8 0M12.500 32a3.800 4 0 0 0 7.600 0 3.800 4 0 0 0 7.700 0 3.800 4 0 0 0 7.700 0M11 38.500a3.300 4 0 0 0 6.500 0 3.300 4 0 0 0 6.500 0 3.300 4 0 0 0 6.500 0 3.300 4 0 0 0 6.500 0" stroke="#a81f5c" stroke-width="1.800" fill="none"/>')),
+  },
   rep: [
     pic(cloth([14, 24, 34].map((y, j) => [13, 24, 35].map((x) => (j % 2 && x > 30 ? '' : star(x + (j % 2) * 5.5, y, 4.6, '#fff'))).join('')).join(''))),
     pic(cloth(star(24, 24, 13, '#fff'))),

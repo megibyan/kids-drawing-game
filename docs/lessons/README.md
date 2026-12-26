@@ -12,3 +12,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [A desktop browser hides faults of the app](desktop-browser-hides-app-faults.md)
 - [Saves of several worlds and iCloud](saves-of-several-worlds.md)
 - [A button is new from the moment it is seen](a-button-is-new-when-it-is-seen.md)
+- [A point that is moved needs new bones](a-moved-point-needs-new-bones.md)

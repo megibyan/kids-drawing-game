@@ -286,14 +286,14 @@ export function paintRow(P, act) {
     B.push(
       { id: 'thin', name: 'Thin brush', pic: dab(false, now), cls: 't', on: P.tool === 'thin', tap: () => act.tool('thin') },
       { id: 'thick', name: 'Big brush', pic: dab(true, now), cls: 't', on: P.tool === 'thick', tap: () => act.tool('thick') },
-      { id: 'fill', name: 'Fill everything', pic: fillPic(P.points, now), cls: 't', on: P.tool === 'fill', tap: () => act.tool('fill') },
     );
+    if (!can.sheet) B.push({ id: 'fill', name: 'Fill everything', pic: fillPic(P.points, now), cls: 't', on: P.tool === 'fill', tap: () => act.tool('fill') });
     if (can.pattern) B.push({ id: 'patterns', name: 'Patterns', pic: patPic('stars', solid, base), cls: 't', tap: () => act.open('pattern') });
     if (can.finish) B.push({ id: 'finishes', name: 'What it is made of', pic: finishPic(P.finish || 'glass', P, 70), cls: 't', tap: () => act.open('finish') });
     if (P.holes) B.push({ id: 'holes', name: P.holes === 'open' ? 'Close the holes' : 'Open the holes', pic: PIC.holes(P.holes !== 'open'), cls: 't', tap: act.holes });
     if (can.photo) B.push({ id: 'photo', name: 'Put a photo on it', pic: PIC.photo, cls: 't', tap: act.photo });
+    if (!can.sheet) B.push({ id: 'reshape', name: 'Draw the shape again', pic: PIC.redraw, cls: 't', tap: act.reshape });
     B.push(
-      { id: 'reshape', name: 'Draw the shape again', pic: PIC.redraw, cls: 't', tap: act.reshape },
       { id: 'undo', name: 'Undo', pic: PIC.undo, cls: 't', tap: act.undo },
     );
   }

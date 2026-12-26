@@ -2,13 +2,32 @@
 // works out how deep the cloth is at every point, where it stays open (neck, sleeves, hem) and which bones carry it.
 // All points are in the units of the doll in dress-body.js: x right, y up, feet at 0.
 import * as THREE from 'three';
-import { DOLL as D, B, BONES, bodySolid, bodyWeights, armPoint, clamp, lerp, smooth, four } from './dress-body.js';
+import { DOLL as D, B, BONES, bodySolid, bodyWeights, armPoint, clamp, lerp, smooth } from './dress-body.js';
 
 const TAU = Math.PI * 2,
   PI = Math.PI,
   NCOL = 8,
   CC = 3,
   CR = 5;
+/** The four strongest bones as [bone, weight, ...], without making lists: this runs for every point of every garment. */
+function four(w) {
+  const r = [0, 0, 0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < w.length; i++) {
+    const v = w[i];
+    if (!(v > 0.004) || v <= r[7]) continue;
+    let k = 6;
+    while (k > 0 && r[k - 1] < v) {
+      r[k] = r[k - 2];
+      r[k + 1] = r[k - 1];
+      k -= 2;
+    }
+    r[k] = i;
+    r[k + 1] = v;
+  }
+  const s = r[1] + r[3] + r[5] + r[7] || 1;
+  for (let k = 1; k < 8; k += 2) r[k] /= s;
+  return r;
+}
 /** Extra bones every child gets, so that any cloth fits. */
 export const CLOTH_BONES = (() => {
   const o = [{ name: 'skirt', parent: 'hips', at: [0, 0.48, 0] }];
@@ -287,7 +306,7 @@ function legsOf(pts) {
 
 // ------------------------------------------------------------------ a sheet: the outline as a grid of points with the distance to its edge
 function sheet(pts, n, isOpen) {
-  const N = 260,
+  const N = 380,
     P = evenly(pts, N),
     b = boxOf(P),
     ins = insideOf(P),
@@ -306,7 +325,7 @@ function sheet(pts, n, isOpen) {
   const nor = P.map((_, i) => {
     let x = 0,
       y = 0;
-    for (let k = -5; k <= 5; k++) {
+    for (let k = -7; k <= 7; k++) {
       const a = P[(i + k + N) % N],
         c = P[(i + k + 1 + N) % N];
       x += (c[1] - a[1]) * sg;
@@ -315,10 +334,27 @@ function sheet(pts, n, isOpen) {
     const l = Math.hypot(x, y) || 1;
     return [x / l, y / l];
   });
-  const open = P.map((p, i) => isOpen(p, nor[i])),
-    W = nx * ny,
+  const open = P.map((p, i) => !!isOpen(p, nor[i]));
+  // an opening is one piece: short closed bits in it open, single open bits close
+  for (const [from, most] of [
+    [false, 11],
+    [true, 6],
+  ]) {
+    const st = open.indexOf(!from);
+    if (st < 0) break;
+    for (let i = 0, run = 0; i <= N; i++) {
+      const k = (st + i) % N;
+      if (open[k] === from && i < N) run++;
+      else {
+        if (run && run <= most) for (let q = 1; q <= run; q++) open[(k - q + N) % N] = !from;
+        run = 0;
+      }
+    }
+  }
+  const W = nx * ny,
     V = new Float32Array(W * 2),
     I = new Uint8Array(W),
+    F = new Uint8Array(W), // really inside the outline
     O = new Uint8Array(W),
     dist = new Float32Array(W),
     hem = new Float32Array(W).fill(9),
@@ -326,10 +362,14 @@ function sheet(pts, n, isOpen) {
     nr = new Float32Array(W * 2),
     arcL = P.length_ || 1;
   for (let j = 0; j < ny; j++)
-    for (let i = 0; i < nx; i++) {
+    for (let i = 0, far = 0; i < nx; i++) {
       const x = ox + i * step,
         y = oy + j * step,
         k = j * nx + i;
+      if (far > 1) {
+        far--; // the last one was so far out that this one cannot matter
+        continue;
+      }
       let m = 1e9,
         mo = 1e9,
         bx = x,
@@ -352,8 +392,13 @@ function sheet(pts, n, isOpen) {
           at = q + t;
         }
       }
-      const f = ins(x, y),
+      const within = ins(x, y),
+        off = Math.sqrt(m) / step,
+        f = within && m > (step * 0.42) ** 2, // a point just inside goes onto the edge: cells of one size there, no saw
         q = Math.floor(at) % N;
+      F[k] = within ? 1 : 0;
+      far = within ? 0 : Math.floor(off - 1.6);
+      if (far > 0) continue;
       I[k] = f ? 1 : 0;
       O[k] = open[q] ? 1 : 0;
       V[k * 2] = f ? x : bx;
@@ -363,7 +408,7 @@ function sheet(pts, n, isOpen) {
         ? Math.sqrt(mo)
         : open[q]
           ? 0
-          : Math.sqrt((bx - x) ** 2 + (by - y) ** 2) * 0 + Math.sqrt(P.reduce((a, c, i) => (open[i] ? Math.min(a, (c[0] - bx) ** 2 + (c[1] - by) ** 2) : a), 1));
+          : Math.sqrt(P.reduce((a, c, i) => (open[i] ? Math.min(a, (c[0] - bx) ** 2 + (c[1] - by) ** 2) : a), 1));
       arc[k] = (at / N) * arcL;
       nr[k * 2] = nor[q][0];
       nr[k * 2 + 1] = nor[q][1];
@@ -377,7 +422,7 @@ function sheet(pts, n, isOpen) {
         d = a + nx,
         e = d + 1,
         s = I[a] + I[c] + I[d] + I[e];
-      if (!s) continue;
+      if (!(F[a] + F[c] + F[d] + F[e])) continue;
       for (const [p, q, r] of [
         [a, c, e],
         [a, e, d],
@@ -393,9 +438,9 @@ function sheet(pts, n, isOpen) {
   /** The height of a soap skin that is held at the seams and free at the openings: a tube of any width comes out round. */
   const puff = () => {
     const h = new Float32Array(W),
-      w2 = 1.82;
+      w2 = 2 / (1 + 4.6 / Math.max(nx, ny)); // the finer the grid, the longer the stride
     const nb = [1, -1, nx, -nx];
-    for (let it = 0; it < 170; it++)
+    for (let it = 0; it < 90 + Math.max(nx, ny) * 1.7; it++)
       for (let j = 1; j < ny - 1; j++)
         for (let i = 1 + ((j + it) % 2); i < nx - 1; i += 2) {
           const k = j * nx + i;
@@ -430,8 +475,24 @@ function sheet(pts, n, isOpen) {
             s += z[k + o];
             c++;
           }
-        z[k] = c ? s / c : 0;
+        z[k] = c ? s / c : -1;
       }
+    // a corner of the edge with nothing inside beside it goes with the edge: left at 0 it would hang in the middle of the skirt
+    for (let t = 0; t < 3; t++)
+      for (let j = 1; j < ny - 1; j++)
+        for (let i = 1; i < nx - 1; i++) {
+          const k = j * nx + i;
+          if (z[k] !== -1) continue;
+          let s = 0,
+            c = 0;
+          for (const o of [1, -1, nx, -nx, nx + 1, nx - 1, -nx + 1, -nx - 1])
+            if (z[k + o] > 0 && O[k + o]) {
+              s += z[k + o];
+              c++;
+            }
+          if (c) z[k] = s / c;
+        }
+    for (let k = 0; k < W; k++) if (z[k] === -1) z[k] = 0;
   };
   const soften = (z, times) => {
     for (let t = 0; t < times; t++) {
@@ -468,6 +529,8 @@ class Maker {
     this.i = [];
     this.n = 0;
     this.weld = [];
+    this.rims = [];
+    this.near = null;
   }
   v(x, y, z, u, w, edge, arc, side) {
     this.p.push(x, y, z);
@@ -479,7 +542,7 @@ class Maker {
     return this.n++;
   }
   /** zf, zb: depth of front and back; place(x, y, z) -> point; weights(x, y, z) */
-  shell(S, zf, zb, weights, { wall = true, push = null, place = null, edge = S.dist } = {}) {
+  shell(S, zf, zb, weights, { wall = true, push = null, place = null, edge = S.dist, soft = false } = {}) {
     const f = new Int32Array(S.W).fill(-1),
       b = new Int32Array(S.W).fill(-1),
       used = new Set(S.tri),
@@ -493,6 +556,7 @@ class Maker {
     for (const k of used) {
       f[k] = at(k, zf[k], 1);
       b[k] = at(k, zb[k], -1);
+      if (soft && S.dist[k] < S.step * 4) (this.near ||= new Set()).add(f[k]).add(b[k]);
     }
     const cnt = new Map();
     for (let t = 0; t < S.tri.length; t += 3) {
@@ -510,7 +574,10 @@ class Maker {
     for (const e of cnt.values()) {
       if (!e) continue;
       const [a, c] = e;
-      if (S.O[a] && S.O[c]) continue;
+      if (S.O[a] && S.O[c]) {
+        this.rims.push([f[a], f[c]], [b[c], b[a]]);
+        continue;
+      }
       for (const k of e) if (Math.abs(zf[k] - zb[k]) < 0.004) this.weld.push([f[k], b[k], S.nr[k * 2], S.nr[k * 2 + 1]]);
       if (!wall || Math.max(zf[a] - zb[a], zf[c] - zb[c]) < 0.006) continue;
       const n = 4,
@@ -547,6 +614,78 @@ class Maker {
     }
     this.walls = null;
   }
+  /** A rolled hem along every open edge: cloth has a thickness, and its end is a line, not a cut. */
+  roll(weights, r = 0.0065) {
+    const next = new Map(),
+      at = (k) => [this.p[k * 3], this.p[k * 3 + 1], this.p[k * 3 + 2]];
+    for (const [a, c] of this.rims) next.set(a, c);
+    const start = new Set(next.values()),
+      heads = [...next.keys()].filter((k) => !start.has(k)),
+      done = new Set(),
+      M = 6;
+    for (const h of [...heads, ...next.keys()]) {
+      if (done.has(h)) continue;
+      const L = [h];
+      done.add(h);
+      let k = next.get(h);
+      while (k !== undefined && !done.has(k)) {
+        L.push(k);
+        done.add(k);
+        k = next.get(k);
+      }
+      const ring = k === h && L.length > 3;
+      if (L.length < 3) continue;
+      let P = L.map(at);
+      const n = L.length,
+        pick = (i) => (ring ? (i + n) % n : clamp(i, 0, n - 1));
+      // the cloth itself ends on a calm line too: depth more than outline, for the outline is the child's
+      for (let t = 0; t < 14; t++)
+        P = P.map((q, i) => (!ring && (!i || i === n - 1) ? q : q.map((v, d) => (d < 2 && t > 2 ? v : v * 0.5 + (P[pick(i - 1)][d] + P[pick(i + 1)][d]) * 0.25))));
+      L.forEach((k, i) => {
+        P[i].forEach((v, d) => (this.p[k * 3 + d] = v));
+        const w = weights(...P[i]); // it has moved: other bones may carry it now
+        for (let d = 0; d < 4; d++) {
+          this.si[k * 4 + d] = w[d * 2];
+          this.sw[k * 4 + d] = w[d * 2 + 1];
+        }
+      });
+      const s = this.n,
+        T = new THREE.Vector3(),
+        N = new THREE.Vector3(),
+        Bn = new THREE.Vector3();
+      for (let i = 0; i < n; i++) {
+        const a = P[pick(i - 1)],
+          c = P[pick(i + 1)],
+          v = L[i];
+        T.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]).normalize();
+        N.set(0.13, 0.31, 0.94).addScaledVector(T, -(0.13 * T.x + 0.31 * T.y + 0.94 * T.z)).normalize();
+        Bn.crossVectors(T, N);
+        const thin = ring ? 1 : Math.min(1, 0.35 + Math.min(i, n - 1 - i) * 0.3);
+        for (let j = 0; j < M; j++) {
+          const w = (j / M) * TAU,
+            x = Math.cos(w) * r * thin,
+            y = Math.sin(w) * r * thin;
+          for (let d = 0; d < 3; d++) this.p.push(P[i][d] + N.getComponent(d) * x + Bn.getComponent(d) * y);
+          this.uv.push(this.uv[v * 2], this.uv[v * 2 + 1]);
+          this.c.push(0.004, this.c[v * 3 + 1], 2);
+          for (let d = 0; d < 4; d++) {
+            this.si.push(this.si[v * 4 + d]);
+            this.sw.push(this.sw[v * 4 + d]);
+          }
+          this.n++;
+        }
+      }
+      for (let i = 0; i < (ring ? n : n - 1); i++)
+        for (let j = 0; j < M; j++) {
+          const a = s + i * M + j,
+            b = s + i * M + ((j + 1) % M),
+            c = s + ((i + 1) % n) * M + j,
+            d = s + ((i + 1) % n) * M + ((j + 1) % M);
+          this.i.push(a, b, c, c, b, d);
+        }
+    }
+    this.rims = [];
+  }
   torus(R, r, y, z, w, u, tilt = 0.16) {
     const s = this.n;
     for (let j = 0; j <= 28; j++)
@@ -579,6 +718,34 @@ class Maker {
       N.setXYZ(a, x, y, 0.05);
       N.setXYZ(b, x, y, -0.05);
     }
+    if (this.near && this.near.size) {
+      // round the seams the light runs on softly, however the cells lie there
+      const nb = new Map([...this.near].map((k) => [k, new Set()])),
+        A = N.array;
+      for (let t = 0; t < this.i.length; t += 3)
+        for (let e = 0; e < 3; e++) {
+          const a = this.i[t + e],
+            s = nb.get(a);
+          if (s) s.add(this.i[t + ((e + 1) % 3)]).add(this.i[t + ((e + 2) % 3)]);
+        }
+      for (let t = 0; t < 5; t++) {
+        const was = A.slice();
+        for (const [k, s] of nb) {
+          let x = was[k * 3],
+            y = was[k * 3 + 1],
+            z = was[k * 3 + 2];
+          for (const q of s) {
+            x += was[q * 3];
+            y += was[q * 3 + 1];
+            z += was[q * 3 + 2];
+          }
+          const l = Math.hypot(x, y, z) || 1;
+          A[k * 3] = x / l;
+          A[k * 3 + 1] = y / l;
+          A[k * 3 + 2] = z / l;
+        }
+      }
+    }
     for (let i = 0; i < N.count; i++) {
       const l = Math.hypot(N.getX(i), N.getY(i), N.getZ(i));
       if (!(l > 0.01)) N.setXYZ(i, 0, 0, this.c[i * 3 + 2] || 1);
@@ -595,7 +762,26 @@ export function fitOf(pts) {
 
 const MARGIN = 0.011,
   CUFF = D.upper + D.fore + 0.008;
+// Asked for thousands of points of every garment, and always the same body: measured once on a fine grid, then read between the points.
+const DEPTHS = new Map();
 function bodyDepth(x, y, sign) {
+  const g = 0.006,
+    a = Math.abs(x) / g,
+    b = (y + 0.1) / g,
+    i = Math.floor(a),
+    j = Math.floor(b),
+    u = a - i,
+    v = b - j,
+    at = (p, q) => {
+      const k = (p * 512 + q) * 2 + (sign > 0 ? 1 : 0);
+      let d = DEPTHS.get(k);
+      if (d === undefined) DEPTHS.set(k, (d = depthAt(p * g, q * g - 0.1, sign)));
+      return d;
+    };
+  if (j < 0) return 0;
+  return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v);
+}
+function depthAt(x, y, sign) {
   // how far the body reaches to the front (or back) here, 0 beside it
   let z = 0.15;
   for (let i = 0; i < 14; i++) {
@@ -664,7 +850,7 @@ function bodyCloth(pts, M, info, layer = 0) {
     if (
       y > 0.3 &&
       t > 0.035 &&
-      da < (t > 0.12 ? Math.max(0.056, sleeved(x, t) * 0.16) : 0.056) &&
+      da < (t > 0.12 ? Math.max(0.056, sleeved(x, t) * 0.115) : 0.056) &&
       n[0] * Math.sign(x) * D.armDir[0] + n[1] * D.armDir[1] > 0.55 &&
       fromArm(x, y, t, n)
     )
@@ -679,7 +865,7 @@ function bodyCloth(pts, M, info, layer = 0) {
     if (n[1] < -0.42 && y < b.y0 + Math.max(0.07, b.h * 0.3)) return true; // hem
     return n[1] > 0.45 && y < 0.7 && ax < 0.13; // waist
   };
-  const S = sheet(pts, 46, open),
+  const S = sheet(pts, 76, open),
     z0 = S.puff(),
     zf = new Float32Array(S.W),
     zb = new Float32Array(S.W),
@@ -745,13 +931,14 @@ function bodyCloth(pts, M, info, layer = 0) {
       sk = loose * smooth((0.5 - y) / 0.16),
       e = smooth(S.dist[k] / 0.03),
       z = Math.min(z0[k] * lerp(0.86, 0.92, sk), 0.42),
-      fold = sk * 0.014 * Math.min(1, z / 0.05) * (0.4 + 0.6 * smooth((0.5 - y) / 0.35)),
-      ph = Math.atan2(x, z0[k] + 0.02) * 9;
+      fold = sk * 0.026 * Math.min(1, z / 0.06) * (0.25 + 0.75 * smooth((0.5 - y) / 0.35)),
+      turn = Math.atan2(x, z0[k] + 0.02),
+      wave = (a) => 0.72 * Math.cos(turn * 9 + a) + 0.28 * Math.cos(turn * 15 + a * 2.3 + 1);
     const bf = bodyDepth(x, y, 1),
       bb = bodyDepth(x, y, -1),
       m = MARGIN * lerp(0.45, 1, S.O[k] || S.I[k] ? 1 : e) + 0.012 * sk;
-    zf[k] = Math.max(z + fold * Math.cos(ph), bf ? bf + m : 0);
-    zb[k] = -Math.max(z * 0.96 + fold * Math.cos(ph + 1.6), bb ? bb + m : 0);
+    zf[k] = Math.max(z + fold * wave(0), bf ? bf + m : 0);
+    zb[k] = -Math.max(z * 0.96 + fold * wave(1.6), bb ? bb + m : 0);
     wide = Math.max(wide, sk > 0.3 ? z : 0);
   }
   const back = zb.map((v) => -v);
@@ -817,7 +1004,8 @@ function bodyCloth(pts, M, info, layer = 0) {
     }
     return four(w);
   };
-  M.shell(S, zf, zb, weights, { push, edge: S.hem, place: (x, y, z) => [x, y > 0.765 ? 0.765 + (y - 0.765) * 0.25 : y, z] });
+  M.shell(S, zf, zb, weights, { push, soft: true, edge: S.hem, place: (x, y, z) => [x, y > 0.765 ? 0.765 + (y - 0.765) * 0.25 : y, z] });
+  M.roll(weights);
   if (!split) {
     info.skirt = { hem, mid, hw, wide: Math.max(wide, 0.12) };
     let reach = 0;
@@ -975,7 +1163,7 @@ function signCloth(pts, M, info, under, back) {
 function capeCloth(pts, M, info) {
   const b = boxOf(pts),
     up = b.y1 < 0.72 ? 0.755 - b.y1 : 0,
-    S = sheet(pts, 34, () => true),
+    S = sheet(pts, 58, () => true),
     z = new Float32Array(S.W),
     top = 0.73,
     hem = Math.max(b.y0 + up, 0.02),
@@ -1242,27 +1430,27 @@ export const clothTime = (t, d = 1) => {
   time.value = t % 3600;
   day.value = d;
 };
-const FRAG = /* glsl */ `
-varying vec2 vPaint; varying vec3 vCloth, vO; uniform sampler2D uPaint, uForm; uniform float uFabric, uT, uDay, uWrap; float cH, cB, cEdge; vec3 cSeed; vec4 cFlake;
+const FRAG = () => CUT + /* glsl */ `
+varying vec2 vPaint; varying vec3 vCloth, vO; uniform sampler2D uPaint, uForm; uniform float uFabric, uT, uDay, uWrap; float cH, cB, cEdge; vec2 cCut; vec3 cSeed; vec4 cFlake;
 vec3 ch3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 vec3 cRain(float k){return .5+.5*cos(6.2832*(k+vec3(0.,.33,.67)));}
 vec4 cFl(vec2 p){p.y*=1.15;float w=floor(p.y);p.x+=.5*mod(w,2.);vec2 i=floor(p),f=fract(p)-.5;return vec4(ch3(vec3(i,7.)),dot(f,f)*4.);} // rows of sequins
 float cBox(vec2 p,vec2 c,vec2 s,float soft){vec2 q=abs(p-c)-s;return smoothstep(soft,-soft,max(q.x,q.y));}
 `;
-function clothMaterial(fabric, paint, form, wrap = 0) {
+function clothMaterial(fabric, paint, form, wrap = 0, cut = 0, band = [0, 1, 4]) {
   const f = FABRICS.indexOf(fabric),
     glass = f === 4,
     m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, transparent: glass, depthWrite: true });
-  const U = { uPaint: { value: paint }, uForm: { value: form }, uFabric: { value: Math.max(0, f) }, uT: time, uDay: day, uWrap: { value: wrap } };
+  const U = { uPaint: { value: paint }, uForm: { value: form }, uFabric: { value: Math.max(0, f) }, uT: time, uDay: day, uWrap: { value: wrap }, uCut: { value: cut }, uBand: { value: new THREE.Vector3(...band) } };
   m.userData.U = U;
   m.customProgramCacheKey = () => 'cloth';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader =
-      'attribute vec3 aCloth;varying vec2 vPaint;varying vec3 vCloth,vO;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint=uv;vCloth=aCloth;vO=position;');
+      'attribute vec3 aCloth,aBase;uniform float uCut;varying vec2 vPaint;varying vec3 vCloth,vO;\n' +
+      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPaint=uv;vCloth=aCloth;vO=uCut>.5?aBase:position;');
     s.fragmentShader =
-      FRAG +
+      FRAG() +
       s.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -1277,13 +1465,13 @@ function clothMaterial(fabric, paint, form, wrap = 0) {
         vec2 rv=vec2(fract(vCloth.y*22.)-.5,(vCloth.x-.0062)*22.); float rd=length(rv); cH+=smoothstep(.13,.10,rd)*2.*lod*lod; }
       else if(uFabric<4.5){ cH=sin(q.x*21.+q.y*7.)*.35+hem*1.; cB=.003; }
       else { float rib=sin(q.y*150.); float lod=smoothstep(.012,.004,px); cH=rib*lod*.5; cB=.0016; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.72,.3),white*.8); }
-      cH+=form.r*(uFabric>.5&&uFabric<1.5?1.2:2.4)*1.; if(uFabric<.5||uFabric>3.5) cB=max(cB,.0024); cSeed=diffuseColor.rgb; if(!gl_FrontFacing) diffuseColor.rgb*=.62;`,
+      cCut=vec2(0.,1.); if(uCut>.5){ float ax=abs(vO.x), way=uWrap<.5?ax*5.:mix(atan(ax,vO.z),ax*9.,smoothstep(.5,.6,vO.y)); cCut=cutAt(way,vO.y); diffuseColor.rgb*=cCut.y; } cH+=form.r*(uFabric>.5&&uFabric<1.5?1.2:2.4)*1.; if(uFabric<.5||uFabric>3.5) cB=max(cB,.0024); cSeed=diffuseColor.rgb; if(!gl_FrontFacing) diffuseColor.rgb*=.62;`,
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=uFabric<.5?.34:uFabric<1.5?1.:uFabric<2.5?.4:uFabric<3.5?.25:uFabric<4.5?.08:.8;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=uFabric>2.5&&uFabric<3.5?.85:0.;')
         .replace(
           '#include <normal_fragment_maps>',
-          /* glsl */ `{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);vec2 dh=vec2(dFdx(cH),dFdy(cH))*cB;vec3 gr=sign(det)*(dh.x*r1+dh.y*r2);vec3 nn=abs(det)*normal-gr;if(dot(nn,nn)>0.)normal=normalize(nn);
+          /* glsl */ `{vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition),r1=cross(dy,normal),r2=cross(normal,dx);float det=dot(dx,r1);vec2 dh=vec2(dFdx(cH),dFdy(cH))*cB+vec2(dFdx(cCut.x),dFdy(cCut.x))*(uCut>3.5?.55:1.15); float dl=length(dh),dm=(length(dx)+length(dy))*.8; if(uCut>.5&&dl>dm) dh*=dm/dl;vec3 gr=sign(det)*(dh.x*r1+dh.y*r2);vec3 nn=abs(det)*normal-gr;if(dot(nn,nn)>0.)normal=normalize(nn);
         if(uFabric>1.5&&uFabric<2.5) normal=normalize(normal+(cFlake.xyz-.5)*.7);}`,
         )
         .replace(
@@ -1316,7 +1504,7 @@ function depthMaterial(form) {
 const SIZE = 512,
   toC = (v, flip) => (flip ? 1 - (v / 2.3 + 0.5) : v / 2.3 + 0.5) * SIZE;
 /** Holes and raised lines as a picture: green = cloth is there, red = how high a line stands. holes, lines: arrays of points in -1..1. */
-export function formCanvas(relief) {
+export function formCanvas(relief, sewn) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
@@ -1340,6 +1528,25 @@ export function formCanvas(relief) {
       path(p.length > 1 ? p : [p[0], [p[0][0] + 0.002, p[0][1]]]);
       g.lineWidth = w;
       g.stroke();
+    }
+  }
+  if (sewn) {
+    // embroidery stands up from the cloth
+    const q = document.createElement('canvas'),
+      x = q.getContext('2d'),
+      K = SIZE / 2.3;
+    q.width = q.height = 256;
+    x.drawImage(sewn.tex, 0, 0, 256, 256);
+    x.globalCompositeOperation = 'source-in';
+    x.fillStyle = '#ff0';
+    x.fillRect(0, 0, 256, 256);
+    for (const [u, v, n, a] of sewn.at) {
+      g.save();
+      g.translate(SIZE / 2 + u * K, SIZE / 2 - v * K);
+      g.rotate(a);
+      g.scale(n, n);
+      g.drawImage(q, -SIZE / 2, -SIZE / 2, SIZE, SIZE);
+      g.restore();
     }
   }
   if (R.holes && R.holes.length) {
@@ -1371,6 +1578,13 @@ export const plainPaint = (css) => {
   return c;
 };
 
+/** Which part of it is worked: a dress below the waist, everything else as a whole. */
+function bandOf(info, slot) {
+  const b = info.box,
+    y0 = b.y0,
+    y1 = slot === 'body' && info.kind === 'dress' ? Math.min(0.56, b.y1) : b.y1;
+  return [y0, Math.max(y1, y0 + 0.05), clamp(Math.round((y1 - y0) / 0.115), 2, 6)];
+}
 /** Puts a drawn thing on a child. o: { points, slot, side, fabric, paint (canvas), relief, dx, dy, size, under (geometries a sign lies on) } -> { mesh, info, setPaint, setFabric, dispose } */
 export function wearCloth(body, o) {
   const eyes = (P, f) =>
@@ -1398,12 +1612,16 @@ export function wearCloth(body, o) {
   // a mask lets both eyes look out; what lies over one eye only is a patch and stays whole
   const ins = insideOf(pts),
     mask = o.slot === 'face' && ins(0.084, 0.94) && ins(-0.084, 0.94);
-  const shape = (R) => formCanvas(mask ? { ...R, holes: [...((R && R.holes) || []), ...eyes(1, fit)] } : R);
+  const shape = (R) => formCanvas(mask ? { ...R, holes: [...((R && R.holes) || []), ...eyes(1, fit)] } : R, o.sewn);
   let form = texture(shape(o.relief)),
     paint = texture(o.paint || plainPaint('#f0f0ff'), true),
+    work = info.kind !== 'sign' && ['body', 'back', 'wings', 'head'].includes(o.slot) ? Math.max(0, CUTS.indexOf(o.cut)) : 0,
+    band = bandOf(info, o.slot),
     wrap = o.slot === 'head' && info.kind !== 'clip' ? 1.15 : o.slot === 'body' && info.kind !== 'sign' ? 1 : 0,
-    mat = clothMaterial(o.fabric || 'silk', paint, form, wrap);
-  const mesh = body.skinned(M.geometry(), mat);
+    mat = clothMaterial(o.fabric || 'silk', paint, form, wrap, work, band),
+    geo = M.geometry();
+  workCloth(geo, work, band, wrap, o.slot === 'back' ? -1 : 0);
+  const mesh = body.skinned(geo, mat);
   mesh.customDepthMaterial = depthMaterial(form);
   mesh.userData.cloth = info;
   if (o.fabric === 'glass') mesh.renderOrder = 3;
@@ -1426,7 +1644,7 @@ export function wearCloth(body, o) {
       }
     },
     setFabric(f) {
-      const m = clothMaterial(f, paint, form, wrap);
+      const m = clothMaterial(f, paint, form, wrap, work, band);
       mat.dispose();
       mat = mesh.material = m;
       mesh.renderOrder = f === 'glass' ? 3 : 0;
@@ -1441,6 +1659,74 @@ export function wearCloth(body, o) {
     },
   };
 }
+
+// ------------------------------------------------------------------ how the cloth is made: pleats, frills, quilted, petals
+// One height for every point, twice: here for the form (coarse), in the shader for light and shade (fine). Both must say the same.
+export const CUTS = ['plain', 'pleats', 'frills', 'quilt', 'petals'];
+const fr = (x) => x - Math.floor(x),
+  steps = (a, b, x) => smooth((x - a) / (b - a));
+/** a: way round the body (0 front, PI back) or along flat cloth; y height; [y0, y1] the part that is worked, n rows of frills */
+export function cutHeight(cut, a, y, y0, y1, n) {
+  const on = steps(y1 + 0.005, y1 - 0.05, y);
+  if (cut === 1) {
+    const f = fr((a * 15) / PI);
+    return on * 0.022 * lerp(0.35, 1, steps(y1, y0, y)) * (f < 0.72 ? smooth(f / 0.72) : smooth((1 - f) / 0.28));
+  }
+  if (cut === 2) {
+    const t = ((y - y0) / (y1 - y0)) * n,
+      f = fr(t);
+    return y > y1 ? 0 : (1 - f) * (1 - f) * (0.026 + 0.011 * Math.sin(a * 21 + Math.floor(t) * 2.1));
+  }
+  if (cut === 3) {
+    const u = a * 0.2,
+      p = Math.abs(Math.sin((u + y) * 40)),
+      q = Math.abs(Math.sin((u - y) * 40));
+    return 0.017 * Math.sqrt(p * q);
+  }
+  if (cut === 4) {
+    const v = (y - y0) / 0.05,
+      u = (a * 0.2) / 0.062;
+    for (const k of [1, 0]) {
+      const j = Math.floor(v) + k,
+        x = fr(u + (j & 1) * 0.5) - 0.5,
+        d = v - j + 1.15 * Math.sqrt(Math.max(0, 0.25 - x * x)); // how far above the round lower end
+      if (d > 0) return 0.004 + 0.013 * (1 - Math.min(1, d / 1.5));
+    }
+  }
+  return 0;
+}
+const CUT = /* glsl */ `uniform float uCut; uniform vec3 uBand;
+vec2 cutAt(float a,float y){ float y0=uBand.x,y1=uBand.y,on=smoothstep(y1+.005,y1-.05,y);
+  if(uCut<1.5){ float f=fract(a*4.7746); float h=f<.72?smoothstep(0.,.72,f):smoothstep(1.,.72,f); return vec2(on*.022*mix(.35,1.,smoothstep(y1,y0,y))*h,1.-on*.5*smoothstep(.45,.0,h)); }
+  if(uCut<2.5){ float t=(y-y0)/(y1-y0)*uBand.z,f=fract(t); if(y>y1) return vec2(0.,1.); float w=sin(a*21.+floor(t)*2.1); return vec2((1.-f)*(1.-f)*(.026+.011*w),(1.-.55*smoothstep(.66,1.,f)*step(t,uBand.z-1.))*(1.+.14*w*(1.-f))); }
+  if(uCut<3.5){ float u=a*.2,p=abs(sin((u+y)*40.)),q=abs(sin((u-y)*40.)); return vec2(.017*sqrt(p*q),mix(.62,1.,smoothstep(0.,.3,min(p,q)))); }
+  float v=(y-y0)/.05,u=a*.2/.062; for(int k=1;k>=0;k--){ float j=floor(v)+float(k),x=fract(u+mod(j,2.)*.5)-.5,d=v-j+1.15*sqrt(max(0.,.25-x*x)); if(d>0.) return vec2(.004+.013*(1.-min(1.,d/1.5)),mix(1.1,.62,smoothstep(.35,1.25,d))*mix(1.,.86,step(abs(x),.03))); }
+  return vec2(0.,1.); }
+`;
+/** Raises the finished form. The normals stay those of the smooth cloth: the shader adds the light of every pleat itself. */
+function workCloth(g, cut, band, wrap, outer) {
+  if (!cut) return;
+  const P = g.attributes.position,
+    N = g.attributes.normal,
+    C = g.attributes.aCloth,
+    base = new Float32Array(P.array);
+  for (let i = 0; i < P.count; i++) {
+    const side = C.getZ(i);
+    if (outer && side && Math.sign(side) !== outer) continue;
+    const x = P.getX(i),
+      y = P.getY(i),
+      z = P.getZ(i),
+      h = cutHeight(cut, wayRound(x, y, z, wrap), y, ...band) * (Math.abs(side) > 0.5 ? 1 : 0.5);
+    P.setXYZ(i, x + N.getX(i) * h, y + N.getY(i) * h, z + N.getZ(i) * h);
+  }
+  g.setAttribute('aBase', new THREE.BufferAttribute(base, 3));
+}
+/** Above the waist the arms go off to the sides: there the cloth counts across, not round. */
+const wayRound = (x, y, z, wrap) => {
+  const ax = Math.abs(x);
+  if (!wrap) return ax * 5;
+  return lerp(Math.atan2(ax, z), ax * 9, steps(0.5, 0.6, y));
+};
 
 // ------------------------------------------------------------------ how it moves
 const v = new THREE.Vector3(),

@@ -7,10 +7,11 @@ import { holesOf, sparksOf } from './relief.js';
 import { finishIcons } from './finish.js';
 import { makeBody, CAST } from './dress-body.js';
 import { Mover } from './dress-pose.js';
-import { CLOTH_BONES, ClothMover, wearCloth, readPlace, kindOf, clothTime, clothSamples, boxOf, cutLegs } from './cloth.js';
+import { CLOTH_BONES, CUTS, ClothMover, wearCloth, readPlace, kindOf, clothTime, clothSamples, boxOf, cutLegs } from './cloth.js';
 import { buildStage, SETS, MOODS, WALL } from './dress-stage.js';
 import { faceOf, ART, setPic, FABRICS } from './dress-pics.js';
 import { neat } from './help.js';
+import { starArt, starTable, turned } from './star.js';
 
 const PI = Math.PI,
   UNIT = 0.8,
@@ -21,6 +22,7 @@ const PI = Math.PI,
   WORN = 1.6; // the paper is 2 * UNIT doll units wide and MID is its middle
 // The table's glossy look stands for silk here and its crystals for glass; the buttons get the fitting pictures while this world is open.
 const FABRIC = { glass: 'silk', candy: 'glass', glitter: 'glitter', wool: 'wool', metal: 'metal', glow: 'glow' };
+const DECOR = { motif: 1, star: 1 }; // parts that lie on a garment and have no place on the child of their own
 const RANK = { shoes: 0, trousers: 0, top: 1, skirt: 2, dress: 2 };
 const r3 = (v) => Math.round(v * 1000) / 1000;
 let S = null; // what belongs to the running world: made in start(), forgotten in stop()
@@ -59,31 +61,68 @@ function shift(t, dx, dy) {
 // ---------------------------------------------------------------- the paint of a piece of clothing, with the little drawing repeated on it
 function paintOf(t) {
   const m = t.parts.motif,
+    f = t.parts.star,
     art = t.art;
-  if (!m) return art.tex;
+  if (!m && !f) return art.tex;
   const c = document.createElement('canvas'),
     g = c.getContext('2d'),
     K = 222.6;
-  c.width = c.height = 512;
-  g.drawImage(art.tex, 0, 0);
-  const stamp = (x, y, s) => {
-    g.save();
-    g.translate(256 + x * K, 256 - y * K);
-    g.scale(s, s);
-    g.beginPath();
-    m.points.forEach(([a, b]) => g.lineTo(a * K, -b * K));
-    g.closePath();
-    g.save();
-    g.clip();
-    g.drawImage(m.tex, -256, -256);
-    g.restore();
-    g.restore();
-  };
-  const rep = t.data.rep || 0;
-  if (rep === 1) stamp(0, art.points.length ? middle(art.points) : 0, 0.3);
-  else if (rep === 2) for (let j = -2; j <= 2; j += 1) for (let i = -4; i <= 4; i++) stamp(i * 0.26, j * 0.44, 0.105);
-  else for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) stamp((i + (j & 1 ? 0.5 : 0)) * 0.33, j * 0.27, 0.12);
+  c.width = c.height = 1024; // small pictures many times over need the finer cloth
+  g.scale(2, 2);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(art.tex, 0, 0, 512, 512);
+  if (m) {
+    const stamp = (x, y, s) => {
+      g.save();
+      g.translate(256 + x * K, 256 - y * K);
+      g.scale(s, s);
+      g.beginPath();
+      m.points.forEach(([a, b]) => g.lineTo(a * K, -b * K));
+      g.closePath();
+      g.clip();
+      g.drawImage(m.tex, -256, -256);
+      g.restore();
+    };
+    const rep = t.data.rep || 0;
+    if (rep === 1) stamp(0, art.points.length ? middle(art.points) : 0, 0.3);
+    else if (rep === 2) for (let j = -2; j <= 2; j += 1) for (let i = -4; i <= 4; i++) stamp(i * 0.26, j * 0.44, 0.105);
+    else for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) stamp((i + (j & 1 ? 0.5 : 0)) * 0.33, j * 0.27, 0.12);
+  }
+  if (f) for (const [x, y, s, a] of starPlaces(t)) laid(g, f.tex, 256 + x * K, 256 - y * K, s, a);
   return c;
+}
+const laid = (g, tex, x, y, s, a) => {
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(s, s);
+  g.drawImage(tex, -256, -256, 512, 512);
+  g.restore();
+};
+/** Where the drawn pattern is sewn on: 1 once and big, 2 along the hem, 3 everywhere. As [x, y, size, turn]. */
+function starPlaces(t) {
+  const P = t.art.points,
+    how = t.data.sew || 3,
+    o = [];
+  if (how === 1) return [[0, middle(P) - 0.12, 0.42, 0]];
+  if (how === 2) {
+    const xs = P.map((p) => p[0]),
+      l = Math.min(...xs),
+      r = Math.max(...xs),
+      n = Math.max(3, Math.round((r - l) / 0.24));
+    for (let i = 0; i < n; i++) {
+      const x = l + ((i + 0.5) / n) * (r - l);
+      let low = 9;
+      P.forEach((p, k) => {
+        const q = P[(k + 1) % P.length];
+        if (p[0] > x !== q[0] > x) low = Math.min(low, p[1] + ((q[1] - p[1]) * (x - p[0])) / (q[0] - p[0]));
+      });
+      if (low < 9) o.push([x, low + 0.17, 0.13, 0]);
+    }
+    return o;
+  }
+  for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) o.push([(i + (j & 1 ? 0.5 : 0)) * 0.36, j * 0.29, (i + j) & 1 ? 0.12 : 0.165, (j & 1) * 0.26]);
+  return o;
 }
 /** The height at which the outline has most room for one big picture. */
 function middle(p) {
@@ -146,6 +185,8 @@ class Figure {
       fabric: FABRIC[c.art.finish] || 'silk',
       paint: paintOf(c),
       relief: reliefOf(c.art),
+      sewn: c.parts.star && { tex: c.parts.star.tex, at: starPlaces(c) },
+      cut: c.data.cut,
       size: Math.min(c.s, WORN),
       layer,
       mirror: c.data.view === 'back',
@@ -835,7 +876,7 @@ function goal(kit) {
   const { W, H, port, stage, job } = kit,
     tv = Math.tan((FOV(port) * PI) / 360),
     th = (tv * W) / H;
-  if (job && job.kind === 'cloth' && job.part !== 'motif' && stage === 'draw') {
+  if (job && job.kind === 'cloth' && !DECOR[job.part] && stage === 'draw') {
     const t = kit.find(S.drawOn),
       P = kit.paper();
     if (t) {
@@ -898,6 +939,45 @@ const HELPSHAPES = [
   { part: CLOTH, color: '#ff8fc0', lines: [shaky([[-0.12, 0.08], [-0.34, 0.03], [-0.3, -0.1], [-0.17, -0.07], [-0.13, -0.22], [-0.36, -0.6], [0.05, -0.68], [0.47, -0.55], [0.19, -0.18], [0.16, -0.05], [0.33, -0.14], [0.3, 0.05], [0.12, 0.08], [0, 0], [-0.12, 0.08]])] },
   { part: CLOTH, color: '#ffc93d', lines: [shaky([[-0.24, 0.44], [-0.3, 0.7], [-0.14, 0.6], [-0.02, 0.82], [0.12, 0.58], [0.27, 0.77], [0.25, 0.48], [-0.24, 0.44]])] },
 ];
+/** Both ways to draw on cloth, and where the drawing goes. Nothing is left before the child says so. */
+function decorTray(kit, t) {
+  kit.choose(null);
+  const turn = (key, n) => () => {
+    t.data[key] = ((t.data[key] || 3) % 3) + 1;
+    dressOne(kit, t);
+    kit.ding(n + t.data[key]);
+    kit.save();
+    decorTray(kit, t);
+  };
+  const L = [
+    { id: 'star', name: 'Draw a pattern like a snowflake', pic: badge(kit.picOf(t), t.parts.star ? ART.pen : ART.star), tap: () => (kit.tray(null), kit.begin({ kind: 'cloth', id: t.id, part: 'star' })) },
+  ];
+  if (t.parts.star) L.push({ id: 'sew', name: 'Once, along the hem or everywhere', pic: ART.sew[(t.data.sew || 3) % 3], tap: turn('sew', 4) });
+  L.push({ id: 'motif', name: 'Draw a little picture for the cloth', pic: badge(kit.picOf(t), t.parts.motif ? ART.pen : ART.motif), tap: () => (kit.tray(null), kit.begin({ kind: 'cloth', id: t.id, part: 'motif' })) });
+  if (t.parts.motif) L.push({ id: 'repeat', name: 'Once, in rows or everywhere', pic: ART.rep[(t.data.rep || 3) % 3], tap: turn('rep', 4) });
+  kit.tray(L);
+}
+const CUT_NAMES = { plain: 'Smooth', pleats: 'Pleats', frills: 'Frills', quilt: 'Quilted', petals: 'Petals' };
+/** Pleats, frills and so on. The tray stays: a child tries one after the other. */
+function cutTray(kit, t) {
+  kit.choose(null);
+  kit.tray(
+    CUTS.map((c, i) => ({
+      id: 'cut-' + c,
+      name: CUT_NAMES[c],
+      pic: ART.cut[c],
+      on: (t.data.cut || 'plain') === c,
+      tap: () => {
+        t.data.cut = c;
+        dressOne(kit, t);
+        cheer(kit, t);
+        kit.ding(3 + i);
+        kit.save();
+        cutTray(kit, t);
+      },
+    })),
+  );
+}
 const KINDS = {
   cloth: {
     min: 0.4,
@@ -921,11 +1001,13 @@ const KINDS = {
           [0, 0.5],
         ],
       },
+      star: { sheet: starArt, turns: turned, finish: false, photo: false, pattern: false, model: (art, kit) => starTable(art, kit.find(kit.job.id).art.tex) },
     },
     make: clothBody,
     made(t, job, kit) {
-      if (job.part === 'motif') {
-        t.data.rep = t.data.rep || 3;
+      if (DECOR[job.part]) {
+        if (job.part === 'star') t.data.sew = t.data.sew || 3;
+        else t.data.rep = t.data.rep || 3;
         dressOne(kit, t);
         cheer(kit, t);
         return;
@@ -942,27 +1024,9 @@ const KINDS = {
       cheer(kit, t);
     },
     tools(t, kit) {
-      const list = [
-        {
-          id: 'motif',
-          name: 'Draw a little picture for the cloth',
-          pic: badge(kit.picOf(t), t.parts.motif ? ART.pen : ART.motif),
-          tap: () => kit.begin({ kind: 'cloth', id: t.id, part: 'motif' }),
-        },
-      ];
-      if (t.parts.motif)
-        list.push({
-          id: 'repeat',
-          name: 'Once, in rows or everywhere',
-          pic: ART.rep[(t.data.rep || 3) % 3],
-          tap: () => {
-            t.data.rep = ((t.data.rep || 3) % 3) + 1;
-            dressOne(kit, t);
-            kit.ding(4 + t.data.rep);
-            kit.save();
-            kit.say();
-          },
-        });
+      const list = [{ id: 'decor', name: 'Patterns for the cloth', pic: ART.star, tap: () => decorTray(kit, t) }];
+      if (!isSignOf(t) && ['body', 'back', 'wings', 'head'].includes(t.data.slot))
+        list.push({ id: 'cut', name: 'How the cloth is made', pic: ART.cut[t.data.cut || 'plain'], tap: () => cutTray(kit, t) });
       list.push({
         id: 'where',
         name: 'Wear it somewhere else',
@@ -1212,7 +1276,7 @@ export const dressWorld = makeWorld({
     if (!S) return;
     clothTime(now, kit.t);
     const j = kit.job,
-      sewing = j && j.kind === 'cloth' && j.part !== 'motif' && kit.stage === 'draw';
+      sewing = j && j.kind === 'cloth' && !DECOR[j.part] && kit.stage === 'draw';
     if (sewing) {
       const old = j.id && kit.find(j.id),
         on = (old ? old.data.on : j.data.on) || kit.state.cur;

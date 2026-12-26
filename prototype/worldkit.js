@@ -234,9 +234,11 @@ const num = Number.isFinite,
   linesOf = (l) => (Array.isArray(l) ? l.filter((s) => dots(s) && s.length) : []);
 const packArt = (a) => {
   if (!a.url) {
-    const c = el(320);
-    c.getContext('2d').drawImage(a.tex, 0, 0, 320, 320);
-    a.url = c.toDataURL('image/jpeg', 0.84);
+    const see = a.more && a.more.clear, // a see-through picture has to stay so
+      n = see ? 384 : 320,
+      c = el(n);
+    c.getContext('2d').drawImage(a.tex, 0, 0, n, n);
+    a.url = see ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.84);
   }
   return { p: a.points, r: a.relief || undefined, l: a.lines, f: a.frame, t: a.url, n: a.finish, ...a.more };
 };
@@ -247,7 +249,7 @@ const openArt = async ({ p, r, l, f, t, n, ...more }) => ({
   relief: r || null,
   lines: linesOf(l),
   frame: isObj(f) && num(f.x) && num(f.y) && f.s > 0 ? f : { x: 0, y: 0, s: 0.7 },
-  tex: (typeof t === 'string' && t && (await picture(t, 512))) || blank('#ffd23d'),
+  tex: (typeof t === 'string' && t && (await picture(t, 512))) || (more.clear ? el(512) : blank('#ffd23d')),
   url: typeof t === 'string' ? t : null,
   finish: typeof n === 'string' ? n : 'glass',
   more,
@@ -944,8 +946,15 @@ function run(def, host, env) {
     job = { part: 'body', data: {}, ...j };
     strokes = had && j.redraw !== false ? had.lines.map((s) => s.map((p) => p.slice())) : [];
     job.had = had || null;
-    stage = 'draw';
     ding(3);
+    if (partOf(job).sheet) {
+      // nothing to outline: the sheet lies ready and is drawn on at once
+      toTable(partOf(job).sheet(had));
+      tool = 'thin';
+      say();
+      return;
+    }
+    stage = 'draw';
     save();
     say();
     const P = partOf(job);
@@ -1217,9 +1226,23 @@ function run(def, host, env) {
       [u, v] = h,
       l = work.last || h,
       R = tool === 'thin' ? 13 : 44,
-      c = pen === RAIN ? hue(now * 0.5) : COLORS[pen][1];
+      c = pen === RAIN ? hue(now * 0.5) : COLORS[pen][1],
+      turns = partOf(job).turns;
     work.strokes++;
-    if (pen === GLIT) glitter(g, u, v, tool === 'thin' ? 4 : 12, R * 0.8);
+    if (turns) {
+      // the same line in every arm at once
+      const from = turns(l);
+      g.strokeStyle = c;
+      g.lineWidth = tool === 'thin' ? 11 : 27;
+      g.lineCap = 'round';
+      turns([u + 0.1, v]).forEach((q, i) => {
+        if (pen === GLIT) return void glitter(g, q[0], q[1], tool === 'thin' ? 1 : 3, tool === 'thin' ? 7 : 17);
+        g.beginPath();
+        g.moveTo(from[i][0], from[i][1]);
+        g.lineTo(q[0], q[1]);
+        g.stroke();
+      });
+    } else if (pen === GLIT) glitter(g, u, v, tool === 'thin' ? 4 : 12, R * 0.8);
     else {
       g.strokeStyle = c;
       g.lineWidth = R;
@@ -1300,7 +1323,9 @@ function run(def, host, env) {
       const c = work.undo.pop();
       work.filled = null;
       if (c) {
-        work.art.tex.getContext('2d').drawImage(c, 0, 0);
+        const g = work.art.tex.getContext('2d');
+        g.clearRect(0, 0, 512, 512);
+        g.drawImage(c, 0, 0);
         fresh();
         ding(1);
       } else ding(0, 0, 0.05);
@@ -1422,7 +1447,7 @@ function run(def, host, env) {
           points: work.art.points,
           look: thumb(work.art, 96),
           holes: hasHoles(work.art.relief) ? (work.art.relief.up ? 'up' : 'open') : null,
-          can: { finish: P.finish !== false && !P.model, photo: P.photo !== false, pattern: P.pattern !== false },
+          can: { sheet: !!P.sheet, finish: P.finish !== false && !P.model, photo: P.photo !== false, pattern: P.pattern !== false },
         },
         tableAct,
       );

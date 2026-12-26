@@ -267,6 +267,7 @@ if (what === 'tidy') {
   await z(2600);
   const dress = (await T.d()).things.find((t) => t.kind === 'cloth').id;
   T.ok('the dress can be chosen', await choose(dress));
+  await T.act('decor');
   await T.act('motif');
   await z(500);
   await T.draw(P.star);
@@ -282,11 +283,13 @@ if (what === 'tidy') {
   await T.pic('all-over');
   for (const n of ['once', 'rows']) {
     if ((await T.d()).stage !== 'chosen') await choose(dress);
+    if (!(await T.has('repeat'))) await T.act('decor');
     await T.act('repeat');
     await z(700);
     await T.pic(n);
   }
   if ((await T.d()).stage === 'chosen') await T.act('chosen');
+  if (await T.has('close-tray')) await T.act('close-tray');
   await T.act('kids');
   await face('b');
   await z(1200);
