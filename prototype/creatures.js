@@ -2968,15 +2968,37 @@ export function makeCreature(plan, o = {}) {
     asideIn = 0;
   };
   let asideIn = 0;
-  /** Who stands before the one that is being changed goes round behind it. */
+  /** What the child has chosen is seen whole: who stands before it on the glass goes to the side or behind it, whatever it was doing. */
   function aside(dt) {
     if ((asideIn -= dt) > 0) return;
-    asideIn = 1.2;
-    for (const q of (C.world && C.world.others) || [])
-      if (q !== C && q.wish && !q.stay && !q.held && !q.go && !q.riding && q.z > C.z - 0.1 && Math.abs(q.x - C.x) < 1.5 * C.size + q.radius) {
-        const s = q.x >= C.x ? 1 : -1;
-        q.wish('go', keepIn(C.x + s * (1.9 * C.size + q.radius), C.z - 0.8));
-      }
+    asideIn = 0.25;
+    const w = C.world || quietWorld,
+      b = w.bounds || quietWorld.bounds,
+      eye = w.viewer || { x: 0, z: b.z1 + 7 },
+      half = (q) => 0.55 * Math.max(q.plan.box.w, 0.8) * q.size * (q === C ? C.grow : 1),
+      ray = (x, z) => (x - eye.x) / Math.max(0.5, eye.z - z), // where it is on the glass, from left to right
+      over = (q, x, z) => (half(q) + 0.1) / Math.max(0.5, eye.z - z) + half(C) / Math.max(0.5, eye.z - C.z) - Math.abs(ray(x, z) - ray(C.x, C.z)),
+      O = (w.others || []).filter((q) => q !== C && q.wish && q.plan);
+    for (const q of O) {
+      if (q.held || q.riding || q.z < C.z - 0.25 || over(q, q.x, q.z) <= 0) continue;
+      if (q.aside9 && q.go && q.aside9 > clock) continue; // on its way
+      let best = null;
+      for (const dz of [-0.6, -1, -1.5, -2.1, 0.1])
+        for (let k = 0; k <= 12; k++) {
+          const z = C.z + dz,
+            f = (b.flare || 0) * (b.z1 - z),
+            x = lerp(b.x0 - f, b.x1 + f, k / 12),
+            o = over(q, x, z);
+          if (z < b.z0 || z > b.z1 || (dz > 0 && o > 0)) continue;
+          const crowd = O.reduce((n, p) => (p === q ? n : n + Math.max(0, 1 - Math.hypot(p.x - x, (p.z - z) * 1.4) / (p.radius + q.radius + 0.1))), 0),
+            v = Math.hypot(x - q.x, z - q.z) + Math.max(0, o) * 6 + crowd * 1.5;
+          if (!best || v < best.v) best = { v, x, z };
+        }
+      if (!best) best = { x: C.x + (q.x < C.x ? -1 : 1) * (half(q) + half(C)), z: Math.max(b.z0, C.z - 0.6) };
+      q.wish('stop');
+      q.wish('run', { x: best.x, z: best.z });
+      q.aside9 = clock + 2.5;
+    }
   }
   function idle(dt) {
     if ((idleIn -= dt) > 0 || C.hold || C.stay) return;
@@ -2984,6 +3006,12 @@ export function makeCreature(plan, o = {}) {
       w = C.world,
       O = (w.others || []).filter((q) => q !== C && q.mode === 'awake' && !q.hold);
     idleIn = rand(1.4, 3.8);
+    if (O.some((q) => q.star9)) {
+      // somebody is being changed: nobody runs about before it
+      lookAt = O.find((q) => q.star9);
+      lookFor = 2;
+      return;
+    }
     if (r < 0.42 || (C.home && Math.hypot(C.home.x - C.x, C.home.z - C.z) > C.home.r * 1.8)) wander();
     else if (r < 0.56) {
       lookAt = w.viewer || { x: C.x * 0.4, y: 1.2, z: C.z + 4 };
@@ -3312,7 +3340,7 @@ export function makeCreature(plan, o = {}) {
     dt = Number.isFinite(dt) ? clamp(dt, 0, 0.1) : 0;
     dt9 = dt;
     if (watched) {
-      C.stay = !!watched();
+      C.star9 = C.stay = !!watched();
       if (C.stay) {
         C.go = null;
         aside(dt);
@@ -3324,7 +3352,10 @@ export function makeCreature(plan, o = {}) {
           long9 = plan.box.w * C.size;
         C.grow = clamp((0.85 * wide) / long9, 1, 1.4);
         const free = Math.max(0, 0.3 * wide - 0.5 * long9 * C.grow);
-        if (!C.held) C.x = near(C.x, clamp(C.x, mid9 - free, mid9 + free), 3, dt);
+        if (!C.held) {
+          C.x = near(C.x, clamp(C.x, mid9 - free, mid9 + free), 3, dt);
+          C.z = near(C.z, Math.max(C.z, Math.min(b9.z1, b9.z0 + 0.9)), 3, dt); // behind it there is room for the others
+        }
         if (side && !C.act && !C.held) turn(Math.cos(C.heading) >= 0 ? 0.62 : PI - 0.62, dt, 0.7);
       } else {
         watched = null;
@@ -4186,6 +4217,7 @@ export function makeCreature(plan, o = {}) {
       const e = { ...plan.box },
         add = (x0, y0, x1, y1) => ((e.x0 = Math.min(e.x0, x0)), (e.x1 = Math.max(e.x1, x1)), (e.y0 = Math.min(e.y0, y0)), (e.y1 = Math.max(e.y1, y1)));
       for (const p of C.parts) add(p.box.x0, p.box.y0, p.box.x1, p.box.y1 + (p.type === 'wings' ? 0.12 : 0));
+      if (an && plan.animal.id === 'flyer') add(e.x0, e.y0, Math.max(e.x1, dir > 0 ? plan.animal.head[0][0] + 0.76 * B.s : e.x1), e.y1), dir < 0 && add(plan.animal.head[0][0] - 0.76 * B.s, e.y0, e.x1, e.y1);
       if (an && !own.wings)
         for (const w of B.wings) {
           const x = w.base[0] + B.ox,

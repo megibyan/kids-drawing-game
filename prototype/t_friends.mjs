@@ -52,5 +52,86 @@ if (how === 'drawn' || how === 'half') {
   }
   sheet('parts', 4);
 }
+if (how === 'keep') {
+  // everything is seen exactly once, and the last choice of the child counts
+  const see = () =>
+      T.ev(`(()=>{const t=G.kit.things[0],c=G.kit.body(t).friend,w=c.wears();return {parts:[...new Set(c.parts.map(p=>p.type))].sort().join(),tail:w.tail,mane:w.mane,animal:c.plan.animal?c.plan.animal.id:null,look:JSON.stringify(t.data.look||{}),n:c.mesh.geometry.attributes.position.count}})()`),
+    is = (name, q, want) => T.ok(name + ' ' + JSON.stringify(q), Object.entries(want).every(([k, v]) => q[k] === v)),
+    look = (l) => T.ev(`(()=>{const t=G.kit.things[0],b=G.kit.body(t);G.kit.choose(t);return 0})()`).then(async () => {
+      await T.act('look');
+      await wait(200);
+      for (const a of l) {
+        for (let i = 0; i < 5 && !(await T.has(a)); i++) await T.act('look-more');
+        await T.act(a);
+        await wait(150);
+      }
+    }),
+    out = async () => {
+      for (let i = 0; i < 3 && (await T.has('close-tray')); i++) await T.act('close-tray');
+      await T.ev(`G.kit.choose(null);0`);
+      await wait(200);
+    },
+    off = async (k) => {
+      await T.ev(`(()=>{const t=G.kit.things[0];G.kit.state.dress={id:t.id,part:'${k}'};G.kit.mode('parts');return 0})()`);
+      await T.act('part-off');
+      await wait(200);
+      await T.ev(`G.kit.mode('play');0`);
+    };
+  const NONE = 7;
+  await born('unicorn', HANDS.shaky(FRIENDS.unicorn));
+  await wait(400);
+  is('all drawn: horn, mane and tail of the child', await see(), { parts: 'horn,mane,tail', tail: NONE, mane: 0, animal: 'unicorn' });
+  await look(['look-tail', 'look-tail-1']);
+  is('another tail out of the look row stands in its place', await see(), { parts: 'horn,mane', tail: 1, mane: 0 });
+  await out();
+  await grow('tail', 'arrow', '#7a4fd0');
+  is('a tail drawn after that is seen again', await see(), { parts: 'horn,mane,tail', tail: NONE, look: '{}' });
+  await look(['look-mane', 'look-mane-2']);
+  is('a lion mane', await see(), { parts: 'horn,tail', mane: 2 });
+  await T.act('close-tray');
+  for (let i = 0; i < 5 && !(await T.has('look-undo')); i++) await T.act('look-more');
+  await T.act('look-undo');
+  await wait(200);
+  is('the way back brings the drawn one', await see(), { parts: 'horn,mane,tail', mane: 0 });
+  for (let i = 0; i < 5 && !(await T.has('look-dice')); i++) await T.act('look-more');
+  await T.act('look-dice');
+  await wait(200);
+  is('the dice leaves what was drawn', await see(), { parts: 'horn,mane,tail', tail: NONE, mane: 0 });
+  await out();
+  const before = await see();
+  await T.reopen();
+  await wait(900);
+  is('the same after reopening', await see(), before);
+  await off('horn');
+  const bare = await see();
+  is('the horn taken off: none grows instead', bare, { parts: 'mane,tail' });
+  await off('tail');
+  is('the tail taken off', await see(), { parts: 'mane', tail: NONE });
+  await T.reopen();
+  await wait(900);
+  is('and off it stays', await see(), { parts: 'mane', tail: NONE });
+  await born('unicorn', HANDS.half(FRIENDS.unicorn));
+  await wait(400);
+  const half = await see();
+  is('only half of the body drawn: the body has the rest', half, { parts: '', tail: 4, mane: 1 });
+  await T.ev(`(()=>{const t=G.kit.things[0],b=G.kit.body(t);G.kit.recolour(t,'mane');return 0})()`);
+  await wait(500);
+  await T.act('col-2');
+  await T.act('fill');
+  await wait(300);
+  await T.act('done');
+  await wait(500);
+  is('a mane painted later is the one of the child', await see(), { parts: 'mane', tail: 4, mane: 0 });
+  await born('longneck', HANDS.shaky(FRIENDS.longneck));
+  await grow('tail', 'horse', '#7a4fd0');
+  is('a drawn tail instead of its own', await see(), { parts: 'tail', tail: NONE });
+  await off('tail');
+  is('without it its own comes again', await see(), { parts: '', tail: 8 });
+  await born('dragon', [Array.from({ length: 30 }, (_, i) => [Math.sin((i / 29) * 6.283) * 0.62, Math.cos((i / 29) * 6.283) * 0.62])]);
+  is('an own idea stays as it was drawn', await see(), { animal: null, parts: 'wings' });
+  await born('threehorn', HANDS.shaky(FRIENDS.threehorn));
+  await T.ev(`(()=>{const k=G.kit,t=k.things[0],{want,pieces,own,...data}=t.data,parts={...t.parts};k.remove(t);k.add('friend',{parts,data,x:0,z:.6});return 0})()`);
+  is('a save without a picked friend', await see(), { animal: null, parts: 'horn' });
+}
 await T.clean();
 await T.end();
