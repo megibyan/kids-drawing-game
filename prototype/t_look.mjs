@@ -176,12 +176,22 @@ const show = async (name, list, { secs = 1.2, cols = 4, draw = {}, act = '' } = 
 const ids = await ev('STAND.ids'),
   all = ids.map((q) => ({ id: q }));
 const PLAY = {
+  async all() {
+    for (const k of ['sheet', 'bad', 'front']) await PLAY[k]();
+  },
   async sheet() {
     const { m, d } = await show('sheet', all, { draw: { drawing: true } });
     for (const q of m) console.log('   ', JSON.stringify(q));
     console.log('   ', JSON.stringify(d));
   },
   free: () => show('free', ids.map((q) => ({ id: q, free: 1 })), { draw: { drawing: true } }),
+  async bad() {
+    // no drawing is so lost that the picked animal does not stand there
+    const l = await ev('STAND.lost'),
+      W = ['cat', 'horse', 'longneck', 'bigjaw', 'duck', 'dragon'];
+    const { m } = await show('bad', l.flatMap((q, i) => [0, 1].map((k) => ({ id: q, want: W[(i + k * 3) % 6] }))), { draw: { drawing: true } });
+    ok('lost drawings: all are animals', m.every((q) => q[3] !== '' && q[5] > 3000));
+  },
   front: () => show('front', all, { draw: { turn: 0.75 } }),
   back: () => show('back', all, { draw: { turn: -2.4, high: 0.25 } }),
   async looks() {

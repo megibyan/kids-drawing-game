@@ -384,7 +384,7 @@ export function fit(plan, id) {
     all = parts.flat(),
     neck0 = S.neck[0],
     nl = S.neck.length;
-  const n = 30,
+  const n = 34,
     cells = [];
   let area = 0;
   const pad = 0.12;
@@ -761,6 +761,12 @@ export function animalBody(plan, K, { puff, UV }) {
     };
   /** Everything only this animal has, again and again with other colours: more(bag, hair). */
   function more(target, hair, tailName) {
+    /** How far the snout really reaches at this height: a nose sits on the drawing, not before it or inside. */
+    const tipOf = (u, v) => {
+      let a = u + 0.16;
+      while (a > u - 0.3 && f(hx + dir * a * s, hy + v * s) <= 0.004) a -= 0.01;
+      return a > u - 0.3 ? a : u;
+    };
     const q = {
       tailName,
       bag: target,
@@ -782,8 +788,9 @@ export function animalBody(plan, K, { puff, UV }) {
         return [(dir * x) / l, y / l, z / l];
       },
       o: (more9) => ({ paint, n: 8, m: 6, ...more9 }),
-      nose: (u, v, r, c = TONES.nose) => target.tube([q.head(u - r * 0.5, v, 0, r * 0.9), q.head(u + r * 0.55, v, 0, r * 0.9)], q.o({ up: [0, 0, 1], n: 9, m: 7, flat: 1.25, bone: headBone, col: () => c })),
+      nose: (u, v, r, c = TONES.nose) => ((u = tipOf(u, v) - r * 0.1), target.tube([q.head(u - r * 0.5, v, 0, r * 0.9), q.head(u + r * 0.55, v, 0, r * 0.9)], q.o({ up: [0, 0, 1], n: 9, m: 7, flat: 1.25, bone: headBone, col: () => c }))),
       nostrils(u, v, r) {
+        u = tipOf(u, v) - 0.035;
         for (const z of [-1, 1]) target.tube([q.head(u - r * 0.2, v, z * 0.045, r), q.head(u + r * 1.6, v + r * 0.2, z * 0.06, r * 0.8)], q.o({ n: 6, m: 4, bone: headBone, col: () => TONES.ink }));
       },
       sideWings() {
