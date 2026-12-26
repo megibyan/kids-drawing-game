@@ -9,7 +9,7 @@
 //     close    () => {}            also after a tap beside the pictures or Escape
 //     notch    optional { top, right, bottom, left } in px; without it the safe area of the page is measured
 //   door.close() takes it away without calling anybody; door.resize() is only needed if the host changes without the window doing so.
-import { swallow } from './tap.js';
+import { swallow, deaf } from './tap.js';
 import { PIC, NAME } from './ui.js';
 import { t as tr } from './words.js';
 
@@ -167,7 +167,7 @@ export function openDoor(host, { worlds = [], current = 'xmas', pick, close, not
   for (const k of ['pointermove', 'pointercancel', 'touchmove', 'contextmenu', 'dblclick', 'gesturestart']) root.addEventListener(k, (e) => { e.stopPropagation(); if (k !== 'pointermove' && k !== 'pointercancel') e.preventDefault(); }, { passive: false });
   const act = (b) => { if (!b) leave(); else if (b.dataset.world) choose(b.dataset.world); else if (b.dataset.place) choose('xmas', b.dataset.place); else leave(); };
   root.addEventListener('pointerup', (e) => { swallow(); const f = from; from = null; if (!f || performance.now() - born < 150) return; const b = f.b;
-    if (b) { const r = b.getBoundingClientRect(), m = 26; if (e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) act(b); } else if (Math.hypot(e.clientX - f.x, e.clientY - f.y) < 24) act(null); });
+    if (b) { const r = b.getBoundingClientRect(), m = 26; if (e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) { deaf(e.clientX, e.clientY); act(b); } } else if (Math.hypot(e.clientX - f.x, e.clientY - f.y) < 24) act(null); });
   root.addEventListener('click', (e) => { e.stopPropagation(); if (e.detail === 0) act(e.target.closest('button')); }); // keyboard and VoiceOver
   window.addEventListener('keydown', key); const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { if (!done) lay(); });
   host.append(root); lay(); if (ro) ro.observe(host);

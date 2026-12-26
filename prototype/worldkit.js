@@ -65,7 +65,7 @@ import { readInside, reliefGeometry, inkRelief, hasHoles, flip, cutPath, shadeLi
 import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
-import { getHelp, setHelp, amount, LITTLE } from './help.js';
+import { getHelp, setHelp, amount, LITTLE, toSlide, fromSlide } from './help.js';
 import { faceCan, faceOn, faceSwitch } from './face.js';
 import { voiceOn, voiceSwitch, voiceForget, voiceSome } from './voice.js';
 import { createView } from './worldkit-view.js';
@@ -1637,7 +1637,8 @@ function run(def, host, env) {
   function say() {
     if (dead || !loaded) return;
     const busy = stage === 'draw' || stage === 'paint',
-      firstTime = stage === 'draw' && !things.length && !bin.length && !job.id;
+      firstTime = stage === 'draw' && !things.length && !bin.length && !job.id,
+      early = firstTime || (stage === 'paint' && things.length < 2 && !bin.length && !notes.drawn); // the very first screen has the grown-ups' gear too
     ui.wide(busy);
     root.classList.toggle('first9', firstTime);
     const was = ui.footTop();
@@ -1666,7 +1667,7 @@ function run(def, host, env) {
     if (stage === 'draw' && helpable(partOf(job))) L.push(helpButton());
     if (!busy && def.left) L.push(...(guard(() => def.left(kit)) || []));
     if (full) L.push({ id: 'full', node: ui.sign });
-    if (!busy || firstTime)
+    if (!busy || early)
       L.push(
         button(
           'grown',
@@ -1676,7 +1677,7 @@ function run(def, host, env) {
             ding(2, 0, 0.05);
             ui.tip();
           },
-          { cls: firstTime ? 'g beside' : 'g', hold: openPanel },
+          { cls: early ? 'g beside' : 'g', hold: openPanel },
         ),
       );
     ui.left(L);
@@ -1809,10 +1810,10 @@ function run(def, host, env) {
         line = [def.id, stage, V ? (V.ready ? 'ready' : 'waiting') + ' ' + V.waiting + ' p' + V.pushed : 'no place', 'x' + dpr, ...ills]
           .join(' · ')
           .replace(/[<&]/g, ' ');
-      const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.length}. Pictures: ${cards.length}.`),
+      const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.filter((t) => t.art && t.art.points).length}. Pictures: ${cards.length}.`),
         old = hasOld();
       ui.panel(
-        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${help.tidy}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
+        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${toSlide(help.tidy)}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
         <div class="end"><button class="ok x" data-act="wipe">${tr(wipe ? 'Tap again to clear this place' : 'Clear this place')}</button>${old ? `<button class="ok x" data-act="unwipe">${tr('Bring back what was cleared')}</button>` : ''}<button class="ok" data-act="close">${tr('Done')}</button></div></section></div>`,
         [
           button('wipe', '', '', () => {
@@ -1847,7 +1848,7 @@ function run(def, host, env) {
         const paint = () => helpPicture(card.querySelector('canvas'), def.helpShape, help.tidy);
         paint();
         slide.oninput = () => {
-          help = setHelp({ tidy: +slide.value });
+          help = setHelp({ tidy: fromSlide(slide.value) });
           paint();
         };
         tick.onchange = () => {
@@ -2487,7 +2488,13 @@ function run(def, host, env) {
       return;
     }
     if (down) {
-      if (down.pinch || !down.q || !chosen || down.id === e.pointerId || stage !== 'chosen') return;
+      if (down.id === e.pointerId || down.pinch) return;
+      if (!down.q || !chosen || stage !== 'chosen') {
+        if (!palm()) return;
+        down = null; // what lies still is the ball of the hand: the finger that comes now is the one that draws
+        onDown(e);
+        return;
+      }
       down.pinch = { id: e.pointerId, q: p, d: Math.max(30, Math.hypot(p[0] - down.q[0], p[1] - down.q[1])), s: chosen.s };
       if (down.carry) letGo(down, true);
       down.thing = null;
@@ -2531,6 +2538,18 @@ function run(def, host, env) {
       sparkle(p);
       ding(1 + ((Math.random() * 5) | 0), 0, 0.05);
     } else d.used = 1;
+  }
+  /** Something rests on the glass and does nothing. Its dot goes away again. */
+  function palm() {
+    if (down.time || down.carry || down.size) return false;
+    if (down.draw) {
+      const s = strokes.at(-1),
+        a = toGlass(s[0]);
+      if (s.some((q) => Math.hypot(toGlass(q)[0] - a[0], toGlass(q)[1] - a[1]) > 16)) return false;
+      strokes.pop();
+      return true;
+    }
+    return !down.moved && now - down.t > 0.25;
   }
   function drawTo(s, p) {
     const q = toPaper(p).map(r3),
@@ -3331,6 +3350,7 @@ function run(def, host, env) {
       idle = now;
       last = performance.now();
       if (loaded) say();
+      if (work) seat(); // what lies on the table was laid out before the glass could be measured
       frame(last); // the first picture at once
     },
     use: () => V && V.use(),
@@ -3402,6 +3422,7 @@ function run(def, host, env) {
       cards: cards.length,
       part: job ? job.part : null,
       job: job ? job.kind : null,
+      desk: work && work.g ? [...work.g.position.toArray(), work.g.scale.x] : null,
       panel,
       tray: !!tray,
       over: !!over,

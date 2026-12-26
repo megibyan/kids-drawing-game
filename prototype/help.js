@@ -150,3 +150,8 @@ export function neat(points, t, axis = 0) {
   p.push(p[0].slice());
   return p;
 }
+
+// The slider of the grown-ups' menu: "a little help" (.12) stands in its middle, right above its word.
+const BEND = Math.log(LITTLE) / Math.log(0.5);
+export const toSlide = (t) => Math.round(Math.pow(t, 1 / BEND) * 20) / 20;
+export const fromSlide = (p) => Math.round(Math.pow(+p, BEND) * 1000) / 1000;

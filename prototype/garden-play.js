@@ -213,7 +213,8 @@ function makeHouse(t, kit) {
       v.off[0] = near(v.off[0], E.x - b.c.x, 9, dt);
       v.off[1] = near(v.off[1], E.y - v.p.y, 9, dt);
     }
-    const inside = me.L(door ? door.x : w.x, 0.05, 0),
+    const way = door ? door.x : w.x, // a house with windows only: in below the window
+      inside = me.L(way, 0.05, 0),
       W = me.L(w.x, w.y - w.h * 0.06, f - 0.12),
       deep = (z.half + 0.1 * z.w) * F.fit,
       seat = [W[0] - v.off[0], W[1] - v.off[1], W[2] - deep],
@@ -223,7 +224,7 @@ function makeHouse(t, kit) {
       const o = v.out,
         k = smooth((o - 0.35) / 0.45),
         e = smooth((o - 0.9) / 0.5),
-        p = [0, 1, 2].map((i) => lerp(lerp(lerp(v.last[i], floor[i], i === 1 ? smooth(o / 0.35) : 0), inside[i], k), me.L(door.x, 0.08, f + 0.42)[i], e));
+        p = [0, 1, 2].map((i) => lerp(lerp(lerp(v.last[i], floor[i], i === 1 ? smooth(o / 0.35) : 0), inside[i], k), me.L(way, 0.08, f + 0.42)[i], e));
       if (o > 1.45) v.done = 1;
       v.door = o > 0.55;
       return pose(p, { fit: lerp(F.fit, thin, k), h: k > 0.1 ? PI / 2 : F.h });
@@ -240,7 +241,7 @@ function makeHouse(t, kit) {
       kit.ding(8 + ((Math.random() * 3) | 0), 0, 0.03);
     }
     const up = smooth((a - 0.95) / 0.4) * (night ? 1 : 1 - smooth((a - v.turnAt) / 0.35) * (1 - smooth((a - v.turnAt - 0.55) / 0.3)));
-    const s = [0, 1, 2].map((i) => lerp(lerp(lerp(me.L(door.x, 0.08, f + 0.42)[i], inside[i], go), floor[i], over), seat[i], up)),
+    const s = [0, 1, 2].map((i) => lerp(lerp(lerp(me.L(way, 0.08, f + 0.42)[i], inside[i], go), floor[i], over), seat[i], up)),
       bob = night || kit.calm ? 0 : 0.012 * Math.sin(a * 5) * up;
     if (night && a > 1.6 && b.c.mode !== 'sleep' && v.t9 !== 1) {
       v.t9 = 1;
@@ -981,8 +982,20 @@ function mount(kit, v, b) {
   v.p = v.from = { x: c.x, y: b.root.position.y + (c.air || 0), z: c.z, fit: b.fit, tilt: 0, h: c.heading };
   b.rideOn((dt) => ride(kit, v, dt));
 }
-/** Where the animal of this visit is in this picture. */
+/** Where the animal of this visit is in this picture. A thing that cannot be used as it was drawn sends its guest home; nobody else notices. */
 function ride(kit, v, dt) {
+  try {
+    return riding(kit, v, dt);
+  } catch (e) {
+    console.warn('visit', v.kind, e);
+    const me = kit.body(kit.find(v.t)),
+      P = me ? me.root.position : { x: 0, z: 0 };
+    v.p ||= { ...v.from };
+    Object.assign(v, { phase: 'down', a: 0, from: { ...v.p }, to: [P.x + 0.5, P.z + 0.8] });
+    return v.p;
+  }
+}
+function riding(kit, v, dt) {
   const t = kit.find(v.t),
     me = t && kit.body(t);
   if (!me) return v.p;

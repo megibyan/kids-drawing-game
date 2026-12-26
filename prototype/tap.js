@@ -19,3 +19,26 @@ if (typeof window !== 'undefined') {
     true,
   );
 }
+
+// A picture was chosen and is gone at once; small children tap twice. For a moment the same spot is deaf, or the second tap would press what
+// lay below the picture. Everywhere else, and a moment later, every touch counts as always.
+let spot = null;
+export function deaf(x, y, ms = 550) {
+  spot = { x, y, to: performance.now() + ms };
+}
+if (typeof window !== 'undefined')
+  for (const k of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click'])
+    window.addEventListener(
+      k,
+      (e) => {
+        if (!spot || !e.isTrusted || (k === 'click' && !e.detail)) return;
+        if (k === 'pointerdown') {
+          spot.id = performance.now() < spot.to && Math.hypot(e.clientX - spot.x, e.clientY - spot.y) < 70 ? e.pointerId : null;
+          if (spot.id === null) return void (spot = null);
+        }
+        if (spot.id === undefined || (k === 'pointerup' && e.pointerId !== spot.id)) return; // the touch that chose, or another finger
+        e.stopImmediatePropagation();
+        if (e.cancelable) e.preventDefault();
+      },
+      { capture: true, passive: false },
+    );

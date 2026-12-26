@@ -476,6 +476,7 @@ export function createScreen(host, on) {
       if (footAt === null) {
         const e = root.querySelector('.row'),
           o = root.getBoundingClientRect();
+        if (!o.height) return H * 0.7; // got ready out of sight (worlds.js): nothing can be measured yet, and nothing wrong may be kept
         footAt = e ? ((e.getBoundingClientRect().top - o.top) / o.height) * H : H;
       }
       return footAt;
