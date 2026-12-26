@@ -27,4 +27,5 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Lending the camera, growing a mesh under the finger](lending-the-camera.md)
 - [A new thing swells for a moment: do not measure it then](size-while-it-pops-up.md)
 - [One skin for an animal and all it wears](one-skin-per-animal.md)
+- [A new thing is seen, one line is enough for it](a-new-thing-is-seen.md)
 - [Many points must not share one pixel of the painting](many-points-one-pixel.md): and why a test counts seconds of the game

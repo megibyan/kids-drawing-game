@@ -1042,6 +1042,7 @@ function run(def, host, env) {
       had = t && t.parts[j.part || 'body'];
     if (j.id && !t) return;
     if (work) leaveTable();
+    if (stage === 'play' || stage === 'chosen') edgeNow();
     chosen = null;
     tray = null;
     job = { part: 'body', data: {}, ...j };
@@ -2457,6 +2458,16 @@ function run(def, host, env) {
     }
     return taken;
   };
+  /** The buttons at the sides of the glass while one plays, as [x0, x1, y0, y1]; also while one draws, when others are there. */
+  let sides = null;
+  const edgeNow = () => {
+    const l = [...ui.taps.keys(), 'time']
+      .map((k) => ui.rect(k))
+      .filter((r) => r && r.w && r.y + r.h / 2 < H * 0.8 && (r.x + r.w / 2 < W * 0.25 || r.x + r.w / 2 > W * 0.75))
+      .map((r) => [r.x, r.x + r.w, r.y, r.y + r.h]);
+    sides = l.length > 2 ? { W, H, l } : sides;
+  };
+  const edge = () => (sides && sides.W === W && sides.H === H ? sides.l : [[W - (port ? 88 : 112), W, 0, Math.min(H * 0.7, port ? 450 : 580)]]); // not seen yet, or turned since: about there
   /** The x for a thing that would come to rest at x, z: beside the buttons at the edge of the glass, not under them, where no finger gets hold of it. */
   function fromUnder(t, x, z) {
     const f = frameOf(t),
@@ -3195,6 +3206,7 @@ function run(def, host, env) {
     jump,
     frameOf,
     fromUnder,
+    edge,
     paper,
     prewarm: (l) => V && V.prewarm(l),
     hero: (m) => V.hero(m),

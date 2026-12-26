@@ -256,8 +256,8 @@ export function planHouse(art) {
     }
     if (door && !room(door.x, door.y + door.h / 2, door.w, door.h - 0.02)) door = null;
   }
-  const own = wins.length;
-  if (!door) {
+  let own = wins.length;
+  const seekDoor = () => {
     const h = clamp(0.4 * H, 0.42, 0.74);
     let best = -1;
     for (const w of [0.44, 0.36, 0.28])
@@ -271,6 +271,19 @@ export function planHouse(art) {
           door = { x, y: Math.max(0.05, floor(x, w)), w, h };
         }
       }
+  };
+  if (!door) seekDoor();
+  // drawn windows leave no room for a door: the lowest goes, for a house needs a way in (`way`: houses made since then; older ones stay as they are)
+  while (!door && own && art.more && art.more.way) {
+    wins.splice(wins.reduce((m, q, i) => (q.y - q.h / 2 < wins[m].y - wins[m].h / 2 ? i : m), 0), 1);
+    own = wins.length;
+    seekDoor();
+  }
+  if (!door && art.more && art.more.way) {
+    // a very bumpy floor: a small one in the middle of the wall
+    const [a, b] = widest(cut(P, 0.35)),
+      x = (a + b) / 2;
+    door = { x, y: Math.max(0.05, floor(x, 0.28)), w: 0.28, h: 0.42 };
   }
   if (!own) {
     // one big window beside the door, or over it; a small round one in the gable

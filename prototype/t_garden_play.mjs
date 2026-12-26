@@ -1,6 +1,7 @@
 /* The playground of the garden (docs/design/level-up.md, B4).   ./build-world.sh garden -p
    PAGE=out/w-garden-p.html ../../slot.sh perl -e 'alarm 100; exec @ARGV' node t_garden_play.mjs shapes 402x874
    Parts: shapes (shaky drawings of all five, day and night)  use (every thing is used by itself)  call (tap: at once; carried onto it; no animal)
+   poor (one line, a dot, a zigzag ... for all five: can it still be used)  seen (what was just made is not hidden, hides nothing small, is not under a button)
    flick  crowd (12 animals)  leave (reopen, turn, take away in every stage)  fingers  old (a save from before)  speed */
 import { open, WEIRD } from './kit_test.mjs';
 const [part = 'shapes', size = '402x874', only = ''] = process.argv.slice(2),
@@ -26,6 +27,13 @@ const BAD = {
   slide: [[[-0.78, -0.66], [-0.8, 0.55], [-0.4, 0.6], [-0.14, 0.2], [0.2, -0.26], [0.84, -0.5]], [[0.8, -0.62], [-0.7, -0.68]]],
   boat: [[[-0.8, -0.1], [-0.5, -0.6], [0.5, -0.62], [0.82, -0.14], [-0.74, -0.1]], [[0, -0.1], [0.02, 0.8]], [[0.02, 0.76], [0.5, 0.1], [0, 0.06]]],
 }; // prettier-ignore
+const PLAYS = ['house', 'swing', 'slide', 'boat'],
+  POOR = {
+    slash: [[[-0.6, 0.5], [0, 0.02], [0.6, -0.5]]], back: [[[-0.5, -0.4], [0.5, 0.35]]], flat: [[[-0.7, 0.1], [0.7, 0.12]]], up: [[[0, -0.6], [0.04, 0.6]]], dot: [[[0, 0], [0.01, 0]]],
+    zigzag: [Array.from({ length: 9 }, (_, i) => [-0.7 + 0.175 * i, i % 2 ? 0.35 : -0.3])], tiny: [ring(0.4, 0.4, 0.08, 0.08)], open: [[[-0.5, -0.6], [-0.5, 0.1], [0, 0.7], [0.5, 0.1]]],
+    vee: [[[-0.5, 0.5], [0, -0.4], [0.5, 0.5]]], roof: [[[-0.6, -0.1], [0, 0.5], [0.6, -0.1]]], ring: [ring(0, 0, 0.55, 0.6, 30, 0.03, 3, 0.95)],
+    scribble: [Array.from({ length: 60 }, (_, i) => [0.6 * Math.sin(i * 0.61) * Math.cos(i * 0.11), 0.55 * Math.cos(i * 0.47 + 1)])],
+  }; // prettier-ignore
 const TREE = [[[-0.1, -0.8], [-0.12, -0.1], [-0.6, 0], [-0.75, 0.35], [-0.45, 0.7], [0.1, 0.8], [0.6, 0.6], [0.75, 0.2], [0.5, -0.05], [0.12, -0.1], [0.12, -0.8]]], // prettier-ignore
   CAT = [[[-0.8, 0.15], [-0.75, 0.4], [-0.5, 0.5], [-0.42, 0.7], [-0.3, 0.5], [-0.25, 0.15], [0.45, 0.15], [0.75, 0.5], [0.8, 0.45], [0.6, 0], [0.58, -0.6], [0.42, -0.6], [0.4, -0.2], [0.3, -0.2], [0.28, -0.6], [0.12, -0.6], [0.1, -0.2], [-0.15, -0.2], [-0.18, -0.6], [-0.34, -0.6], [-0.36, -0.2], [-0.42, -0.6], [-0.56, -0.6], [-0.5, 0.05], [-0.8, 0.15]]], // prettier-ignore
   BEAR = [[...ring(0, 0.45, 0.32, 0.3, 24), ...ring(0, -0.25, 0.42, 0.45, 24)].map((p) => p)],
@@ -364,6 +372,96 @@ const PARTS = {
     ok('all alive', (await N.d()).things.every((t) => t.alive));
     await N.clean();
     await N.end();
+  },
+  /** The least a child of three draws. SHAPE=slash,dot picks some. */
+  async poor() {
+    await back();
+    await pets(2);
+    for (const k of KINDS)
+      for (const w of Object.keys(POOR)) {
+        if (process.env.SHAPE && !process.env.SHAPE.split(',').includes(w)) continue;
+        const id = await make(k, POOR[w]);
+        await on(k, 7000);
+        await z(k === 'house' ? 1900 : 900);
+        await T.pic(k + '-' + w);
+        const q = await T.ev(`(() => { const t = G.kit.find('${id}'), b = G.kit.body(t), P = t.art.points, X = P.map((p) => p[0]), Y = P.map((p) => p[1]), x0 = Math.min(...X), y0 = Math.min(...Y), W = Math.max(...X) - x0, H = Math.max(...Y) - y0,
+          across = (y) => { const c = []; P.forEach((p, i) => { const q = P[(i || P.length) - 1]; if (p[1] > y !== q[1] > y) c.push(p[0] + ((y - p[1]) / (q[1] - p[1])) * (q[0] - p[0])); }); return Math.max(...c) - Math.min(...c); };
+          let a = 0; P.forEach((p, i) => { const q = P[(i || P.length) - 1]; a += q[0] * p[1] - p[0] * q[1]; });
+          return { W, H, foot: across(y0 + 0.06 * H) / W, full: Math.abs(a / 2) / (W * H), wide: b.foot()[0] / t.s, door: !!b.door, round: !!b.round }; })()`);
+        const n = JSON.stringify(q, (_, v) => (typeof v === 'number' ? +v.toFixed(2) : v));
+        if (k === 'house') ok(`house from "${w}": stands on the ground and has a way in ${n}`, q.door && q.foot > 0.45 && q.full > 0.5 && q.H > 0.4 * q.W && q.W > 0.4 * q.H);
+        if (k === 'ball') ok(`ball from "${w}": round ${n}`, q.round);
+        if (k === 'boat') ok(`boat from "${w}": room for an animal ${n}`, q.wide > 0.7);
+        ok('somebody plays with it', (await play()).some((v) => v.t === id));
+        await bare();
+        await z(400);
+      }
+  },
+  /** One thing after another by a small hand. Rays through the glass count what of the new one is really to be seen. */
+  async seen() {
+    const look = (id) =>
+      T.ev(`(() => { const k = G.kit, t = k.find('${id}'), b = k.body(t), f = k.frameOf(t), S = b.root.parent; let n = 0, hid = 0, under = 0; const by = {};
+        const s = innerWidth / k.W, who = (o) => { for (; o && o.parent !== S; o = o.parent); return o; };
+        for (let i = 0; i < 15; i++) for (let j = 0; j < 15; j++) { const p = [f.x + f.w * (i / 7 - 1), f.y + f.h * (j / 7 - 1)], r = k.ray(p); if (!r.intersectObject(b.root, true).length) continue; n++;
+          if (p[0] < 0 || p[0] > k.W) { under++; continue; }
+          const e = document.elementFromPoint(p[0] * s, p[1] * s); if (e && e.closest('button,[data-time]')) under++;
+          const a = r.intersectObject(S, true).find((h) => h.object.isMesh && !h.object.userData.noPick), o = a && who(a.object); if (o && o !== b.root) { const q = k.things.find((e) => k.body(e).root === o); if (q && !['animal', 'fly', 'ball'].includes(q.kind)) hid++, (by[q.kind] = (by[q.kind] || 0) + 1); } }
+        return { n, hid: +(hid / Math.max(1, n)).toFixed(2), under: +(under / Math.max(1, n)).toFixed(2), by: JSON.stringify(by), x: b.root.position.x, z: b.root.position.z }; })()`),
+      plant = async (kind, l) => {
+        await back();
+        await T.act('make-' + kind);
+        await z(250);
+        await T.act('want-free');
+        await T.until(async () => (await T.d()).stage === 'draw', 3000);
+        await z(200);
+        for (const q of l) await T.draw(shaky(q), 2);
+        await T.act('ready');
+        await T.until(() => T.ev(`G.kit.stage === 'play' && G.kit.things.every((t) => !G.kit.body(t).p || !G.kit.body(t).p.growing)`), 9000);
+        return one(kind);
+      },
+      ids = () => T.ev(`G.kit.things.filter((t) => t.kind !== 'animal').map((t) => t.id)`),
+      all = async () => Object.fromEntries(await Promise.all((await ids()).map(async (i) => [i, { ...(await look(i)), kind: await T.ev(`G.kit.find('${i}').kind`) }])));
+    const DAISY = [ring(0, 0.1, 0.16, 0.16), [[0, -0.08], [0.02, -0.6]]], TALL = [ring(0, 0.5, 0.34, 0.32), [[0, 0.2], [0.02, -0.85]]]; // prettier-ignore
+    if ((await T.d()).stage === 'draw') { // the very first one
+      await T.draw(shaky(ring(0, 0.1, 0.55, 0.5)), 2);
+      await T.act('ready');
+      await z(3600);
+    }
+    await pets(1);
+    const steps = (only || 'daisy,house,slide,swing,tall,boat,house,daisy,tree').split(',');
+    let was = await all(), kept = null; // prettier-ignore
+    for (const [i, w] of steps.entries()) {
+      const id = w === 'daisy' ? await plant('flower', DAISY) : w === 'tall' ? await plant('flower', TALL) : w === 'tree' ? await plant('tree', TREE) : await make(w, w === 'house' ? POOR.slash : BAD[w]);
+      await z(2600);
+      await T.pic(i + '-' + w);
+      const now = await all(), me = now[id]; // prettier-ignore
+      const full = i > 5 && T.H > T.W; // on a narrow glass nothing is free after six things (one of them put in the middle by hand): the least hidden place
+      ok(`${i} ${w}: to be seen ${JSON.stringify(me)}`, full ? me.hid + me.under <= 0.6 : me.hid <= (i < 5 ? 0.3 : 0.5) && me.under <= 0.2);
+      for (const q in was) {
+        if (!now[q]) continue;
+        const text = `   ${was[q].kind} is not covered now: ${was[q].hid} -> ${now[q].hid}`;
+        if (full) console.log('  full ' + text);
+        else ok(text, now[q].hid <= Math.max(0.6, was[q].hid + 0.15));
+        const d = Math.hypot(now[q].x - was[q].x, now[q].z - was[q].z);
+        if (PLAYS.includes(was[q].kind) || q === kept) ok(`   ${was[q].kind} stays where it was: ${d.toFixed(2)}`, d < (q === kept ? 0.02 : 0.3));
+      }
+      if (i === 1) {
+        // the hand puts it somewhere: there it stays
+        const t = (await T.d()).things.find((e) => e.id === id);
+        await T.drag(Array.from({ length: 12 }, (_, j) => [t.x + (T.W * 0.4 - t.x) * (j / 11), t.y + 60 * (j / 11)]), 14);
+        await z(2600);
+        if ((await T.d()).stage === 'chosen') await T.act('chosen');
+        await z(300);
+        kept = id;
+      }
+      was = await all();
+    }
+    const a = await all();
+    await T.reopen();
+    await z(2600);
+    const b = await all();
+    ok('opened again: everything at its place', Object.keys(a).every((q) => b[q] && Math.hypot(a[q].x - b[q].x, a[q].z - b[q].z) < 0.12));
+    await T.pic('again');
   },
   async weird() {
     for (const k of KINDS)

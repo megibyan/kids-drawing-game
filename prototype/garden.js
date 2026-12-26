@@ -13,6 +13,7 @@ import { TREES, FLOWERS, ANIMALS, FRUIT, WINGS, NAMES, picture, firstPaint } fro
 import { GROW, footed } from './garden-grow.js';
 import { makeWants } from './wants.js';
 import { neat } from './help.js';
+import { placeNew } from './garden-spot.js';
 import * as PLAY from './garden-play.js';
 import { lookTray, lookPic } from './creature-look.js';
 
@@ -437,6 +438,9 @@ function makePlant(t, kit) {
     t.data = { ...t.data, log: [], grown: 0, fruit: null, blossom: null, lying: undefined, v: 2 };
     return false;
   };
+  me.held = (on) => {
+    if (!on) t.data.put = 1;
+  };
   me.lines = JSON.stringify(t.art.lines);
   me.dispose = () => {
     p.dispose();
@@ -519,7 +523,7 @@ function freeSlot(kit, busy) {
 function makeRoom(kit, keep = null) {
   // whoever stands in the front middle walks to a free place, so there is room to draw
   for (const t of g.plants()) {
-    if (t === keep) continue;
+    if (t === keep || t.data.put) continue;
     const [x, z] = kit.where(t);
     if (Math.abs(x) > (kit.port ? 1 : 1.9) || z < -1.3) continue;
     const others = g.plants().filter((q) => q !== t);
@@ -641,8 +645,10 @@ function settle(kit, dt) {
         d = Math.hypot(dx, dz) || 0.01;
       if (d >= r || a.held9 || b.held9) continue;
       const u = Math.min(r - d, dt * 2.4) / d,
-        wa = P[i] === kit.chosen ? 0.15 : 0.5,
-        wb = P[j] === kit.chosen ? 0.15 : 0.5;
+        firm = (t) => (t.data.put ? 0 : t === kit.chosen ? 0.15 : 0.5), // what the child put somewhere stays there
+        wa = firm(P[i]),
+        wb = firm(P[j]);
+      if (!wa && !wb) continue;
       p.x = clamp(p.x - dx * u * wa, B.x0, B.x1);
       q.x = clamp(q.x + dx * u * wb, B.x0, B.x1);
       const s = (Math.abs(dz) < 0.05 ? (i % 2 ? 1 : -1) * 0.3 : dz) * u * 0.75;
@@ -1086,7 +1092,6 @@ const start = (kit, kind) => () => {
   }
   const go = (want) => {
     kit.tray(null);
-    if (PLANTS.includes(kind)) makeRoom(kit);
     const w = want && WANTS[kind].table[want];
     kit.begin({ kind, twin: !!w && !w.one, data: { ...(WANTS[kind] ? { v: 2 } : {}), ...(want ? { want } : {}) } });
   };
@@ -1428,6 +1433,14 @@ const plantKind = (base) => ({
     petal: { base: ROSY, demo: smoothLine(petal), finish: false, paper: '#fff6fb' },
   },
   made(t, job, kit) {
+    const b9 = kit.body(t);
+    if (job.part === 'body' && !job.id && b9 && b9.p) {
+      // where it was drawn, or beside what stands there already
+      const B = kit.bounds(),
+        { x, z } = placeNew(kit, t, b9, { like: [t.x, t.z], far: 0.4, side: 0.6, z0: -3.9, z1: B.z1, x1: B.x1 });
+      [t.x, t.z] = [x, z];
+      b9.root.position.set(x, kit.ground(x, z), z);
+    }
     if (job.part === 'fruit') t.data.fruitWant = (job.data && job.data.want) || undefined;
     // the child's own leaf or blossom takes the place of a chosen style
     const own = { leaf: 'leaf', blossom: 'bloom', petal: 'bloom' }[job.part];
