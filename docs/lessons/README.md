@@ -19,3 +19,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Test drawing with bad drawings](test-with-bad-drawings.md)
 - [What a child has chosen stands still](chosen-stands-still.md)
 - [No result must never look like a result](no-result-is-not-the-old-one.md)
+- [How light a skin is needs something to compare with](brightness-needs-something-to-compare.md)

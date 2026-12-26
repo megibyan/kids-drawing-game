@@ -4,7 +4,8 @@
 //   faceCan()        this app has the camera part             faceStart(f)   f({ img, f }) for every picture; -> true when the camera runs
 //   faceOn()         a grown-up allowed it                    faceStop()     camera off
 //   faceSwitch(v)    from a grown-up's hand -> real state     faceLook()     -> what the child looks like, or null
-//   faceLive()       the camera runs now
+//   faceLive()       the camera runs now                      faceWhy()      why the last faceLook() knew nothing, or not the skin: '' or
+//                                                             'none' nobody there, 'far', 'turned', 'dark' the light tells nothing, 'slow' ask again
 //
 // f = null (nobody there) or { x, y, w, h, roll, yaw, pitch, smile, open, pucker, blinkL, blinkR, brow }: see Face.swift. Every promise settles.
 const KEY = 'face-on',
@@ -97,9 +98,13 @@ export function faceStop() {
   window.faceIn = () => {};
   ask('stop');
 }
+let why = '';
+/** The word says something about light and place, never about the child. */
+export const faceWhy = () => why;
 export async function faceLook() {
-  const m = live && (await ask('look', {}, 4000));
-  return m && typeof m === 'object' ? m : null;
+  const m = live && (await ask('look', {}, 4000)); // the app answers within 2.2 s, with whatever it knows by then
+  why = m && typeof m === 'object' ? (typeof m.why === 'string' ? m.why : '') : 'slow';
+  return m && typeof m === 'object' && ('skin' in m || 'shape' in m) ? m : null; // a part is better than nothing
 }
 const NEED = ['x', 'y', 'w', 'h', 'roll', 'yaw', 'pitch', 'smile', 'open', 'pucker', 'blinkL', 'blinkR', 'brow'];
 const sound = (f) => (f && NEED.every((k) => Number.isFinite(f[k])) && f.w > 0.03 ? f : null);
