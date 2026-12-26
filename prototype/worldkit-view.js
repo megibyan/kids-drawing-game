@@ -282,7 +282,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     if (M.every((m) => fine[k].has(m))) return true;
     if (!force) {
       if (!M.every((m) => asked[k].has(m))) {
-        if (going.length < 5) {
+        if (going.length < (patient ? 1 : 5)) {
           askFor(o);
           M.forEach((m) => asked[k].add(m));
           going.push(M);
@@ -304,7 +304,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
   }
   function dressUp(hand) {
     for (let i = going.length - 1; i >= 0; i--) if (going[i].every(linked)) going.splice(i, 1);
-    fresh = hand ? 1 : ready ? 1 : 3;
+    fresh = hand || ready || patient ? 1 : 3;
     let n = 0;
     scene.traverseVisible((o) => {
       if (!o.material || good(o)) return;
@@ -354,7 +354,9 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
         ...env.ask(today),
       ];
     }
-    for (let i = 0; i < 3 && todo.length; i++) open.push(todo.shift()());
+    // out of sight one shader at a time: on a new device each costs up to half a second, and the place on the screen stands still meanwhile
+    if (patient && open.length && !linked(open[0])) return false;
+    for (let i = 0; i < (patient ? 1 : 3) && todo.length; i++) open.push(todo.shift()());
     open = open.filter((m) => m && !linked(m));
     if (todo.length || open.length) return false;
     if (phase === 1) {
