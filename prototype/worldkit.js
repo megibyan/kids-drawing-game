@@ -3184,6 +3184,9 @@ function run(def, host, env) {
       frame(last); // the first picture at once
     },
     use: () => V && V.use(),
+    get made() {
+      return V ? V.made : 0;
+    },
     get whole() {
       return shown && !making && !V.waiting && !over && stage !== 'show';
     },

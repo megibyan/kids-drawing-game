@@ -211,7 +211,9 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     return P ? [...P.values()] : [];
   };
   const linked = (m) => programs(m).every(ready1);
+  let made = 0; // shaders handed over and things drawn for the first time: after each the graphics are busy for a while (worlds.js)
   function askFor(o, mat) {
+    made++;
     // the shader of this one thing, not of its children
     const kids = o.children,
       had = o.material,
@@ -294,6 +296,7 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
       if (isNew) {
         if (fresh <= 0) return false;
         fresh--;
+        made++;
       } // the first drawing costs too
     }
     M.forEach((m) => {
@@ -356,7 +359,10 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     }
     // out of sight one shader at a time: on a new device each costs up to half a second, and the place on the screen stands still meanwhile
     if (patient && open.length && !linked(open[0])) return false;
-    for (let i = 0; i < (patient ? 1 : 3) && todo.length; i++) open.push(todo.shift()());
+    for (let i = 0; i < (patient ? 1 : 3) && todo.length; i++) {
+      open.push(todo.shift()());
+      made++;
+    }
     open = open.filter((m) => m && !linked(m));
     if (todo.length || open.length) return false;
     if (phase === 1) {
@@ -421,6 +427,9 @@ export function createView(canvas, { width, height, dpr, light = {}, calm = fals
     },
     get pushed() {
       return pushed;
+    },
+    get made() {
+      return made;
     },
     stale: () => {
       stale = true;
