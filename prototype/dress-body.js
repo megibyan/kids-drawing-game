@@ -1405,6 +1405,7 @@ export const CAST = [
 const RIM = (k, pw) => `{float rim=pow(1.-saturate(dot(normalize(vViewPosition),normal)),${pw});
   outgoingLight+=rim*(${k})*(diffuseColor.rgb*.75+.05)*(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse*.35)/max(diffuseColor.rgb,vec3(.03));outgoingLight+=diffuseColor.rgb*.09;}`;
 function patch(mat, key, vert, frag, uniforms = {}) {
+  mat.userData.paints = 1; // its stand-in works the colour out too (worldkit-view.js)
   mat.customProgramCacheKey = () => key;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);

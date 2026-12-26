@@ -1439,6 +1439,7 @@ function clothMaterial(fabric, paint, form, wrap = 0, cut = 0, band = [0, 1, 4])
     m = new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, transparent: glass, depthWrite: true });
   const U = { uPaint: { value: paint }, uForm: { value: form }, uFabric: { value: Math.max(0, f) }, uT: time, uDay: day, uWrap: { value: wrap }, uCut: { value: cut }, uBand: { value: new THREE.Vector3(...band) } };
   m.userData.U = U;
+  m.userData.paints = 1; // its stand-in works the colour out too (worldkit-view.js)
   m.customProgramCacheKey = () => 'cloth';
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);

@@ -131,6 +131,7 @@ const LIGHTS = (() => {
   return 'float sunK = 1.;\n' + b;
 })();
 export function patch(mat, mode, G, P) {
+  mat.userData.paints = 1; // its stand-in works the colour out too (worldkit-view.js)
   mat.customProgramCacheKey = () => 'garden-' + mode + mat.type;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, G, P);
