@@ -94,9 +94,9 @@ try {
     await T.act('done');
     await T.until(async () => (await T.d()).stage === 'draw', 4000);
     await T.act('back'); // no animal for this egg now
-    await T.until(async () => (await T.d()).stage === 'work', 4000);
+    await T.until(async () => (await T.d()).stage === 'chosen', 4000);
     await z(300);
-    await T.act('done');
+    await T.act('chosen');
     await z(900);
     d = await T.d();
     T.ok('home again', d.stage === 'play' && !(await j()));
