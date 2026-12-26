@@ -1722,7 +1722,7 @@ export function makeCreature(plan, o = {}) {
     blob = new THREE.Mesh(S.flat, S.shade);
     blob.renderOrder = 1;
     blob.raycast = none;
-    blob.userData.noShadow = blob.userData.noPick = 1;
+    blob.userData.noShadow = blob.userData.noPick = blob.userData.crowd = 1;
     object.add(blob);
   }
 
@@ -1892,7 +1892,9 @@ export function makeCreature(plan, o = {}) {
         socket.quaternion.setFromRotationMatrix(T1);
         socket.scale.set(e.r, e.r, e.r * 0.82);
         ball.raycast = lid.raycast = none;
-        ball.userData.noShadow = lid.userData.noShadow = 1;
+        ball.userData.noShadow = lid.userData.noShadow = ball.userData.crowd = 1;
+        lid.userData.crowd = 2; // drawn together with all others (worldkit-view.js): only its colour is its own
+        lid.userData.kin = S.face;
         socket.add(ball, lid);
         bones[topW(e.x, e.y)].add(socket);
         face.eyes.push({ socket, ball, lid, s, r: e.r, out: s });
@@ -1919,7 +1921,7 @@ export function makeCreature(plan, o = {}) {
         for (const q of [smile, open])
           if (q) {
             q.raycast = none;
-            q.userData.noShadow = 1;
+            q.userData.noShadow = q.userData.crowd = 1;
             socket.add(q);
           }
         bones[topW(m.x, m.y)].add(socket);
