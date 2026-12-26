@@ -297,9 +297,13 @@ const parts = {
   async pull() {
     await make('make-tree', SHAPES.tree);
     await grown();
-    const f = await frame();
-    await T.tap(f.x, f.y - f.h * 0.15);
-    await stage('chosen');
+    // the first tree bears apples: a tap on one makes it fall, the next tap chooses the tree
+    for (let k = 0; k < 5 && (await T.d()).stage !== 'chosen'; k++) {
+      const f = await frame();
+      await T.tap(f.x + (k % 2 ? 9 * k : -9 * k), f.y - f.h * 0.15);
+      await z(700);
+    }
+    ok('chosen', await stage('chosen'));
     await z(400);
     await T.pic('chosen');
     await T.act('pull');
