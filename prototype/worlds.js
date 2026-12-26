@@ -127,7 +127,8 @@ export function worlds(options) {
   }
 
   // ---- a world and its box. The box is only in the page while its world is played in.
-  const MB = 170, // what all resting worlds together may hold, about
+  // How many worlds rest, and what they may hold together (MB, about), by the memory of the device in GB. The app says it (window.MEMORY); a browser does not.
+  const [MOST, MB] = [[3.5, 1, 70], [5.5, 2, 120], [1e9, 3, 170]].find(([gb]) => (window.MEMORY || 8) < gb).slice(1),
     spare = new Map(), // id -> { id, handle, box, text, whole, visited }
     given = { ...finishIcons },
     failed = new Set();
@@ -197,10 +198,11 @@ export function worlds(options) {
     if (b && b.dataset.v && !quiet) sound.set(b.dataset.v === '1'); // the sound button counts everywhere
   };
   function trim(keep) {
-    let sum = 0;
+    let sum = 0,
+      n = 0;
     for (const e of [...spare.values()].reverse()) {
       sum += e.handle.weight || 0;
-      if (sum > MB && e !== keep) drop(e);
+      if ((++n > MOST || sum > MB) && e !== keep) drop(e);
     }
   }
   /** The world that was left lies down: it saves, and gives back what it does not need. After the new one has been seen, unless somebody waits for it. */
@@ -313,7 +315,7 @@ export function worlds(options) {
     for (const e of spare.values()) if (!e.whole) return e;
     let sum = 0;
     for (const e of spare.values()) sum += e.handle.weight || 0;
-    if (sum > MB * 0.75) return null;
+    if (sum > MB * 0.75 || spare.size >= MOST) return null;
     const free = WORLDS.map((w) => w.id).filter((w) => w !== id && !spare.has(w) && !failed.has(w) && !(parking && parking.id === w));
     return free.sort((a, b) => (get(saveKey(b)) !== null) - (get(saveKey(a)) !== null))[0] || null; // where the child has already been comes first
   }
