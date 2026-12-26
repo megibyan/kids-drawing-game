@@ -781,11 +781,11 @@ export function makeCraft(stock, what, mood, bands, most = 9000) {
       // a ladder shows its rungs to the child and leans behind the friend who climbs it
       const nx = -Math.sin(a) * 0.3,
         ny = Math.cos(a) * 0.3;
-      for (const k of [0, 1]) s.r[k] = ring(x + (k ? nx : -nx), y + (k ? ny : -ny), -0.42, a, 0.07, rail, s.r[k]);
+      for (const k of [0, 1]) s.r[k] = ring(x + (k ? nx : -nx), y + (k ? ny : -ny), 0.3, a, 0.07, rail, s.r[k]);
       if (s.d > 0.25 || s.steep === null) {
         s.d = 0;
         const c = wood[++count % wood.length];
-        ring(x + nx, y + ny, -0.4, a + Math.PI / 2, 0.055, c, ring(x - nx, y - ny, -0.4, a + Math.PI / 2, 0.055, c, -1));
+        ring(x + nx, y + ny, 0.32, a + Math.PI / 2, 0.055, c, ring(x - nx, y - ny, 0.32, a + Math.PI / 2, 0.055, c, -1));
       }
       s.steep = true;
       return;
@@ -962,7 +962,7 @@ export function planWay(what, lines) {
     if (!i) continue;
     const [a, b] = [Math.min(flat[i], flat[i - 1]), Math.max(flat[i], flat[i - 1])],
       j = flat[i] > flat[i - 1] ? i : i - 1;
-    if (b - a > 0.6 && (env[j] === null || low[j] + dy > a + 0.3)) more.push([[at(j) - 0.06, a], [at(j) - 0.02, lerp(a, b, 0.5)], [at(j), Math.min(b, HI + 0.1)]]);
+    if (b - a > 0.6 && Math.min(...low.slice(Math.max(0, j - 3), j + 4).map((q) => q ?? 9)) + dy > a + 0.3) more.push([[at(j) - 0.06, a], [at(j) - 0.02, lerp(a, b, 0.5)], [at(j), Math.min(b, HI + 0.1)]]);
   }
   return { lines: L.map((l) => l.map(([a, b]) => [a + dx, b + dy])), more: more.filter((l) => l.length > 1), path, dx, dy, flip, bodies: [] };
 }

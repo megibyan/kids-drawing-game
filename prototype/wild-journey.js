@@ -325,6 +325,7 @@ function build(kit, k, quiet) {
   c.clear();
   P.lines.forEach((l) => (P.bodies.includes(l) ? c.lantern(l) : redraw(c, l)));
   if (k === 1 && c.slabs > 1) c.fill(easy(P.path));
+  P.side = k === 1 && c.slabs < 2 ? 0.72 : 0; // a ladder is climbed on the child's side of it
   P.more.forEach((l) => redraw(c, l));
   if (k === 2) {
     c.hang(P.top[0], P.top[1], P.roof + 0.1);
@@ -593,7 +594,7 @@ function ride(kit, f, dt, now, most) {
   c.go = null;
   c.speed = go && !rung ? w : 0;
   c.x = lerp(a[0], b[0], q);
-  c.z += (0 - c.z) * Math.min(1, dt * 6);
+  c.z += ((P.all - f.u > 0.5 ? P.side : 0) - c.z) * Math.min(1, dt * 6);
   c.heading += (0.06 - c.heading) * Math.min(1, dt * 7);
   f.y = lerp(a[1], b[1], q) + (k < 2 ? 0.05 + J.bob.x : 0) * smooth(f.u * 3) * smooth((P.all - f.u) * 3);
   f.k = clamp((b[1] - a[1]) / Math.max(0.02, b[0] - a[0]), -0.42, 0.42);
