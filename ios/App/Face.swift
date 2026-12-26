@@ -37,9 +37,12 @@ struct FacePix {
 }
 
 /// Points of a face in a mirrored upright picture, in its pixels, y down. L is the left of the picture.
-struct FaceMarks {
+struct FaceMarks: Codable {
     var jaw: [CGPoint], eyeL: [CGPoint], eyeR: [CGPoint], browL: [CGPoint], browR: [CGPoint], nose: [CGPoint], lips: [CGPoint], inner: [CGPoint]
     var pupilL: CGPoint?, pupilR: CGPoint?
+    func moved(_ f: (CGPoint) -> CGPoint) -> FaceMarks {
+        FaceMarks(jaw: jaw.map(f), eyeL: eyeL.map(f), eyeR: eyeR.map(f), browL: browL.map(f), browR: browR.map(f), nose: nose.map(f), lips: lips.map(f), inner: inner.map(f), pupilL: pupilL.map(f), pupilR: pupilR.map(f))
+    }
 }
 
 private func mid(_ p: [CGPoint]) -> CGPoint { let n = CGFloat(max(p.count, 1)); return CGPoint(x: p.reduce(0) { $0 + $1.x } / n, y: p.reduce(0) { $0 + $1.y } / n) }
@@ -479,8 +482,8 @@ enum FaceVision {
     /// the shape of a child's eyes must not come from the colour of the skin.
     static func fair(_ eyeRatio: Double) -> Double { 0.36 + 0.3 * (eyeRatio - 0.36) }
     /// Everything about one kept picture; nil when there is no face in it.
-    static func look(_ b: CVPixelBuffer, tags: [String: Double]) -> FaceLook? {
-        guard let m = marks(b), let p = pix(b), var l = faceLook(p, person: person(b), marks: m, tags: tags) else { return nil }
+    static func look(_ b: CVPixelBuffer, tags: [String: Double], known: FaceMarks? = nil) -> FaceLook? {
+        guard let m = known ?? marks(b), let p = pix(b), var l = faceLook(p, person: person(b), marks: m, tags: tags) else { return nil }
         l.eyeRatio = fair(l.eyeRatio)
         return l
     }
@@ -498,6 +501,8 @@ struct FaceShot {
     var face: FaceNow?
     /// the points still have to be looked for in the picture
     var search = false
+    /// or somebody knows them already (0..1 of the picture, y down): test pictures, because Vision finds only nonsense in the simulator
+    var known: FaceMarks?
 }
 
 /// Where the pictures come from. Everything is called on the queue of `Face`; `shot` is called there too.
@@ -522,7 +527,7 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
     private var dog: DispatchSourceTimer?
     private var habit = FaceHabit(), calm = FaceCalm(), before = 0.0
     /// the last good pictures for "look": in memory only, gone with "stop"
-    private var kept: [(image: CVPixelBuffer, at: Double, front: Double)] = []
+    private var kept: [(image: CVPixelBuffer, at: Double, front: Double, known: FaceMarks?)] = []
     @MainActor private weak var web: WKWebView?
     @MainActor private var shown = false, cover: UIView?
 
@@ -611,6 +616,7 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         guard let s = all.first else { return false }
         let rest = Array(all.dropFirst())
         source = s
+        note("camera on")
         guard s.start({ [weak self] in self?.take($0, mine) }, lost: { [weak self] in
             guard let self, run == mine else { return }
             if next > 0 || !open(rest, mine) { halt() }
@@ -618,7 +624,13 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         Task { @MainActor in if let w = self.web { s.place(w) } }
         return true
     }
+    private func note(_ s: String) {
+        #if DEBUG
+        NSLog("face: %@", s) // only that it runs or not, never what it sees
+        #endif
+    }
     private func halt() {
+        if source != nil { note("camera off") }
         source?.stop(); source = nil
         kept = []
         dog?.cancel(); dog = nil
@@ -645,13 +657,14 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         before = now
         guard let j = paint.jpegRepresentation(of: square, colorSpace: srgb, options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.6]) else { return }
         var f = s.face
-        if s.search { f = draw(middle(s.image, 480)).flatMap(FaceVision.marks).flatMap { faceNow($0, w: 480, h: 480, habit: &habit, dt: dt) } }
+        if let k = s.known { let e = s.image.extent; f = faceNow(k.moved { CGPoint(x: $0.x * e.width, y: $0.y * e.height) }, w: e.width, h: e.height, habit: &habit, dt: dt) }
+        else if s.search { f = draw(middle(s.image, 480)).flatMap(FaceVision.marks).flatMap { faceNow($0, w: 480, h: 480, habit: &habit, dt: dt) } }
         if let g = f { if !(source is FaceQuiet) { f = calm.calm(g, dt: dt) } } else { calm.forget() }
         // a good one for "look": the face from the front, eyes open, not at the edge
         if let g = f, !(source is FaceQuiet), now - (kept.last?.at ?? 0) > 0.15, abs(g.yaw) < 0.5, abs(g.pitch) < 0.65, max(g.blinkL, g.blinkR) < 0.45, g.w > 0.12, abs(g.x - 0.5) < 0.45, abs(g.y - 0.5) < 0.45 {
             let e = s.image.extent, k = min(640 / min(e.width, e.height), 1)
             if let b = draw(s.image.transformed(by: CGAffineTransform(translationX: -e.minX, y: -e.minY).concatenating(CGAffineTransform(scaleX: k, y: k)))) {
-                kept.append((b, now, abs(g.yaw) + abs(g.pitch) + g.open * 0.3 + max(g.blinkL, g.blinkR) * 0.5))
+                kept.append((b, now, abs(g.yaw) + abs(g.pitch) + g.open * 0.3 + max(g.blinkL, g.blinkR) * 0.5, s.known?.moved { CGPoint(x: $0.x * e.width * k, y: $0.y * e.height * k) }))
                 if kept.count > Self.keep { kept.removeFirst() }
             }
         }
@@ -693,12 +706,12 @@ final class Face: NSObject, @unchecked Sendable { // everything below is touched
         guard run == mine else { c.resume(returning: NSNull()); return }
         kept.removeAll { now - $0.at > 2.5 }
         if kept.count < Self.keep, now < until { queue.asyncAfter(deadline: .now() + 0.1) { self.gather(c, mine, until) }; return }
-        let best = kept.sorted { $0.front < $1.front }.map(\.image)
+        let best = kept.sorted { $0.front < $1.front }
         guard let first = best.first else { c.resume(returning: NSNull()); return }
         heavy.async {
-            let from = Self.now, tags = FaceVision.tags(first)
+            let from = Self.now, tags = FaceVision.tags(first.image)
             var all: [FaceLook] = []
-            for b in best where all.isEmpty || Self.now - from < 1.8 { if let l = autoreleasepool(invoking: { FaceVision.look(b, tags: tags) }) { all.append(l) } }
+            for b in best where all.isEmpty || Self.now - from < 1.8 { if let l = autoreleasepool(invoking: { FaceVision.look(b.image, tags: tags, known: b.known) }) { all.append(l) } }
             let page: Any = FaceLook.middle(all)?.page ?? NSNull()
             self.queue.async { c.resume(returning: self.run == mine ? page : NSNull()) }
         }
@@ -917,7 +930,8 @@ final class FaceDoll: FaceSource, FaceQuiet {
     }
 }
 
-/// The pictures of a folder as the camera, one a second, seen as a camera sees them (they get mirrored).
+/// The pictures of a folder as the camera, one a second, seen as a camera sees them (they get mirrored). `ios/face-test/run.sh <folder>` draws some,
+/// each with a file of its points beside it.
 final class FaceFolder: FaceSource {
     private let queue: DispatchQueue, files: [URL]
     private var timer: DispatchSourceTimer?
@@ -927,12 +941,17 @@ final class FaceFolder: FaceSource {
             .filter { ["jpg", "jpeg", "png", "heic"].contains($0.pathExtension.lowercased()) }.sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
     func start(_ shot: @escaping (FaceShot) -> Void, lost: @escaping () -> Void) -> Bool {
-        let all = files.compactMap { CIImage(contentsOf: $0, options: [.applyOrientationProperty: true])?.oriented(.upMirrored) }
+        let all = files.compactMap { u -> FaceShot? in
+            guard let i = CIImage(contentsOf: u, options: [.applyOrientationProperty: true]) else { return nil }
+            var k = (try? Data(contentsOf: u.deletingPathExtension().appendingPathExtension("json"))).flatMap { try? JSONDecoder().decode(FaceMarks.self, from: $0) }?.moved { CGPoint(x: 1 - $0.x, y: $0.y) }
+            if let m = k { k!.eyeL = m.eyeR; k!.eyeR = m.eyeL; k!.browL = m.browR; k!.browR = m.browL; k!.pupilL = m.pupilR; k!.pupilR = m.pupilL }
+            return FaceShot(image: i.oriented(.upMirrored), search: true, known: k)
+        }
         guard !all.isEmpty else { return false }
         var n = 0
         let t = DispatchSource.makeTimerSource(queue: queue)
         t.schedule(deadline: .now(), repeating: 1.0 / 30)
-        t.setEventHandler { shot(FaceShot(image: all[n / 30 % all.count], search: true)); n += 1 }
+        t.setEventHandler { shot(all[n / 30 % all.count]); n += 1 }
         t.resume()
         timer = t
         return true

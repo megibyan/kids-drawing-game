@@ -186,6 +186,7 @@ do {
 
 if CommandLine.arguments.count > 1 {
     let dir = URL(filePath: CommandLine.arguments[1]); try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-    for (i, s) in Hair.allCases.enumerated() { var k = Kid(); k.style = s; k.skin = tones[(i * 3 + 3) % 10]; k.glasses = i % 3 == 2; k.hair = hairs[names[i % 5]]!; save(soften(draw(k)).image, dir.appending(path: "\(i)-\(s.rawValue).png")) }
+    for (i, s) in Hair.allCases.enumerated() { var k = Kid(); k.style = s; k.skin = tones[(i * 3 + 3) % 10]; k.glasses = i % 3 == 2; k.hair = hairs[names[i % 5]]!; let d = soften(draw(k)); save(d.image, dir.appending(path: "\(i)-\(s.rawValue).png"))
+        try! JSONEncoder().encode(d.marks.moved { CGPoint(x: $0.x / Double(Kid.w), y: $0.y / Double(Kid.h)) }).write(to: dir.appending(path: "\(i)-\(s.rawValue).json")) }
 }
 print(bad == 0 ? "\nALL GOOD" : "\n\(bad) FAULTS"); exit(bad == 0 ? 0 : 1)
