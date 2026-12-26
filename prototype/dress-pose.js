@@ -278,6 +278,8 @@ export class Mover {
     P[C.cry] = m.yaw * 0.25;
     P[C.hz] = clamp(-m.roll * 0.75, -0.55, 0.55);
     P[C.hy] = clamp(m.yaw * 0.85, -0.8, 0.8);
+    // a face that was measured has a profile worth seeing: while the child looks straight ahead the head turns a little by itself
+    if (this.body.K.f && !this.calm) P[C.hy] += Math.sin(this.clock * 0.9) * 0.3 * (1 - smooth(Math.abs(m.yaw) / 0.35)) * (1 - 0.7 * clamp(m.open + m.pucker));
     P[C.hx] = clamp(m.pitch * 0.8, -0.45, 0.45);
     P[C.lidR] = smooth((m.blinkL - 0.35) / 0.4);
     P[C.lidL] = smooth((m.blinkR - 0.35) / 0.4);
