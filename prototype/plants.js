@@ -9,14 +9,14 @@ import { coarser, levels, only } from './garden-slim.js';
 
 const TAU = Math.PI * 2,
   GA = 2.399963;
-const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
-const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
+export const rng = (s) => () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296;
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
   lerp = (a, b, t) => a + (b - a) * t,
   smooth = (t) => {
     t = clamp(t);
     return t * t * (3 - 2 * t);
   };
-const lin = (h) => {
+export const lin = (h) => {
     const c = new THREE.Color(h);
     return [c.r, c.g, c.b];
   },
@@ -26,8 +26,8 @@ export const KINDS = ['tree', 'flower', 'shroom'];
 
 // ---------------------------------------------------------------- reading the drawing
 const N = 104;
-/** strokes: [[x, y], ...][] in world units, y up. Returns the filled shape with everything the plant needs to know about it. */
-export function readShape(strokes) {
+/** strokes: [[x, y], ...][] in world units, y up. Returns the filled shape with everything the plant needs to know about it. filled: every stroke is an outline. */
+export function readShape(strokes, filled = false) {
   let S = strokes
     .map((s) => (s || []).filter((p) => Number.isFinite(p[0] + p[1])).map(([x, y]) => [x, y]))
     .filter((s) => s.length)
@@ -99,7 +99,7 @@ export function readShape(strokes) {
       b = s[s.length - 1],
       gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
     area = Math.abs(area + b[0] * a[1] - a[0] * b[1]) / 2;
-    const closes = Math.abs(turn) < 11 && s.length > 5 && gap < 0.42 * len && area > 0.012 * len * len;
+    const closes = filled || Math.abs(turn) < 11 && s.length > 5 && gap < 0.42 * len && area > 0.012 * len * len;
     if (closes)
       for (let j = 0; j < N; j++) {
         const y = Y(j),
@@ -531,7 +531,7 @@ class Solid {
     return g;
   }
 }
-const widths = (pts) => {
+export const widths = (pts) => {
   // a drawn petal as left and right half width at every height
   const P = blade(pts, 40),
     at = (t) => {
@@ -698,7 +698,7 @@ const BARK = [
 function growTree(S, o, R, solid) {
   const B = branches(S, R),
     h = S.h,
-    bark = BARK[(o.seed || 1) % 3].map(lin);
+    bark = (o.bark || BARK[(o.seed || 1) % 3]).map(lin);
   for (const c of B.chains) {
     const big = c[c.length > 1 ? 1 : 0].r;
     if (big < 0.006 * h) continue;
@@ -774,7 +774,7 @@ function growTree(S, o, R, solid) {
   const face = C.filter((c) => c[2] > 0.045 * h).map((c) => [c[0], c[1], B.depth(c[2]) * 1.03 + 0.01 * h]);
   return { L, face: face.length ? face : C.map((c) => [c[0], c[1], 0.12]), spots, size };
 }
-function growFlower(S, o, R, solid) {
+export function growFlower(S, o, R, solid) {
   const h = S.h,
     green = lin(o.stemC || 0x4b9a3c),
     dark = mul(green, 0.55),
@@ -1105,10 +1105,11 @@ function compact(g) {
 
 /**
  * spec: { strokes, kind, seed, leafC, color, leaf, petal, log: [['w', x, y, dx, dy, r] | ['p', x, y, r, color]], fruit: { pts, tex }, blossom: { pts, tex }, fr: [[x, y, z, scale]] }
+ * filled: the strokes are outlines; grow: a way of building of its own (garden-grow.js); bark: [dark, light].
  * All of it can be saved as text; the plant is the same again when made from it.
  */
 export function createPlant(spec, G) {
-  const S = readShape(spec.strokes),
+  const S = readShape(spec.strokes, spec.filled),
     P = plantUniforms(),
     group = new THREE.Group(),
     R = rng(spec.seed || 7),
@@ -1183,7 +1184,7 @@ export function createPlant(spec, G) {
     for (const i of g.index.array) solid.i.push(from + i);
     g.dispose();
   }
-  const made = (kind === 'flower' ? growFlower : kind === 'shroom' ? growShroom : growTree)(S, spec, R, solid),
+  const made = (spec.grow || (kind === 'flower' ? growFlower : kind === 'shroom' ? growShroom : growTree))(S, spec, R, solid),
     geo = solid.done();
   own.push(geo);
   const body = new THREE.Mesh(
@@ -1205,12 +1206,18 @@ export function createPlant(spec, G) {
     levels(body, { full, shadow: kind === 'tree' ? only(geo, (i, j, k) => thick(i) && thick(j) && thick(k)) : coarser(geo, 900) });
   }
   const L = made.L;
+  // leaves with a colour of their own (needles) keep it through the seasons until the child paints them
+  const unpainted = () => L.forEach((l, i) => lp.array.set(l.tone ? [...l.tone, 1] : [0, 0, 0, 0], i * 4));
   let crowded = false,
     leaves = null,
     leafUse = () => {},
     lp = null;
   const base = { solid: geo.attributes.position.array.slice(), c: geo.attributes.aC.array.slice() };
   const setLeaf = (l, i) => {
+    if (l.q) {
+      leaves.setMatrixAt(i, m9.compose(v9.set(l.X, l.Y, l.z), l.q, s9.set(l.sx, l.sy, l.sz)));
+      return;
+    }
     q9.setFromUnitVectors(Z9, v9.set(...l.n));
     q9.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler((((l.r * 17) % 1) - 0.5) * 1.7, (((l.r * 29) % 1) - 0.5) * 1.7, l.r * 40)));
     m9.compose(v9.set(l.X, l.Y, l.z), q9, s9.setScalar(l.s));
@@ -1221,7 +1228,7 @@ export function createPlant(spec, G) {
       const j = (R() * (i + 1)) | 0;
       [L[i], L[j]] = [L[j], L[i]];
     }
-    const g = leafCluster(spec.leaf, spec.leaf ? 4 : 5),
+    const g = made.geo || leafCluster(spec.leaf, spec.leaf ? 4 : 5),
       inf = new Float32Array(L.length * 4),
       out = new Float32Array(L.length * 3);
     lp = new THREE.InstancedBufferAttribute(new Float32Array(L.length * 4), 4);
@@ -1234,6 +1241,7 @@ export function createPlant(spec, G) {
     g.setAttribute('aInf', new THREE.InstancedBufferAttribute(inf, 4));
     g.setAttribute('aOut', new THREE.InstancedBufferAttribute(out, 3));
     g.setAttribute('aPaint', lp);
+    unpainted();
     own.push(g);
     leaves = new THREE.InstancedMesh(g, M(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 'leaf'), L.length);
     leaves.customDepthMaterial = D('leaf');
@@ -1438,7 +1446,7 @@ export function createPlant(spec, G) {
   // ---- colours from the painting table: colour(x, y) in plant units gives [r, g, b] where the child has painted, else null
   function tint(colour) {
     if (lp) {
-      lp.array.fill(0);
+      unpainted();
       L.forEach((l, i) => {
         const c = colour(l.x, l.y);
         if (c) lp.array.set([...c, 1], i * 4);
@@ -1497,6 +1505,7 @@ export function createPlant(spec, G) {
     kind,
     U: P,
     things,
+    face: made.face,
     box: bounds(),
     slots,
     tris: () => {
@@ -1552,7 +1561,7 @@ export function createPlant(spec, G) {
     },
     replay(log) {
       reset();
-      lp && lp.array.fill(0);
+      if (lp) unpainted();
       geo.attributes.aPaint.array.fill(0);
       if (lp) lp.needsUpdate = true;
       geo.attributes.aPaint.needsUpdate = true;
