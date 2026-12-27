@@ -4,7 +4,7 @@
 //     kept(world)  something was made there before it was locked: then the card says that nothing is lost
 //     bought  that world has been unlocked and its small joy is over: the card is gone, open the world
 //     done    the card was left; whatever lay below is there as it was
-import { FOR_SALE, makeSum } from './shop.js';
+import { FOR_SALE, makeSum, ALL } from './shop.js';
 import { swallow, deaf } from './tap.js';
 import { t as tr } from './words.js';
 
@@ -42,7 +42,7 @@ const CSS = `.gs{position:absolute;inset:0;z-index:50;display:flex;align-items:c
 .gs h3{margin:0;font-size:21px;font-weight:800;line-height:1.2}.gs .one .h p{margin-top:5px;font-size:16px}.gs .once{font-size:15px;text-align:center}
 .gs .buy{min-height:58px;width:100%;border-radius:29px;background:#1d4fb8;color:#fff;font-size:20px;font-weight:700;padding:8px 18px}.gs .buy.yes{background:#23833f;opacity:1}.gs.tiny .buy{min-height:52px}
 .gs .note{padding:10px 14px;border-radius:16px;background:#fff1cf;text-align:center;font-size:16px}.gs .note:empty{display:none}
-.gs .more{display:flex;flex-direction:column;gap:8px}.gs .more h4{margin:2px 0 0;font-size:16px;font-weight:700}
+.gs .more{display:flex;flex-direction:column;gap:8px}.gs.low.wide .mid>.solo{flex-basis:740px}.gs.low.wide .solo>.more:first-child{display:grid;grid-template-columns:1fr 1fr}.gs.low.wide .solo>.more:first-child>:not(.row){grid-column:1/-1}.gs .more h4{margin:2px 0 0;font-size:16px;font-weight:700}
 .gs .row{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:7px}.gs .row .pic{width:52px;height:52px;border-radius:13px}.gs .row b{flex:1;min-width:0;font-size:16px;font-weight:700;line-height:1.2}.gs.tiny .row{padding:2px 6px}.gs.tiny .row .pic{width:42px;height:42px}.gs.tiny .more{gap:5px}.gs.low .row{padding:5px 7px}.gs.low .row .pic{width:48px;height:48px}
 .gs .row button{flex:none;min-height:46px;min-width:84px;padding:4px 14px;border-radius:23px;background:#e3e9fa;font-weight:700;font-size:16px}.gs.tiny .row button{min-height:44px}.gs .row .ok{flex:none;width:44px;height:44px;border-radius:50%;background:#23833f;padding:9px}
 .gs .soft{display:flex;flex-wrap:wrap;gap:4px 8px;justify-content:center}.gs .soft button,.gs .again{min-height:46px;padding:4px 12px;font-size:16px;font-weight:600;color:#1d4fb8;text-decoration:underline;text-underline-offset:4px}.gs.tiny .soft{gap:0 8px}.gs.tiny .soft button{min-height:44px;font-size:14px;padding:4px 2px}
@@ -123,12 +123,18 @@ export function openShop(host, { shop, world = null, notch = [0, 0, 0, 0], pic, 
           : `<button data-buy="${w}" ${busy ? 'disabled' : ''} aria-label="${name(w)}: ${tr('Unlock')} · ${p}">${busy === w ? '…' : p}</button>`
     }</div>`;
   }
+  /** All of them at once. Only while none is open: nobody pays twice for a world. */
+  function together() {
+    const p = cost(ALL);
+    if (world || !p || !FOR_SALE.every((w) => shop.locked(w) && !shop.pending(w))) return '';
+    return `<div class="row" data-row="${ALL}"><b>${tr('All three worlds')}</b><button data-buy="${ALL}" ${busy ? 'disabled' : ''} aria-label="${tr('All three worlds')}: ${tr('Unlock')} · ${p}">${busy === ALL ? '…' : p}</button></div>`;
+  }
   const seen = new Set(FOR_SALE.filter((w) => w !== world && shop.locked(w))); // what was locked when the card came: a world bought here stays, with a tick
   function page() {
     const rows = FOR_SALE.filter((w) => (world ? seen.has(w) && (price !== 'none' || !shop.locked(w)) : true)), // without a price there is nothing to offer
       any = FOR_SALE.some((w) => shop.locked(w)),
       off = price === 'none' && !world && any ? offline() : '',
-      list = rows.length ? `<div class="more">${world ? `<h4>${tr('More worlds')}</h4>` : any ? `<p class="once">${tr('One-time purchase, no subscription')}</p>` : `<p class="once">${tr('All worlds are unlocked.')}</p>`}${rows.map(row).join('')}${off}</div>` : '',
+      list = rows.length ? `<div class="more">${world ? `<h4>${tr('More worlds')}</h4>` : any ? `<p class="once">${tr('One-time purchase, no subscription')}</p>` : `<p class="once">${tr('All worlds are unlocked.')}</p>`}${rows.map(row).join('')}${together()}${off}</div>` : '',
       end = `<p class="note" role="status">${note}</p><div class="soft"><button data-do="code" ${busy ? 'disabled' : ''}>${busy === 'code' ? tr('One moment…') : tr('I have a code')}</button><button data-do="restore" ${busy ? 'disabled' : ''}>${busy === 'restore' ? tr('One moment…') : tr('Restore purchases')}</button></div>`,
       at = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset : null,
       y = mid.scrollTop;
@@ -192,7 +198,7 @@ export function openShop(host, { shop, world = null, notch = [0, 0, 0, 0], pic, 
     if (over) return;
     if (mine !== turn) return news(); // something newer has been asked since
     busy = '';
-    if (r === 'pending' && w) asked.add(w);
+    if (r === 'pending' && w) (w === ALL ? FOR_SALE : [w]).forEach((x) => asked.add(x));
     note = SAY[r] ? tr(SAY[r]) : ''; // cancelled: just back
     if (r === 'bought' && w !== world) [4, 6, 9].forEach((n, i) => ding(n, i * 0.09));
     if (world && !shop.locked(world)) return joy();

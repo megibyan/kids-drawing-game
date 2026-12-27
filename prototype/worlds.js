@@ -694,6 +694,8 @@ export function worlds(options) {
     open,
     go: start,
     /** For tests. */
+    /** The list of all worlds for grown-ups, with its sum (behind the gear; tests open it here). */
+    manage: () => sell(null),
     get shop() {
       return shop && { locked, card: till && till.root, sell };
     },

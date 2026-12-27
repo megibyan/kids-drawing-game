@@ -30,6 +30,7 @@ const KEYS = [
   'Everything made here is safe. It is there again as soon as the world is open.',
   'This is taking a while. If it goes through, the world opens by itself.',
   'Language',
+  'All three worlds',
 ];
 const SAID = {
   de: [
@@ -63,6 +64,7 @@ const SAID = {
     'Alles, was hier entstanden ist, ist noch da. Es kommt wieder, sobald die Welt offen ist.',
     'Das dauert gerade etwas. Wenn es klappt, öffnet sich die Welt von selbst.',
     'Sprache',
+    'Alle drei Welten',
   ],
   fr: [
     'Seul un adulte peut ouvrir ceci',
@@ -95,6 +97,7 @@ const SAID = {
     'Tout ce qui a été créé ici est conservé et reviendra dès que le monde sera ouvert.',
     'Cela prend un peu de temps. Si l’achat aboutit, le monde s’ouvre tout seul.',
     'Langue',
+    'Les trois mondes',
   ],
   it: [
     'Solo un adulto può aprire questo',
@@ -127,6 +130,7 @@ const SAID = {
     'Tutto ciò che è stato creato qui è al sicuro e tornerà appena il mondo sarà aperto.',
     'Ci vuole un po’ di tempo. Se va a buon fine, il mondo si apre da solo.',
     'Lingua',
+    'Tutti e tre i mondi',
   ],
   es: [
     'Solo un adulto puede abrir esto',
@@ -159,6 +163,7 @@ const SAID = {
     'Todo lo que se creó aquí está guardado y volverá en cuanto el mundo esté abierto.',
     'Está tardando un poco. Si se completa, el mundo se abre solo.',
     'Idioma',
+    'Los tres mundos',
   ],
   ru: [
     'Это могут открыть только взрослые',
@@ -191,6 +196,7 @@ const SAID = {
     'Всё, что здесь создано, сохранено и вернётся, как только мир откроется.',
     'Это занимает время. Если всё получится, мир откроется сам.',
     'Язык',
+    'Все три мира',
   ],
   zh: [
     '只有家长可以打开',
@@ -223,6 +229,7 @@ const SAID = {
     '在这里创作的一切都还在，世界打开后就会回来。',
     '需要一点时间。成功后，世界会自动打开。',
     '语言',
+    '全部三个世界',
   ],
 };
 export default Object.fromEntries(Object.entries(SAID).map(([l, s]) => [l, Object.fromEntries(KEYS.map((k, i) => [k, s[i]]))]));

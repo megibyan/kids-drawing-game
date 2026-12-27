@@ -9,6 +9,8 @@
 //     products { garden: { price: '1,99 €' } }     the price as the App Store writes it; it stands nowhere in this code
 // Changes the app hears of by itself (a refund, an approval, a code) come through window.shopChanged(state).
 export const FOR_SALE = ['garden', 'wild', 'dress'];
+/** One product that opens all of them: for codes that unlock everything, and in the list behind the gear. */
+export const ALL = 'all';
 const PATIENCE = 15000; // no answer about prices: say so and offer to try again
 
 /** The port of the app, if this page runs in it. */

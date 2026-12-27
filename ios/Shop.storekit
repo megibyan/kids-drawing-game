@@ -1,55 +1,76 @@
 {
-  "identifier" : "6E1D0C55",
-  "nonRenewingSubscriptions" : [
-
-  ],
-  "products" : [
+  "identifier": "6E1D0C55",
+  "nonRenewingSubscriptions": [],
+  "products": [
     {
-      "displayPrice" : "1.99",
-      "familyShareable" : false,
-      "internalID" : "6E1D0C01",
-      "localizations" : [
-        { "description" : "Plants and animals to draw", "displayName" : "Garden with animals", "locale" : "en_US" }
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6E1D0C01",
+      "localizations": [
+        {
+          "description": "Plants and animals to draw",
+          "displayName": "Garden with animals",
+          "locale": "en_US"
+        }
       ],
-      "productID" : "app.treeidrew.game.world.garden",
-      "referenceName" : "World: garden",
-      "type" : "NonConsumable"
+      "productID": "app.treeidrew.game.world.garden",
+      "referenceName": "World: garden",
+      "type": "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
-      "familyShareable" : false,
-      "internalID" : "6E1D0C02",
-      "localizations" : [
-        { "description" : "Eggs, creatures and a journey", "displayName" : "Dinosaurs and unicorns", "locale" : "en_US" }
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6E1D0C02",
+      "localizations": [
+        {
+          "description": "Eggs, creatures and a journey",
+          "displayName": "Dinosaurs and unicorns",
+          "locale": "en_US"
+        }
       ],
-      "productID" : "app.treeidrew.game.world.wild",
-      "referenceName" : "World: dinosaurs and unicorns",
-      "type" : "NonConsumable"
+      "productID": "app.treeidrew.game.world.wild",
+      "referenceName": "World: dinosaurs and unicorns",
+      "type": "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
-      "familyShareable" : false,
-      "internalID" : "6E1D0C03",
-      "localizations" : [
-        { "description" : "Clothes to draw and a stage", "displayName" : "Dress-up", "locale" : "en_US" }
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6E1D0C03",
+      "localizations": [
+        {
+          "description": "Clothes to draw and a stage",
+          "displayName": "Dress-up",
+          "locale": "en_US"
+        }
       ],
-      "productID" : "app.treeidrew.game.world.dress",
-      "referenceName" : "World: dress-up",
-      "type" : "NonConsumable"
+      "productID": "app.treeidrew.game.world.dress",
+      "referenceName": "World: dress-up",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "5.99",
+      "familyShareable": false,
+      "internalID": "6E1D0C04",
+      "localizations": [
+        {
+          "description": "Garden, dinosaurs and dress-up",
+          "displayName": "All three worlds",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.treeidrew.game.world.all",
+      "referenceName": "All three worlds",
+      "type": "NonConsumable"
     }
   ],
-  "settings" : {
-    "_locale" : "en_US",
-    "_storefront" : "USA",
-    "_storeKitErrors" : [
-
-    ]
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
   },
-  "subscriptionGroups" : [
-
-  ],
-  "version" : {
-    "major" : 3,
-    "minor" : 0
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
   }
 }

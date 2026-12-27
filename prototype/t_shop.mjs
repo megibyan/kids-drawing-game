@@ -1,5 +1,5 @@
 // The shop for grown-ups with a pretended App Store (play.html#shop): the locked pictures, the gate, every answer of the store, refunds, China, saves, what is got ready.
-// ./build.sh && node t_shop.mjs <size> <part>     parts: gate buy answers rows gear revoke last tend china none pics     LANG9=de|fr|it|es|ru|zh for pictures
+// ./build.sh && node t_shop.mjs <size> <part>     parts: gate buy answers rows gear all revoke last tend china none pics     LANG9=de|fr|it|es|ru|zh for pictures
 import { open } from './kit_test.mjs';
 const [size = '402x874', part = 'gate'] = process.argv.slice(2),
   [W, H] = size.split('x').map(Number),
@@ -107,9 +107,15 @@ if (part === 'gear') {
     const g = await at('[data-act=grown]'); await T.s('Input.dispatchMouseEvent', { type: 'mousePressed', x: g[0], y: g[1], button: 'left', buttons: 1, clickCount: 1 }); await z(1700); await T.s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: g[0], y: g[1], button: 'left', clickCount: 1 });
     ok('the part about worlds', await until(`document.querySelectorAll('[data-shop]').length===1`, 3000)); ok('no price there', !/€|1,99/.test(await ev(`document.querySelector('.card').textContent`)));
     await ev(`(()=>{const m=document.querySelector('.card .mid');m.scrollTop+=document.querySelector('[data-shop]').getBoundingClientRect().top-m.getBoundingClientRect().top-20})()`); await z(300); await T.pic('gear-' + w); await hit('[data-shop-open]'); ok('the gate here too', await until(`!!document.querySelector('.gs[data-view=gate]')`, 2000)); await z(400); await fits('gate without a picture'); await T.pic('gate-gear'); await pass(); await z(250);
-    ok('three rows', (await ev(`document.querySelectorAll('.gs .row').length`)) === 3); await fits('page behind the gear'); await T.pic('page-gear');
+    ok('three rows, and all together only while none is open', (await ev(`document.querySelectorAll('.gs .row').length`)) === (w === 'xmas' ? 4 : 3) && (await has('[data-row=all]')) === (w === 'xmas')); await fits('page behind the gear'); await T.pic('page-gear');
     await hit('[data-row=wild] [data-buy]'); await z(300); ok('bought, nobody is moved', (await has('[data-row=wild] .ok')) && (await ev(`G.world`)) === w); await hit('[data-do=leave]'); await gone(); ok('the panel is still there', await has('.card [data-shop]'));
   }
+}
+if (part === 'all') {
+  await fresh({}, { 'world-last': 'xmas' }); await until(`G.world==='xmas'&&G.debug().ready`, 25000); await z(600); await ev(`G.manage()`); ok('the card', await until(`!!document.querySelector('.gs')`, 2000)); await z(400); await pass(); await fits('the list'); await T.pic('list');
+  await ev(`SELL.set({buy:'pending'})`); await hit('[data-buy=all]'); await z(300); ok('waiting: all three say so, nothing is offered twice', (await ev(`document.querySelectorAll('.gs .row small').length`)) === 3 && !(await has('[data-buy]'))); await fits('all waiting');
+  await ev(`SELL.push({owned:['garden','wild','dress'],pending:[]})`); await z(200); ok('allowed: three ticks', (await ev(`document.querySelectorAll('.gs .ok').length`)) === 3);
+  await fresh({ code: ['all'] }); await door(); await card('wild'); await pass(); await hit('[data-do=code]'); ok('one code: that world opens', await until(`G.world==='wild'&&!document.querySelector('.gs')`, 9000)); ok('and the others too', await ev(`['garden','wild','dress'].every(w=>!G.shop.locked(w))`));
 }
 if (part === 'revoke') {
   await fresh({ owned: ['garden', 'dress'] }, { 'world-last': 'garden' }); ok('the garden', await until(`G.world==='garden'&&G.debug().ready`, 25000));

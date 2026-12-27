@@ -110,13 +110,14 @@ Apple: "collect" means "transmitting data off the device in a way that allows yo
 
 ## Purchases
 
-Three non-consumable in-app purchases. Christmas is free; each of the other worlds is unlocked once. No subscription. The price comes from the App Store and is nowhere in the code.
+Four non-consumable in-app purchases. Christmas is free; each of the other worlds is unlocked once, or all three together. No subscription. The price comes from the App Store and is nowhere in the code.
 
 | Product | Unlocks |
 |---|---|
 | `app.treeidrew.game.world.garden` | Garden with animals |
 | `app.treeidrew.game.world.wild` | Dinosaurs and unicorns |
 | `app.treeidrew.game.world.dress` | Dress-up |
+| `app.treeidrew.game.world.all` | All three. Made so that one code can open everything; offered behind the gear while none is unlocked |
 
 | Rule | How it is met |
 |---|---|

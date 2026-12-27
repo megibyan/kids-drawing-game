@@ -6,6 +6,8 @@ import UIKit
 @MainActor final class Shop {
     static let worlds = ["garden", "wild", "dress"]
     static let prefix = "app.treeidrew.game.world."
+    /// one product that opens all of them: for codes that unlock everything, and in the list for grown-ups
+    static let all = "all"
     /// THE switch for places where nothing is sold and every world is open. China mainland: games with purchases need a licence there.
     static let freeIn: Set<String> = ["CHN"]
 
@@ -74,11 +76,14 @@ import UIKit
         let me = asked
         var have = Set<String>(), back = Set<String>()
         for await r in Transaction.currentEntitlements {
-            if case .verified(let t) = r, t.revocationDate == nil, let w = Self.world(t.productID) { have.insert(w) }
+            if case .verified(let t) = r, t.revocationDate == nil { have.formUnion(Self.opens(t.productID)) }
         }
         // A world that was known and is not in the list is locked only if the App Store says it was given back. No answer is not a no: a child is not locked out.
         for w in known.owned where !have.contains(w) {
-            if case .verified(let t)? = await Transaction.latest(for: Self.prefix + w), t.revocationDate != nil { back.insert(w) }
+            // bought by itself, that purchase decides; else the one for all of them
+            var last = await Transaction.latest(for: Self.prefix + w)
+            if last == nil { last = await Transaction.latest(for: Self.prefix + Self.all) }
+            if case .verified(let t)? = last, t.revocationDate != nil { back.insert(w) }
         }
         guard me > answered else { return }
         answered = me
@@ -91,10 +96,11 @@ import UIKit
         Task { await refresh() } // it may be owned twice, once given back and once not; by itself, so that the next piece of news is heard
     }
     private func take(_ t: Transaction) {
-        guard let w = Self.world(t.productID) else { return }
-        pending.remove(w)
+        let w = Self.opens(t.productID)
+        guard !w.isEmpty else { return }
+        pending.subtract(w)
         answered = asked // questions asked before this know less
-        own(t.revocationDate == nil ? Set(known.owned).union([w]) : Set(known.owned).subtracting([w]), always: true)
+        own(t.revocationDate == nil ? Set(known.owned).union(w) : Set(known.owned).subtracting(w), always: true)
     }
     private func own(_ s: Set<String>, always: Bool = false) {
         var k = known
@@ -114,14 +120,14 @@ import UIKit
         } else if !always { return }
         changed?()
     }
-    private static func world(_ product: String) -> String? { worlds.first { prefix + $0 == product } }
+    private static func opens(_ product: String) -> [String] { product == prefix + all ? worlds : worlds.filter { prefix + $0 == product } }
 
     // MARK: what the grown-up asks for
 
     /// The price as the App Store writes it for this account; nothing when it cannot be reached.
     private func prices() async -> [String: [String: String]] {
-        if let all = try? await Product.products(for: Self.worlds.map { Self.prefix + $0 }) {
-            for p in all { if let w = Self.world(p.id) { products[w] = p } }
+        if let all = try? await Product.products(for: (Self.worlds + [Self.all]).map { Self.prefix + $0 }) {
+            for p in all { products[String(p.id.dropFirst(Self.prefix.count))] = p }
         }
         return products.mapValues { ["price": $0.displayPrice] }
     }
@@ -141,7 +147,7 @@ import UIKit
             case .success(.unverified): return "failed"
             case .userCancelled: return "cancelled"
             case .pending:
-                pending.insert(w)
+                pending.formUnion(Self.opens(p.id))
                 return "pending"
             @unknown default: return "failed"
             }
@@ -194,8 +200,8 @@ import UIKit
         switch what {
         case "products": return say == "offline" ? [:] : ["products": Dictionary(uniqueKeysWithValues: Self.worlds.map { ($0, ["price": "TEST"]) })]
         case "buy":
-            if say == "bought", Self.worlds.contains(id) { known.owned.append(id) }
-            if say == "pending" { pending.insert(id) }
+            if say == "bought" { known.owned = Self.worlds.filter((known.owned + Self.opens(Self.prefix + id)).contains) }
+            if say == "pending" { pending.formUnion(Self.opens(Self.prefix + id)) }
             return ["result": say]
         case "restore": return ["result": known.owned.isEmpty ? "nothing" : "restored"]
         case "code": return ["result": "cancelled"]
