@@ -31,6 +31,7 @@ const KEYS = [
   'This is taking a while. If it goes through, the world opens by itself.',
   'Language',
   'All three worlds',
+  'The App Store ended this and nothing has changed. If that was not you, please try again.',
 ];
 const SAID = {
   de: [
@@ -65,6 +66,7 @@ const SAID = {
     'Das dauert gerade etwas. Wenn es klappt, öffnet sich die Welt von selbst.',
     'Sprache',
     'Alle drei Welten',
+    'Der App Store hat das beendet, es hat sich nichts geändert. Wenn du das nicht warst, versuche es bitte noch einmal.',
   ],
   fr: [
     'Seul un adulte peut ouvrir ceci',
@@ -98,6 +100,7 @@ const SAID = {
     'Cela prend un peu de temps. Si l’achat aboutit, le monde s’ouvre tout seul.',
     'Langue',
     'Les trois mondes',
+    'L’App Store a mis fin à l’opération et rien n’a changé. Si ce n’était pas vous, veuillez réessayer.',
   ],
   it: [
     'Solo un adulto può aprire questo',
@@ -131,6 +134,7 @@ const SAID = {
     'Ci vuole un po’ di tempo. Se va a buon fine, il mondo si apre da solo.',
     'Lingua',
     'Tutti e tre i mondi',
+    'L’App Store ha interrotto l’operazione e non è cambiato nulla. Se non l’hai annullata tu, riprova.',
   ],
   es: [
     'Solo un adulto puede abrir esto',
@@ -164,6 +168,7 @@ const SAID = {
     'Está tardando un poco. Si se completa, el mundo se abre solo.',
     'Idioma',
     'Los tres mundos',
+    'El App Store ha terminado la operación y nada ha cambiado. Si no has sido tú, inténtalo de nuevo.',
   ],
   ru: [
     'Это могут открыть только взрослые',
@@ -197,6 +202,7 @@ const SAID = {
     'Это занимает время. Если всё получится, мир откроется сам.',
     'Язык',
     'Все три мира',
+    'Магазин Apple прервал операцию, ничего не изменилось. Если это сделали не вы, попробуйте ещё раз.',
   ],
   zh: [
     '只有家长可以打开',
@@ -230,6 +236,7 @@ const SAID = {
     '需要一点时间。成功后，世界会自动打开。',
     '语言',
     '全部三个世界',
+    'Apple 商店已结束此操作，没有任何变化。如果不是你取消的，请再试一次。',
   ],
 };
 export default Object.fromEntries(Object.entries(SAID).map(([l, s]) => [l, Object.fromEntries(KEYS.map((k, i) => [k, s[i]]))]));

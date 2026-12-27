@@ -20,3 +20,9 @@ A purchase on iOS 26 once hung in a test. So: a question about what is owned nev
 
 ## Accepted: a purchase made in TestFlight stays
 The app keeps a world open until the App Store says it was given back; "no answer" is not a "no". So a tester who bought for nothing in TestFlight and then installs the App Store version over it keeps the world. That is wanted: locking out somebody who paid would be worse.
+
+## "Cancelled" is also what a refused sign-in looks like
+When the App Store refuses the sign-in after a correct password, StoreKit tells the app `userCancelled`. The card said nothing then and looked broken (first test on a real phone, build 14). Since build 15 every cancelled purchase, restore or code gets one calm sentence. One developer's report ties this to the first TestFlight purchase on iOS 27; not confirmed by Apple.
+
+## The first purchases go to review together with an app version
+"Add for Review" on the version does not take the products along. They have to be chosen on the version page, and the review must list every one. After submitting, check the items of the review, not only the state of the version: a product that is still READY_TO_SUBMIT is not in it.

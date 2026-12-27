@@ -77,16 +77,16 @@ if (part === 'answers') {
   ok('no connection: said calmly, no button to buy', (await until(`!!document.querySelector('[data-offline]')`, 3000)) && !(await has('.gs .buy'))); await fits('offline'); await T.pic('offline');
   await ev(`SELL.set({prices:{garden:{price:'$1.99'},wild:{price:'$1.99'},dress:{price:'$1.99'}},buy:'cancelled'})`); await hit('[data-do=again]'); ok('try again: the price of that store', await until(`/\\$1.99/.test((document.querySelector('.gs .buy')||{textContent:''}).textContent)`, 3000));
   const note = () => ev(`document.querySelector('.gs .note[role=status]').textContent`), buy = async (r) => { await ev(`SELL.set({buy:'${r}'})`); await hit('.gs .buy'); await z(350); };
-  await buy('cancelled'); ok('cancelled: just back', !(await note()) && (await ev(`!document.querySelector('.gs .buy').disabled`)));
+  await buy('cancelled'); ok('cancelled: back, and it says that nothing has changed', /nothing has changed/.test(await note()) && (await ev(`!document.querySelector('.gs .buy').disabled`)));
   for (const [r, t] of [['failed', /did not work/], ['offline', /cannot be reached/], ['off', /switched off/]]) { await buy(r); ok(r + ': ' + (await note()), t.test(await note()) && (await ev(`!document.querySelector('.gs .buy').disabled`))); await fits(r); }
   await buy('pending'); ok('pending: waiting for approval, not offered twice', /Waiting for approval/.test(await text()) && !(await has('.gs .buy'))); await fits('pending'); await T.pic('pending');
   ok('still locked', await ev(`G.shop.locked('wild')`)); await hit('[data-do=leave]'); await gone(); await z(600);
   await card('wild'); await pass(); await z(200); ok('another visit: the note and the button', /Waiting/.test(await text()) && (await has('.gs .buy'))); await fits('pending, second visit'); await hit('[data-do=leave]'); await gone(); await z(500);
   await ev(`SELL.push({owned:['wild'],pending:[]})`); await z(100); ok('allowed later: the padlock goes, nobody is moved', !(await has('[data-world=wild] .lk')) && (await has('.dr')));
   await card('dress'); await pass(); await z(150); await hit('[data-do=restore]'); await z(300); ok('nothing to restore', /No purchases were found/.test(await note())); await fits('nothing to restore'); await T.pic('nothing');
-  await ev(`SELL.set({restore:'cancelled'})`); await hit('[data-do=restore]'); await z(300); ok('restore cancelled: just back', !(await note()));
+  await ev(`SELL.set({restore:'cancelled'})`); await hit('[data-do=restore]'); await z(300); ok('restore cancelled: it says so', /nothing has changed/.test(await note())); await fits('cancelled');
   await ev(`SELL.set({restore:['garden']})`); await hit('[data-do=restore]'); await z(300); ok('another one restored: a tick', /are back/.test(await note()) && (await has('[data-row=garden] .ok')));
-  await ev(`SELL.set({code:'cancelled'})`); await hit('[data-do=code]'); await z(300); ok('code sheet closed: just back', !(await note()));
+  await ev(`SELL.set({code:'cancelled'})`); await hit('[data-do=code]'); await z(300); ok('code sheet closed: it says so', /nothing has changed/.test(await note())); await T.pic('cancelled');
   // the App Store says nothing for a long time (here 1.2 s, in the game 30 s)
   await ev(`SELL.set({restore:'nothing',wait:4000})`); await hit('[data-do=restore]'); await z(500); ok('it is asked', (await ev(`document.querySelector('[data-do=restore]').disabled`)));
   ok('no answer for long: said calmly, everything can be used again', (await until(`/taking a while/.test(document.querySelector('.gs .note[role=status]').textContent)`, 3000)) && (await ev(`!document.querySelector('[data-do=restore]').disabled`))); await fits('taking a while');

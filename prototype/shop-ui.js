@@ -173,6 +173,7 @@ export function openShop(host, { shop, world = null, notch = [0, 0, 0, 0], pic, 
     if (view === 'page') draw();
   }
   const SAY = {
+    cancelled: 'The App Store ended this and nothing has changed. If that was not you, please try again.', // a sign-in the App Store refuses is told to the app as cancelled too, so silence would look broken
     failed: 'That did not work. Please try again later.',
     offline: 'The App Store cannot be reached right now.',
     off: 'Purchases are switched off on this device.',
@@ -184,7 +185,8 @@ export function openShop(host, { shop, world = null, notch = [0, 0, 0, 0], pic, 
     busy = what;
     note = '';
     draw();
-    const mine = ++turn;
+    const mine = ++turn,
+      had = FOR_SALE.filter(shop.locked).length;
     open++;
     // no answer for long: the card can be used again, and a purchase that comes through later opens its world by itself (news)
     later(() => {
@@ -199,7 +201,7 @@ export function openShop(host, { shop, world = null, notch = [0, 0, 0, 0], pic, 
     if (mine !== turn) return news(); // something newer has been asked since
     busy = '';
     if (r === 'pending' && w) (w === ALL ? FOR_SALE : [w]).forEach((x) => asked.add(x));
-    note = SAY[r] ? tr(SAY[r]) : ''; // cancelled: just back
+    note = SAY[r] && !(r === 'cancelled' && FOR_SALE.filter(shop.locked).length !== had) ? tr(SAY[r]) : '';
     if (r === 'bought' && w !== world) [4, 6, 9].forEach((n, i) => ding(n, i * 0.09));
     if (world && !shop.locked(world)) return joy();
     draw();
