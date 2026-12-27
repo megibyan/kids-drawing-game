@@ -29,3 +29,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [One skin for an animal and all it wears](one-skin-per-animal.md)
 - [A new thing is seen, one line is enough for it](a-new-thing-is-seen.md)
 - [Many points must not share one pixel of the painting](many-points-one-pixel.md): and why a test counts seconds of the game
+- [Something laid over every world](a-guest-over-every-world.md): listeners, sound, stage, hints without sound
