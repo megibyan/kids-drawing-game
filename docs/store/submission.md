@@ -113,7 +113,7 @@ Apple: "collect" means "transmitting data off the device in a way that allows yo
 Up to 4000 bytes. Paste as it is, once the privacy link is in the build; the first bracket has to be replaced.
 
 ```text
-Wakey Doodle is a drawing game for young children. The child draws a shape and it comes alive in 3D. No account, no sign-in, no ads, no purchases, no analytics, no third-party SDK that sends data. The game works offline.
+Wakey Doodle is a drawing game for young children. The child draws a shape and it comes alive in 3D. No account, no sign-in, no ads, no analytics, no third-party SDK that sends data. The Christmas world is free; three further worlds are one-time in-app purchases (non-consumable) behind a check for grown-ups. The game works offline.
 
 LINKS
 There is no link out of the app. The privacy policy can be read in the app itself: hold the gear, scroll down, tap "Privacy policy".
@@ -137,7 +137,7 @@ FACE DATA
 The mirror uses ARKit face tracking where available, otherwise the front camera with the Vision framework. Everything runs on the device in memory. No camera picture and no face mesh is saved, logged or sent. Only the look of the doll is saved: colours of skin, hair and eyes, hair style, brows, beard, glasses and some rounded numbers for the shape of the face. It is kept with the child's drawings until the user changes it, clears it or deletes the app, and is copied to the user's own private iCloud database only if iCloud is switched on. It is not used to identify anybody, nor for advertising, tracking or data mining, and is not shared with us or third parties.
 
 MICROPHONE
-Dress-up world, "Your own play", choose a story, make a scene, then tap the crossed microphone beside the red button. A card for grown-ups explains it (press and hold). It records only between the red button and the red square, 30 seconds at most, with a visible sign. Recordings stay on the device and can be deleted behind the gear.
+Dress-up world: tap the pink microphone in the first row of buttons. The first time a card for grown-ups explains it (press and hold), then iOS asks. Speak; the doll says it back at once. This recording is 12 seconds at most, is replaced by the next one and is deleted when you go back. The same microphone is in "Your own play": choose a story and a scene, tap the microphone, then the red button; 30 seconds at most. It records only while a moving microphone and the red square are shown. Recordings stay on the device and can be deleted behind the gear.
 
 PHOTOS (add only)
 Tap the camera, then press and hold the button with the arrow to save a picture card.

@@ -1,5 +1,5 @@
 /* Goes to es.lproj/InfoPlist.strings in the app */
 "NSCameraUsageDescription" = "Para poner una foto en un adorno del árbol y para el espejo mágico, que convierte a un niño en un muñeco de dibujos animados. Las imágenes del espejo nunca se guardan. Una foto se queda en este dispositivo, o en tu propio iCloud si lo activas.";
-"NSMicrophoneUsageDescription" = "Para que un niño pueda grabar su propia voz para su propia obra. La grabación se queda en este dispositivo.";
+"NSMicrophoneUsageDescription" = "Para que un niño pueda grabar su propia voz para su propia obra, o para una muñeca que la repite. La grabación se queda en este dispositivo.";
 "NSPhotoLibraryAddUsageDescription" = "Para guardar una tarjeta terminada en tus fotos.";
 "CFBundleDisplayName" = "Wakey Doodle";

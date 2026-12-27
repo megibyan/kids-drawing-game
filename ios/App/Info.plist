@@ -21,7 +21,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>To put a photo on a tree toy, and for the magic mirror that turns a child into a cartoon doll. Pictures from the mirror are never kept. A photo stays on this device, or in your own iCloud if you switch that on.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>A child can record their own voice for their own play. The recording stays on this device.</string>
+	<string>A child can record their own voice for their own play, or for a doll that says it back. The recording stays on this device.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>To save a finished picture card to your photos.</string>
 	<key>UIApplicationSceneManifest</key>

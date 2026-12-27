@@ -1,5 +1,5 @@
 /* Goes to de.lproj/InfoPlist.strings in the app */
 "NSCameraUsageDescription" = "Um ein Foto auf einen Anhänger für den Baum zu setzen, und für den Zauberspiegel, der ein Kind in eine Zeichentrickpuppe verwandelt. Bilder aus dem Spiegel werden nie behalten. Ein Foto bleibt auf diesem Gerät oder in deiner eigenen iCloud, wenn du sie einschaltest.";
-"NSMicrophoneUsageDescription" = "Damit ein Kind seine eigene Stimme für sein eigenes Theaterstück aufnehmen kann. Die Aufnahme bleibt auf diesem Gerät.";
+"NSMicrophoneUsageDescription" = "Damit ein Kind seine eigene Stimme für sein eigenes Theaterstück aufnehmen kann, oder für eine Puppe, die es nachspricht. Die Aufnahme bleibt auf diesem Gerät.";
 "NSPhotoLibraryAddUsageDescription" = "Um eine fertige Bildkarte in der Fotos-App zu sichern.";
 "CFBundleDisplayName" = "Malwunder";

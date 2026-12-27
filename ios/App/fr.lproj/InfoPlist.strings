@@ -1,5 +1,5 @@
 /* Goes to fr.lproj/InfoPlist.strings in the app */
 "NSCameraUsageDescription" = "Pour mettre une photo sur une décoration du sapin, et pour le miroir magique qui transforme un enfant en poupée de dessin animé. Les images du miroir ne sont jamais gardées. Une photo reste sur cet appareil, ou dans votre propre iCloud si vous l’activez.";
-"NSMicrophoneUsageDescription" = "Pour qu’un enfant puisse enregistrer sa propre voix pour son propre spectacle. L’enregistrement reste sur cet appareil.";
+"NSMicrophoneUsageDescription" = "Pour qu’un enfant puisse enregistrer sa propre voix pour son propre spectacle, ou pour une poupée qui la répète. L’enregistrement reste sur cet appareil.";
 "NSPhotoLibraryAddUsageDescription" = "Pour enregistrer une carte terminée dans vos photos.";
 "CFBundleDisplayName" = "Wakey Doodle";
