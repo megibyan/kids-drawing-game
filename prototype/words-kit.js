@@ -22,6 +22,14 @@ export default {
   '{n} min. Things drawn: {n}. Things here: {n}. Pictures: {n}.': '{n} Min. Gemalt: {n}. Jetzt hier: {n}. Bilder: {n}.',
   'Everything the child makes stays on this device. Nothing is sent anywhere.': 'Alles, was das Kind macht, bleibt auf diesem Gerät. Nichts wird verschickt.',
   'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.': 'Alles, was das Kind macht, bleibt auf diesem Gerät und in deiner eigenen iCloud. Niemand sonst kann es sehen.',
+  // the little tasks (learn.js)
+  'How old is the child?': 'Wie alt ist das Kind?', 'A little task': 'Eine kleine Aufgabe', 'Say it again': 'Noch einmal sagen', 'Yes!': 'Ja!',
+  'How many are there?': 'Wie viele sind es?', 'Give me {n}, please.': 'Gib mir bitte {n}.', 'Which number is bigger?': 'Welche Zahl ist größer?', 'Where are more?': 'Wo sind mehr?', 'What comes next?': 'Was kommt als Nächstes?',
+  'Where is the circle?': 'Wo ist der Kreis?', 'Where is the square?': 'Wo ist das Quadrat?', 'Where is the triangle?': 'Wo ist das Dreieck?', 'Where is the rectangle?': 'Wo ist das Rechteck?', 'Where is the hexagon?': 'Wo ist das Sechseck?',
+  circle: 'Kreis', square: 'Quadrat', triangle: 'Dreieck', rectangle: 'Rechteck', hexagon: 'Sechseck',
+  '{n} and {n} more: how many?': '{n} und noch {n}: Wie viele sind das?', 'There were {n}, and {n} went away. How many are left?': 'Es waren {n}, und {n} sind weg. Wie viele sind noch da?', '{n} rows of {n}: how many?': '{n} Reihen mit je {n}: Wie viele sind das?',
+  'Little tasks': 'Kleine Aufgaben', 'Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.': 'Ab und zu fragt ein Freund etwas: Zählen, Formen, Muster. Gespielt wird auch ohne Antwort weiter.',
+  Off: 'Aus', 'Every 5 minutes': 'Alle 5 Minuten', 'Every 10 minutes': 'Alle 10 Minuten',
   // the example world (stub-world.js)
   'Draw something new': 'Etwas Neues malen', 'Draw a stone': 'Einen Stein malen', 'Make it rain': 'Regnen lassen', 'All my things': 'Alle meine Sachen', Thing: 'Ding', 'Draw one more thing on it': 'Noch etwas daraufmalen',
 };

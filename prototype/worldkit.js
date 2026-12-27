@@ -65,6 +65,7 @@ import { readInside, reliefGeometry, inkRelief, unink, rainbowOver, hasHoles, fl
 import { finishToy, disposeToy } from './finish.js';
 import { blobTexture, decal, clamp, lerp } from './look-kit.js';
 import { openCard, composeCard } from './card.js';
+import { learnPart, learnWire } from './learn-ui.js';
 import { getHelp, setHelp, amount, LITTLE, toSlide, fromSlide } from './help.js';
 import { faceCan, faceOn, faceSwitch } from './face.js';
 import { voiceOn, voiceSwitch, voiceForget, voiceSome } from './voice.js';
@@ -1859,7 +1860,7 @@ function run(def, host, env) {
       const text = tr(`${Math.max(1, Math.round(used / 60))} min. Things drawn: ${notes.drawn || 0}. Things here: ${things.filter((t) => t.art && t.art.points).length}. Pictures: ${cards.length}.`),
         old = hasOld();
       ui.panel(
-        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${toSlide(help.tidy)}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}${cloudPart(c)}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
+        `<div class="veil"><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr('How much we tidy the drawing')}</h3><canvas width="684" height="218" style="width:100%;background:#eef3fb;border-radius:20px"></canvas><input type="range" data-help min="0" max="1" step="0.05" value="${toSlide(help.tidy)}" aria-label="${tr('How much we tidy the drawing')}"><div class="lab"><span>${tr('Exactly as drawn')}</span><span>${tr('A little help')}</span><span>${tr('Picture-perfect')}</span></div><p>${tr(def.helpText || "Dotted: the child's line. Coloured: what it becomes. It counts for the next drawing.")}</p><label class="chk"><input type="checkbox" data-guide ${help.guide ? 'checked' : ''}>${tr('A finger shows what to do')}</label>${def.face && faceCan() ? facePart() : ''}${def.voice ? voicePart() : ''}${env.learn ? learnPart() : ''}${cloudPart(c)}<h3>${tr('What was played here')}</h3><p>${text}</p>${full ? `<p><b>${tr('The space for this game is full.')}</b></p>` : ''}<p data-tech style="font-size:13px;opacity:.6">${line}</p><p>${tr(c && c.on ? 'Everything the child makes stays on this device and in your own iCloud. Nobody else can see it.' : 'Everything the child makes stays on this device. Nothing is sent anywhere.')}</p></div>
         <div class="end"><button class="ok x" data-act="wipe">${tr(wipe ? 'Tap again to clear this place' : 'Clear this place')}</button>${old ? `<button class="ok x" data-act="unwipe">${tr('Bring back what was cleared')}</button>` : ''}<button class="ok" data-act="close">${tr('Done')}</button></div></section></div>`,
         [
           button('wipe', '', '', () => {
@@ -1881,6 +1882,7 @@ function run(def, host, env) {
         voice = card && card.querySelector('[data-voice]'),
         cam = card && card.querySelector('[data-face]');
       if (cam) cam.onchange = () => setFace(cam.checked);
+      learnWire(card);
       const sky = card && card.querySelector('[data-cloud]');
       if (sky)
         sky.onchange = () => {

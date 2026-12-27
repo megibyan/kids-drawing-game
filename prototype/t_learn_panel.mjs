@@ -1,0 +1,20 @@
+// The little tasks behind the gear of every world, in German, and that a page without them has none. node t_learn_panel.mjs <world> <size>
+import { open } from './kit_test.mjs';
+const [world = 'garden', size = '402x874'] = process.argv.slice(2), z = (ms) => new Promise((r) => setTimeout(r, ms));
+const T = await open({ page: 'play.html', hash: 'learn', size, name: 'learn-panel-' + world, wait: false });
+await T.s('Page.addScriptToEvaluateOnNewDocument', { source: `window.LANG_OVERRIDE='de';if(!sessionStorage.fresh){sessionStorage.fresh=1;localStorage.clear();localStorage.setItem('world-last','${world}');localStorage.setItem('play-learn','{"age":"b","every":5,"asked":true}')}` });
+await T.ev(`location.reload()`); await z(1200);
+T.ok('the place', await T.until(`window.G&&G.world==='${world}'&&(G.debug().ready||G.debug().stage==='draw')`, 25000)); await z(900);
+const g = await T.ev(`(()=>{const b=document.querySelector('[data-act=grown]');if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+T.ok('the gear is there', !!g);
+await T.s('Input.dispatchMouseEvent', { type: 'mousePressed', x: g[0], y: g[1], button: 'left', buttons: 1, clickCount: 1 }); await z(1700);
+await T.s('Input.dispatchMouseEvent', { type: 'mouseReleased', x: g[0], y: g[1], button: 'left', clickCount: 1 });
+T.ok('its page has the tasks', await T.until(`document.querySelectorAll('[data-learn] input').length===6`, 4000));
+await T.ev(`document.querySelector('[data-learn]').scrollIntoView({block:'center'})`); await z(300); await T.pic('de');
+T.ok('German', await T.ev(`/Kleine Aufgaben/.test(document.querySelector('.card').textContent)&&/Alle 10 Minuten/.test(document.querySelector('.card').textContent)`));
+await T.ev(`document.querySelector('[name=ln-age][value=c]').click();document.querySelector('[name=ln-every][value="0"]').click()`); await z(200);
+T.ok('age and off are kept', (await T.ev(`(()=>{const o=JSON.parse(localStorage.getItem('play-learn'));return o.age+o.every})()`)) === 'c0');
+T.ok('off: no task is ever due', await T.ev(`(()=>{const c=G.learn.clock();for(let i=0;i<4000;i++)c.tick(1,true,2);return !c.due&&c.played>=0&&!document.querySelector('.ln-b')})()`));
+await T.ev(`document.querySelector('[name=ln-every][value="10"]').click()`); T.ok('ten minutes', await T.ev(`(()=>{const c=G.learn.clock();for(let i=0;i<590;i++)c.tick(1,false,2);const a=c.due;for(let i=0;i<20;i++)c.tick(1,false,2);return !a&&c.due})()`));
+T.ok('no errors: ' + (await T.ev(`S.concat(G.lines).join(' | ')`)), !(await T.ev(`S.length+G.lines.length`)));
+process.exit((await T.end()) ? 1 : 0);

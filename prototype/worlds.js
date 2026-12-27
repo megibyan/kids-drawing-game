@@ -14,6 +14,9 @@ import { openDoor } from './door.js';
 import { letGo, turnOf, deaf, hears } from './letgo.js';
 import { finishIcons } from './finish.js';
 import { lang } from './words.js';
+import { getLearn, setLearn, makeTask, learned, clock } from './learn.js';
+import { askAge, offer, openTask } from './learn-ui.js';
+import { createSound } from './sound.js';
 
 const LAST = 'world-last',
   keyOf = (id) => `world-${id}-v1`;
@@ -25,7 +28,7 @@ export const xmasWorld = {
   icon: () => '', // empty: the door shows the picture of the place the tree stands in; a rendered picture given here is used instead
   start(host, env) {
     const o = env.options || {},
-      h = game({ ...o, host, save: env.picture, cloud: env.cloud(), door: env.door, place: env.place, hidden: env.hidden });
+      h = game({ ...o, host, save: env.picture, cloud: env.cloud(), door: env.door, place: env.place, hidden: env.hidden, learn: env.learn });
     return {
       work: h.work,
       rest: h.rest,
@@ -49,6 +52,7 @@ export const xmasWorld = {
       silent: h.silent,
       cloud: h.cloud,
       debug: h.debug,
+      pics: h.pics,
       place: h.place,
       pause: h.pause,
       get look() {
@@ -72,6 +76,7 @@ export function worlds(options) {
     door = null,
     quiet = false,
     dead = false;
+  let note = null; // of the little tasks: the bubble, the cakes or the task that is on the screen
   const lines = [];
   const get = (k) => {
       try {
@@ -106,6 +111,7 @@ export function worlds(options) {
     notch,
     picture: save,
     door: open,
+    learn: !!options.learn,
     cloud: () => cloud,
     health: (l) => {
       lines.push(l);
@@ -250,6 +256,7 @@ export function worlds(options) {
       door.close();
       door = null;
     }
+    putAway();
     leave(w !== id);
     touched = performance.now();
     id = w;
@@ -396,6 +403,7 @@ export function worlds(options) {
   }
   function open() {
     if (door || dead) return;
+    putAway();
     if (flying) {
       // the picture still covers a place that is being finished; its buttons can be touched already, and every touch is answered
       const fly = flying;
@@ -446,6 +454,96 @@ export function worlds(options) {
   const used = () => [LAST, 'grow-tree-v1', 'grow-tree-v1-old', 'grow-tree-v1-bad', ...WORLDS.map((w) => keyOf(w.id))].some((k) => get(k) !== null);
   if (world || used()) start(world || get(LAST) || 'xmas');
   else welcome();
+
+  // ---- the little tasks (learn.js): the age is asked first; then, after some minutes of play and only in the open place, a friend comes with one
+  let learnOn = getLearn(),
+    ticks = clock(learnOn.age ? learnOn.every : 0),
+    lastSkill = null,
+    bell = null;
+  const ding = (...a) => {
+    if (!sound.on || quiet) return;
+    if (!bell) bell = createSound({});
+    bell.unlock();
+    bell.ding(...a);
+  };
+  function putAway() {
+    const n = note;
+    note = null;
+    if (n) n.close();
+  }
+  const change = () => {
+    const o = getLearn();
+    if (o.age !== learnOn.age || o.every !== learnOn.every) ticks = clock(o.age ? o.every : 0);
+    learnOn = o;
+  };
+  const free = () => {
+    if (!now || door || flying || note || fingers || document.hidden || !here) return false;
+    if (here.box.querySelector('.veil,.sx')) return false;
+    const d = now.debug();
+    return d.ready !== false && !d.tray && d.stage === (id === 'xmas' ? 'deco' : 'play');
+  };
+  /** Pictures of what the child has made here, the newest first. */
+  function pics() {
+    try {
+      const l = now.pics ? now.pics() : now.kit.things.filter((t) => t.art && t.art.points).map((t) => now.kit.thumb(t.art));
+      return l.filter((u) => typeof u === 'string' && u).reverse();
+    } catch (e) {
+      return [];
+    }
+  }
+  function ask() {
+    const p = pics();
+    note = offer(host, {
+      notch: notch(),
+      pic: p[0],
+      gone: () => ((note = null), ticks.done()),
+      open: () => {
+        const task = makeTask(learnOn.age, learnOn.steps, lastSkill),
+          place = now;
+        lastSkill = task.skill;
+        if (place.pause) place.pause(true); // nobody sees it move
+        note = openTask(host, {
+          task,
+          pics: p,
+          notch: notch(),
+          ding,
+          sound: () => sound.on && !quiet,
+          done: (misses) => {
+            note = null;
+            ticks.done();
+            if (place === now && place.pause) place.pause(false);
+            if (misses === null) return;
+            learnOn = setLearn({ steps: learned(learnOn.steps, task.age, task.skill, misses) });
+            // the same small joy, whether help was needed or not
+            if (place === now && place.kit) place.kit.things.forEach((t) => place.kit.jump(t));
+          },
+        });
+      },
+    });
+  }
+  const tock = options.learn
+    ? setInterval(() => {
+        try {
+          const still = (performance.now() - touched) / 1000;
+          if (!document.hidden && !door && !note && ticks.tick(0.5, ticks.due && free(), still)) ask();
+        } catch (e) {
+          lines.push('learn: ' + (e && e.message));
+        }
+      }, 500)
+    : 0;
+  if (options.learn) {
+    window.addEventListener('learn-changed', change);
+    if (!learnOn.asked)
+      note = askAge(host, {
+        notch: notch(),
+        ding,
+        done: (age) => {
+          note = null;
+          setLearn({ age, asked: true });
+          change();
+        },
+      });
+  }
   return {
     silent: () => {
       quiet = !sound.asked;
@@ -465,6 +563,9 @@ export function worlds(options) {
     },
     stop: () => {
       dead = true;
+      clearInterval(tock);
+      window.removeEventListener('learn-changed', change);
+      putAway();
       if (door && door.close) door.close();
       if (flying) flying.drop();
       ear.forEach(([k, f]) => window.removeEventListener(k, f, true));
@@ -484,6 +585,8 @@ export function worlds(options) {
     },
     open,
     go: start,
+    /** For tests: a task now. */
+    learn: { ask, get note() { return note; }, clock: () => ticks },
     lines,
   };
 }

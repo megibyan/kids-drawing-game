@@ -96,6 +96,7 @@ final class Store {
 final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     private let store = Store()
     private lazy var voice = Voice(store: store)
+    private let speak = Speak()
     private let face = Face()
     private lazy var cloud = CloudSync(store: store)
     private var touched = false
@@ -178,6 +179,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         #endif
         c.userContentController.add(self, name: "store")
         c.userContentController.add(self, name: "cloud")
+        c.userContentController.add(self, name: "speak")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "picture")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "voice")
         c.userContentController.addScriptMessageHandler(self, contentWorld: .page, name: "face")
@@ -235,6 +237,11 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
                 if cloud.waiting { late = true; if shown, !touched { load() } } // a newer one came meanwhile
             default: break
             }
+            return
+        }
+        if m.name == "speak" {
+            guard m.webView === web, let d = m.body as? [String: Any], let text = d["text"] as? String else { return }
+            speak.say(text, german: d["lang"] as? String == "de")
             return
         }
         guard let d = m.body as? [String: Any], let k = d["k"] as? String else { return }
