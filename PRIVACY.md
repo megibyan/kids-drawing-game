@@ -152,7 +152,7 @@ Version courte ; la version anglaise donne tous les détails.
 - **Sur l'appareil :** dessins, photos posées sur un dessin, cartes, pièces de théâtre, compteurs de jeu, tranche d'âge et réglages. Les enregistrements de la voix ne quittent jamais l'appareil.
 - **Miroir magique :** seulement avec l'accord d'un adulte. L'appareil analyse lui-même les images de la caméra ; elles ne sont ni gardées ni envoyées. Il reste l'apparence de la poupée (couleurs, coiffure, quelques nombres pour la forme du visage). Personne n'est identifié.
 - **iCloud :** désactivé au départ. Si vous l'activez, une copie des créations va dans la base privée de votre propre iCloud. Nous n'y avons pas accès. Les sauvegardes de votre appareil contiennent aussi les données de l'app, sauf la voix.
-- **Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.
+- **Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis ouvrez Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.
 - **Apple** peut nous montrer des statistiques générales et, si vous l'avez accepté dans les réglages de l'appareil, des rapports de plantage.
 - **Questions :** [page des issues](../../issues). Elle est publique : n'y écrivez aucune donnée personnelle, surtout pas celle d'un enfant.
 
@@ -164,7 +164,7 @@ Versione breve; quella inglese contiene tutti i dettagli.
 - **Sul dispositivo:** disegni, foto messe su un disegno, cartoline, spettacoli, contatori di gioco, fascia d'età e impostazioni. Le registrazioni della voce non lasciano mai il dispositivo.
 - **Specchio magico:** solo con il permesso di un adulto. È il dispositivo stesso ad analizzare le immagini della fotocamera; non vengono conservate né inviate. Resta l'aspetto della bambola (colori, capelli, alcuni numeri per la forma del viso). Nessuno viene identificato.
 - **iCloud:** disattivato all'inizio. Se lo attivi, una copia delle creazioni va nel database privato del tuo iCloud. Noi non vi abbiamo accesso. Anche i backup del dispositivo contengono i dati dell'app, tranne la voce.
-- **Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.
+- **Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi apri Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.
 - **Apple** può mostrarci statistiche generali e, se lo hai accettato nelle impostazioni del dispositivo, rapporti sugli arresti anomali.
 - **Domande:** [pagina delle issue](../../issues). È pubblica: non scrivere dati personali, soprattutto di un bambino.
 
@@ -176,7 +176,7 @@ Versión breve; la inglesa contiene todos los detalles.
 - **En el dispositivo:** dibujos, fotos puestas en un dibujo, tarjetas, obras de teatro, contadores de juego, grupo de edad y ajustes. Las grabaciones de voz nunca salen del dispositivo.
 - **Espejo mágico:** solo con permiso de un adulto. El propio dispositivo analiza las imágenes de la cámara; no se guardan ni se envían. Queda el aspecto del muñeco (colores, peinado, algunos números sobre la forma de la cara). No se identifica a nadie.
 - **iCloud:** desactivado al principio. Si lo activas, una copia de las creaciones va a la base de datos privada de tu propio iCloud. No tenemos acceso. Las copias de seguridad del dispositivo también incluyen los datos de la app, salvo la voz.
-- **Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.
+- **Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego abre Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.
 - **Apple** puede mostrarnos estadísticas generales y, si lo aceptaste en los ajustes del dispositivo, informes de fallos.
 - **Preguntas:** [página de issues](../../issues). Es pública: no escribas datos personales, sobre todo de un niño.
 
@@ -184,10 +184,10 @@ Versión breve; la inglesa contiene todos los detalles.
 
 Краткая версия; все подробности есть в английской.
 
-- **Мы не собираем данные.** Нет рекламы, аналитики, отслеживания, аккаунта и третьих лиц.
+- **Мы не собираем данные.** Без рекламы, аналитики, отслеживания, аккаунта и третьих лиц.
 - **На устройстве:** рисунки, фото на рисунках, открытки, спектакли, счётчики игры, возрастная группа и настройки. Записи голоса никогда не покидают устройство.
-- **Волшебное зеркало:** только с разрешения взрослого. Изображения с камеры анализирует само устройство; они не сохраняются и не отправляются. Остаётся вид куклы (цвета, причёска, несколько чисел о форме лица). Никто не распознаётся.
-- **iCloud:** сначала выключен. Если вы его включите, копия созданного хранится в закрытой базе вашего собственного iCloud. У нас нет к ней доступа. Резервные копии устройства тоже содержат данные приложения, кроме голоса.
+- **Волшебное зеркало:** только с разрешения взрослого. Изображения с камеры анализирует само устройство; они не сохраняются и не отправляются. Остаётся вид куклы (цвета, причёска, несколько чисел о форме лица). Личность не определяется.
+- **iCloud:** изначально выключен. Если вы его включите, копия созданного хранится в закрытой базе вашего собственного iCloud. У нас нет к ней доступа. Резервные копии устройства тоже содержат данные приложения, кроме голоса.
 - **Удаление:** удалите приложение. Для iCloud сначала выключите его в приложении на каждом устройстве, затем откройте Настройки, своё имя, iCloud, хранилище, выберите приложение и удалите его данные. Сохранённые открытки лежат в ваших фото.
 - **Apple** может показывать нам общую статистику и, если вы согласились в настройках устройства, отчёты о сбоях.
 - **Вопросы:** [страница issues](../../issues). Она открыта для всех: не пишите там личных данных, особенно данных ребёнка.

@@ -31,8 +31,8 @@ Texts for the store: `listing.json`. Privacy: [PRIVACY.md](../../PRIVACY.md). He
 | Licence agreement | Apple's standard one | Nothing special is needed |
 | Privacy policy address | `PRIVACY.md` on `main` | Required for every app |
 | Trader in the EU (DSA) | **Owner decides** | A legal statement about the owner. A trader's address, phone and e-mail are shown in the store |
-| China mainland | **Leave out for now** | Apple asks some apps for an ICP number and games for an NPPA approval. Whether this app needs them is unverified. The Chinese text also serves other countries |
-| Vietnam | **Leave out until checked** | Games there need a licence; category Education may not settle it |
+| China mainland | **On** (owner's decision, 2026-12-27) | Both compliance forms are answered with "No": no security assessment needed, and no AI-generated content (the mirror measures a face on the device and sets our own drawn doll). No ICP number is entered. The app contacts no server of ours. Whether Apple or an authority asks for an ICP or NPPA number is still unverified; if so, only China is held back |
+| Vietnam | **On** | Games there need a licence. The category is Education, but Apple may still ask for one; if so, take Vietnam out |
 | Regulated medical device | Not one | No such category and no medical content |
 
 ## Age rating questionnaire
@@ -116,7 +116,7 @@ Up to 4000 bytes. Paste as it is, once the privacy link is in the build; the fir
 Wakey Doodle is a drawing game for young children. The child draws a shape and it comes alive in 3D. No account, no sign-in, no ads, no purchases, no analytics, no third-party SDK that sends data. The game works offline.
 
 LINKS
-The only link is the privacy policy. It is reserved for grown-ups: [describe where it is and its parental gate].
+There is no link out of the app. The privacy policy can be read in the app itself: hold the gear, scroll down, tap "Privacy policy".
 
 FIRST START
 1. Three cakes ask for an age group (3-4, 5-6, 7-8). It only sets the level of the little tasks and stays on the device. The arrow skips it; then no tasks come.

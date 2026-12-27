@@ -40,7 +40,7 @@ const CSS = `.ln{position:absolute;inset:0;z-index:45;display:flex;align-items:c
 .ln .fr.glad{animation:ln-hop .5s ease-in-out 3}@keyframes ln-nod{50%{transform:rotate(4deg) translateY(-3px)}}@keyframes ln-hop{50%{transform:translateY(-22px) scale(1.06)}}
 .ln .show:empty{display:none}.ln .task .show{flex:0 1 auto}.ln .show.line{flex-wrap:nowrap;gap:6px}
 .ln .cue{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:4px}.ln .cue:empty{display:none}.ln .cue svg{display:block;width:auto;height:44px}.ln .cue b{font-size:30px;line-height:1}.ln .num{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}.ln .num svg{display:block;width:auto;max-width:88%;height:clamp(30px,8vmin,56px)}
-.ln .top{display:flex;align-items:center;gap:12px;width:100%}.ln .top p{margin:0;flex:1;text-align:center;font-size:clamp(19px,3.4vmin,30px)}
+.ln .top{display:flex;align-items:center;gap:12px;width:100%}.ln .top p{margin:0;flex:1;text-align:center;text-wrap:balance;font-size:clamp(19px,3.4vmin,30px)}
 .ln .r{flex:none;width:68px;height:68px;border-radius:50%;background:#fff;padding:14px;box-shadow:0 3px 0 #d9cfb4}
 .ln .show{flex:1;min-height:0;width:100%;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:6px 26px}
 .ln .heap{display:flex;flex-direction:column;gap:5px;align-items:flex-start}.ln .row{display:flex;gap:5px}

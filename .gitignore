@@ -16,5 +16,6 @@ xcuserdata/
 
 # built from prototype/ by ios/make-project.sh
 ios/App/web/game.js
+ios/App/web/licences.txt
 prototype/lab.bundle.js
 prototype/sound-helper.txt

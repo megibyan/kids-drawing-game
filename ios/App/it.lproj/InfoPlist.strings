@@ -1,0 +1,5 @@
+/* Goes to it.lproj/InfoPlist.strings in the app */
+"NSCameraUsageDescription" = "Per mettere una foto su una decorazione dell’albero e per lo specchio magico, che trasforma un bambino in una bambola da cartone animato. Le immagini dello specchio non vengono mai salvate. Una foto resta su questo dispositivo, o nel tuo iCloud se lo attivi.";
+"NSMicrophoneUsageDescription" = "Perché un bambino possa registrare la propria voce per il suo spettacolo. La registrazione resta su questo dispositivo.";
+"NSPhotoLibraryAddUsageDescription" = "Per salvare una cartolina finita nelle tue foto.";
+"CFBundleDisplayName" = "Wakey Doodle";

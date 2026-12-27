@@ -155,6 +155,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web?.removeFromSuperview()
         voice.quiet()
         face.quiet()
+        speak.say("", lang: "")
         let c = WKWebViewConfiguration()
         c.setURLSchemeHandler(BundleFiles(), forURLScheme: "app")
         c.mediaTypesRequiringUserActionForPlayback = []
@@ -241,7 +242,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         }
         if m.name == "speak" {
             guard m.webView === web, let d = m.body as? [String: Any], let text = d["text"] as? String else { return }
-            speak.say(text, german: d["lang"] as? String == "de")
+            speak.say(text, lang: d["lang"] as? String ?? "en")
             return
         }
         guard let d = m.body as? [String: Any], let k = d["k"] as? String else { return }

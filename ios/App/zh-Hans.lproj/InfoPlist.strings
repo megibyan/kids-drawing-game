@@ -1,0 +1,5 @@
+/* Goes to zh-Hans.lproj/InfoPlist.strings in the app */
+"NSCameraUsageDescription" = "用于把照片放到圣诞树挂件上，以及把孩子变成卡通娃娃的魔镜。魔镜中的画面绝不会被保存。照片只保存在这台设备上；如果你开启了 iCloud，也会保存在你自己的 iCloud 中。";
+"NSMicrophoneUsageDescription" = "让孩子为自己的小剧场录下自己的声音。录音只保存在这台设备上。";
+"NSPhotoLibraryAddUsageDescription" = "用于把做好的卡片保存到你的照片中。";
+"CFBundleDisplayName" = "Wakey Doodle";

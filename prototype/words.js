@@ -1,7 +1,10 @@
 // Words in the player's language. The English text is the key; anything missing from the table stays English.
 // Only what is shown or read aloud goes through t(). What is saved or compared (toy names, colour names, ids) stays English.
-// A number in the text matches {n}: 'Card 3' finds 'Card {n}'. In the game it is imported as tr, because t is often time there.
+// A number in the text matches {n}: 'Card 3' finds 'Card {n}'. A word that goes with a number: '{n} {1:Reihe|Reihen}' takes its form from the first
+// number, {2:...} from the second; two forms are one|other, three are one|few|many (Russian). No other way of counting is needed so far. In the game it is imported as tr, because t is often time there.
 import KIT from './words-kit.js'; import GARDEN from './words-garden.js'; import WILD from './words-wild.js'; import DRESS from './words-dress.js'; import CREATURES from './words-creatures.js';
+// the other languages have one file each
+import FR from './words-fr.js'; import IT from './words-it.js'; import ES from './words-es.js'; import RU from './words-ru.js'; import ZH from './words-zh.js';
 const XMAS = {
   // places, finishes, colours
   'Dining room': 'Esszimmer', Forest: 'Wald', 'Toy table': 'Spieltisch', 'Ice garden': 'Eisgarten',
@@ -49,11 +52,36 @@ const XMAS = {
 };
 // each world brings its own words (words-<world>.js); what Christmas already says is not said differently elsewhere
 const DE = { ...CREATURES, ...KIT, ...GARDEN, ...WILD, ...DRESS, ...XMAS };
-export const lang = /^de\b/i.test(window.LANG_OVERRIDE || navigator.language || '') ? 'de' : 'en', words = DE;
-document.documentElement.lang = lang;
-const own = (k) => Object.prototype.hasOwnProperty.call(DE, k);
+// English is its own table; only sentences whose words change with a number stand here
+const EN = {
+  '{n} rows of {n}: how many?': '{n} {1:row|rows} of {n}: how many?', 'There were {n}, and {n} went away. How many are left?': 'There {1:was|were} {n}, and {n} went away. How many are left?',
+  'The microphone listens only after the red button and until the red square, {n} seconds at most. All that time a microphone is seen moving.': 'The microphone listens only after the red button and until the red square, {n} {1:second|seconds} at most. All that time a microphone is seen moving.',
+};
+export const tables = { en: EN, de: DE, fr: FR, it: IT, es: ES, ru: RU, zh: ZH };
+/** The first language of the list that the game has. 'zh-Hans', 'zh-CN', 'fr', 'es_MX' all count. Traditional Chinese (zh-Hant, zh-TW, zh-HK) gets the
+    simplified table only when no other language of the list is there: most of it can be read, English often not. Nothing at all: English. */
+export function pickLang(list) {
+  let last = 'en';
+  for (const tag of list) {
+    const [code, ...rest] = String(tag || '').toLowerCase().split(/[-_]/);
+    if (code === 'zh' && !rest.includes('hans') && rest.some((r) => ['hant', 'tw', 'hk', 'mo'].includes(r))) last = 'zh';
+    else if (Object.prototype.hasOwnProperty.call(tables, code)) return code;
+  }
+  return last;
+}
+export const lang = pickLang(window.LANG_OVERRIDE ? [window.LANG_OVERRIDE] : navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+const TABLE = tables[lang], rules = new Intl.PluralRules(lang);
+export const words = lang === 'en' ? DE : TABLE;
+document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang; // the system picks the Chinese letters by this
+const own = (k) => Object.prototype.hasOwnProperty.call(TABLE, k);
+const form = (n, forms) => forms[{ one: 0, few: forms.length > 2 ? 1 : forms.length - 1 }[n === undefined ? '' : rules.select(+n)] ?? forms.length - 1];
 export const t = (en, vars) => {
-  let s = en;
-  if (lang === 'de') { const key = own(en) ? en : String(en).replace(/\d+/g, '{n}'); if (own(key)) { const nums = String(en).match(/\d+/g) || []; s = DE[key]; if (key !== en) s = s.replace(/\{n\}/g, () => nums.shift()); } }
+  let s = String(en);
+  const key = own(s) ? s : s.replace(/\d+/g, '{n}');
+  if (own(key)) {
+    const nums = key === s ? [] : s.match(/\d+/g);
+    s = TABLE[key].replace(/\{(\d):([^{}]*)\}/g, (m, k, f) => form(nums[k - 1] ?? (vars && vars.n), f.split('|')));
+    if (nums.length) s = s.replace(/\{n\}/g, () => nums.shift());
+  }
   return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? vars[k] : m)) : s;
 };
