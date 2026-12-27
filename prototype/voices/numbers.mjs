@@ -40,8 +40,17 @@ const F = {
 export const LANGS = Object.keys(F);
 export const word = (n, lang) => F[lang](+n);
 const end = (s, dot) => (/[.!?…。！？]$/.test(s) ? s : s + dot);
+// Words that nobody can tell alone, not even a listener: they are said with one more word. What is written stays as it is.
+const FULLER = {
+  en: { 'Clothes before these': 'The clothes from before' },
+  fr: { 'Dessiner qui est dans l’œuf': 'Dessiner celui qui est dans l’œuf' },
+  it: { 'Una gonna': 'Una bella gonna', 'A modo tuo': 'Come piace a te' },
+  ru: { Лес: 'Зимний лес', Плащ: 'Красивый плащ', круг: 'Это круг' },
+  zh: { 绗缝: '绗缝的布料', 扔掉这出戏: '把这出戏扔掉' },
+};
 /** What is on the screen, as it is read aloud: the same meaning, only spelled out. */
 export function aloud(text, lang) {
+  text = (FULLER[lang] || {})[text] || text;
   // before a measure word two is liǎng: 两个, 两排. Twelve stays 十二.
   if (lang === 'zh') return end(text.replace(/(\d+)([个排]?)/g, (m, n, unit) => (n === '2' && unit ? '两' : word(n, lang)) + unit), '。');
   // one that went away takes the masculine in Russian; the sentence on the screen says "ушло 1"

@@ -22,6 +22,10 @@ export function form(text, lang) {
   if (lang === 'zh') text = text.replace(/\s/g, '').replace(/一共[由幽]/g, '一共有').replace(/[在再][家加]/g, '再加');
   if (lang === 'es') text = text.replace(/cu[aá]nto son/gi, 'cuántos son');
   if (lang === 'ru') text = text.replace(/(^|\s)и\s+(еще|ще|e еще)(?=\s)/gi, '$1и ещё');
+  if (lang === 'en') text = text.replace(/colour/gi, 'color');
+  if (lang === 'de') text = text.replace(/darauf setzen/gi, 'daraufsetzen').replace(/\bStil\b/g, 'Stiel');
+  if (lang === 'fr') text = text.replace(/(dessiner) ses\b/gi, '$1 ces').replace(/, et une?\b/gi, ' et 1').replace(/^(un|1) (au|o)\b/i, 'un haut');
+  if (lang === 'ru') text = text.replace(/с начала/gi, 'сначала');
   let s = bare(text.replace(/\b\d\d:\d\d(:\d\d)?\s/g, (m) => (m.startsWith('00:0') && m.length < 7 ? ' ' : m))); // times some listeners put in front
   if (lang === 'zh') {
     s = s.replace(/ /g, '');

@@ -133,3 +133,36 @@ export function pitch({ rate, x }) {
   const q = (k) => o[Math.floor((o.length - 1) * k)] || 0;
   return { hz: q(0.5), range: 12 * Math.log2(q(0.9) / (q(0.1) || 1)) };
 }
+
+/** The words between two sentences: the two silences that leave a middle of the right length, the likeliest first; who listens decides. want: seconds of the three parts, roughly. */
+export function middle(w, a, want, b, most = 6) {
+  const l = levels(w), top = [...l].sort((p, q) => q - p)[Math.floor(l.length * 0.1)], k = Math.round(w.rate * HOP), whole = l.length * HOP, share = a / (a + b);
+  const all = [];
+  for (const under of [34, 28, 22]) {
+    const gaps = [];
+    l.forEach((v, i) => { if (v >= top - under) return; const g = gaps.at(-1); if (g && i - g[1] <= 2) g[1] = i; else gaps.push([i, i]); });
+    const g = gaps.filter((q) => (q[1] - q[0]) * HOP > 0.22 && q[0] * HOP > a * 0.4 && q[1] * HOP < whole - b * 0.4);
+    for (let i = 0; i < g.length; i++) for (let j = i + 1; j < g.length; j++) {
+      const mid = (g[j][0] - g[i][1]) * HOP, first = g[i][0] * HOP, last = whole - g[j][1] * HOP;
+      if (mid < want * 0.4 || mid > want * 2.6) continue;
+      const q = Math.min(1.2, (g[i][1] - g[i][0]) * HOP) + Math.min(1.2, (g[j][1] - g[j][0]) * HOP) - Math.abs(Math.log(mid / want)) * 0.5 - Math.abs(first / (first + last) - share) * 3;
+      const c = { q, from: (g[i][0] + g[i][1]) >> 1, to: (g[j][0] + g[j][1]) >> 1 };
+      if (!all.some((o) => Math.abs(o.from - c.from) + Math.abs(o.to - c.to) < 8)) all.push(c);
+    }
+  }
+  return all.sort((p, q) => q.q - p.q).slice(0, most).map((c) => ({ rate: w.rate, x: w.x.slice(c.from * k, c.to * k) }));
+}
+
+/** A short phrase that was said word by word: its inner silences become an eighth of a second. */
+export function flowing(w) {
+  const l = levels(w), top = [...l].sort((p, q) => q - p)[Math.floor(l.length * 0.1)], k = Math.round(w.rate * HOP), gaps = [], keep = Math.round(0.06 / HOP);
+  l.forEach((v, i) => { if (v >= top - 28) return; const g = gaps.at(-1); if (g && i - g[1] <= 2) g[1] = i; else gaps.push([i, i]); });
+  const first = l.findIndex((v) => v >= top - 28), last = l.findLastIndex((v) => v >= top - 28), out = [];
+  let from = 0;
+  for (const g of gaps) if (g[0] > first && g[1] < last && (g[1] - g[0]) * HOP > 0.2) { out.push(w.x.slice(from * k, (g[0] + keep) * k)); from = g[1] - keep; }
+  out.push(w.x.slice(from * k));
+  const fade = Math.round(w.rate * 0.01), x = new Float64Array(out.reduce((a, p) => a + p.length, 0));
+  let at = 0;
+  out.forEach((p, n) => { for (let i = 0; i < p.length; i++) x[at + i] = p[i] * (n ? Math.min(1, i / fade) : 1) * (n < out.length - 1 ? Math.min(1, (p.length - 1 - i) / fade) : 1); at += p.length; });
+  return { rate: w.rate, x };
+}

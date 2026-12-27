@@ -27,6 +27,14 @@ Do not pass such sound off as made by a human; the page for grown-ups says that 
 
 ## Names of buttons (added for the star, build 13)
 Two or three words alone are harder than a sentence, for the voice and for those who check it. Italian names were sometimes read with an English
-accent, which the listeners noticed. One listener of three who hears exactly the words is enough for a name (Chinese: the same syllables; French: a silent
-s does not count); tasks still need two. **Open:** `t_voices.mjs` fails on two limits set before the names existed: 30 MB for all packs (34.1 MB now) and
-26 texts per language left to the device (Italian 56). The limits were not changed; the owner decides.
+accent, which the listeners noticed. One listener of three who hears exactly the words is enough
+for a name (Chinese: the same syllables; French and Russian: letters that sound the same); tasks still need two.
+
+**What brought the last 118 texts home** (build 14, none is left to the device any more):
+- A short text is said between two sentences of its own language, so the voice cannot take it for another one ("Blu" for "blue"), and is cut out.
+- The cut is not chosen by a rule: several cuts of each take are listened to, and the one that holds exactly the words is kept.
+- "Fluently in one breath" instead of "every word clear": the second one makes a pause after every word.
+- A word nobody can tell alone is said with one more word (`FULLER` in `prototype/voices/numbers.mjs`); what is written stays.
+- Some failures were only spellings of the same sound (colour, color). They belong in `same.mjs`, and only if the sound really is the same.
+
+**Open:** `t_voices.mjs` allows 30 MB for all packs; with the names it is 34.6 MB. The limit was not changed; the owner decides.
