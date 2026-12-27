@@ -10,6 +10,7 @@
 //
 //   voiceLevel()         how loud it is just now, 0..1: the microphone while it records, else the voice that plays; -1 = neither of them runs
 //   voiceRest(v)         the child's own button: the microphone has a rest (true) or not. The word of the grown-up and the recordings stay as they are.
+//   voiceNo()            a grown-up said yes, but the device refused or has no microphone: the only reason to show it crossed before it was ever used
 //   voiceReady()         allowed, and the child has not switched it off            voiceCan()  there may be a microphone here at all
 //
 // Good to know: an older recording is replaced only when the new one ended well: by voiceStop, by the 30 s, or because the next one starts. A phone
@@ -18,6 +19,7 @@
 // voiceSwitch can wait, the window gets the event 'voice-changed'.
 const KEY = 'voice-on',
   REST = 'voice-rest',
+  NO = 'voice-no',
   SOME = 'voice-some', // something was recorded: the panel offers to delete it
   WAIT = 2800,
   MOST = 30,
@@ -290,6 +292,7 @@ function browser() {
 let how = null,
   on = get(KEY) === '1',
   rests = get(REST) === '1',
+  no = get(NO) === '1',
   floor = -50, // dB, how loud it is when nobody speaks
   heard = 0, // when it was last looked at
   asked = 0;
@@ -314,6 +317,7 @@ export function voiceCan() {
     return false;
   }
 }
+export const voiceNo = () => !voiceOn() && (no || on); // on: allowed here, taken back in the settings of the device
 export function voiceRest(v) {
   rests = !!v;
   put(REST, rests);
@@ -358,6 +362,7 @@ export function voiceSwitch(v) {
     if (my === asked) {
       on = ok;
       put(KEY, ok);
+      put(NO, (no = !ok));
       if (ok) voiceRest(false); // whoever allows it wants it now
       window.dispatchEvent(new Event('voice-changed'));
     }

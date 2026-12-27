@@ -3,14 +3,15 @@
 import { THREE, clamp, lerp, PIC, pic, crayon, badge } from './worldkit.js';
 import { setPic, ART } from './dress-pics.js';
 import { MOODS, SETS } from './dress-stage.js';
-import { voiceOn, voiceCan, voiceReady, voiceRest, voiceLevel, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep, voiceDrop } from './voice.js';
+import { TALK, createTalk } from './dress-talk.js';
+import { voiceOn, voiceCan, voiceNo, voiceReady, voiceRest, voiceLevel, voiceRecord, voiceStop, voicePlay, voiceHush, voiceKeep, voiceDrop } from './voice.js';
 
 const PI = Math.PI,
   INK = '#1b2a63',
   LONG = 30, // seconds, the longest scene
   MOST = 6, // plays on the shelf
   r2 = (v) => Math.round(v * 100) / 100;
-export const MODES = { studio: 1, scene: 1, rec: 1, heard: 1, premiere: 1 };
+export const MODES = { studio: 1, scene: 1, rec: 1, heard: 1, premiere: 1, ...TALK };
 
 // ---------------------------------------------------------------- what a drawn thing can do
 export const MOVES = { stand: 'It stands still', walk: 'It hops', fly: 'It flies', swim: 'It swims', sway: 'It sways' };
@@ -423,7 +424,7 @@ export function createPlays(kit, help) {
     },
     fig = (t) => (t.kind === 'child' ? help.figure(kit, t.id) : null);
   // Every take has its own name: another device that has the scene but not the sound stays silent instead of playing an old one.
-  const save = () => {
+  const keepVoices = () => {
     const names = [...all(), ...(st.gone ? [st.gone] : [])].flatMap((p) => p.scenes.map((s) => s.voice).filter(Boolean));
     let old = '';
     try {
@@ -434,6 +435,9 @@ export function createPlays(kit, help) {
     for (const m of old.matchAll(/"voice":"([\w-]+)"/g)) names.push(m[1]);
     names.push(...takes);
     voiceKeep(names);
+  };
+  const save = () => {
+    keepVoices();
     kit.save();
   };
   const firstOf = (ids) => {
@@ -582,8 +586,8 @@ export function createPlays(kit, help) {
     airing = false;
     voicePlay(s.voice, Math.max(0, t - (s.vat || 0))).then((ok) => my === aired && (airing = ok));
   };
-  function listenIn(R) {
-    R.take = `${play.id}-${at}-${Date.now().toString(36)}`.replace(/[^\w-]/g, '_').slice(-40);
+  function listenIn(R, name) {
+    R.take = name || `${play.id}-${at}-${Date.now().toString(36)}`.replace(/[^\w-]/g, '_').slice(-40);
     takes.add(R.take);
     voiceRecord(R.take).then((ok) => {
       if (rec !== R) return;
@@ -593,6 +597,33 @@ export function createPlays(kit, help) {
       } else R.dead = true;
     });
   }
+  // the doll that says it back, without a play: it uses the same microphone, sign, mouth and bubble
+  const talk = createTalk(kit, help, {
+    art: { mic: MIC, off: MIC_OFF, live: MIC_LIVE, stop: STOP, say: over(BUBBLE.replace(/width="32" height="32"/, 'width="74" height="74"'), tiny(ART.again, 36), 46, 44, 36) },
+    pop: (id) => pop(id),
+    hush: () => hush(),
+    get lev() {
+      return lev;
+    },
+    get airing() {
+      return airing;
+    },
+    rec: (R) => (rec = R),
+    listen(name) {
+      talker = null; // the doll listens, its mouth stays shut
+      rec = { t: 0, mic: true, who: [], tr: [], last: {} };
+      listenIn(rec, name);
+      return rec;
+    },
+    say(id, name, from) {
+      talker = id;
+      speak({ voice: name }, from);
+    },
+    let(name) {
+      takes.delete(name);
+      keepVoices();
+    },
+  });
   function record() {
     quiet();
     homes();
@@ -885,6 +916,8 @@ export function createPlays(kit, help) {
   }
   function buttons() {
     const stage = kit.stage;
+    if (TALK[stage]) return talk.buttons();
+    if (!play) return [];
     if (stage === 'rec')
       return [
         ...(rec && rec.mic
@@ -932,7 +965,7 @@ export function createPlays(kit, help) {
           },
         },
         ...(s.len ? [{ id: 'look', name: 'Look at this scene', pic: EYE, tap: () => heard() }] : []),
-        ...(voiceCan() ? [{ id: 'mic', name: voiceReady() ? 'The microphone is on' : 'The microphone is off', pic: voiceReady() ? MIC : MIC_OFF, bg: voiceReady() ? '#ffe3ef' : '', tap: micTap }] : []),
+        ...(voiceCan() ? [micButton()] : []),
         { id: 'rec', name: s.len ? 'Play it anew' : 'Play it now', pic: REC(voiceReady()), bg: '#ffd9dd', gap: 1, tap: record },
       ];
     }
@@ -961,6 +994,11 @@ export function createPlays(kit, help) {
       },
       ...(done() ? [{ id: 'premiere', name: 'The premiere', pic: GO, bg: '#1f9d57', gap: 1, tap: premiere }] : []),
     ];
+  }
+  /** Before a grown-up was asked it looks like any microphone; crossed is only what was refused or switched off. */
+  function micButton() {
+    const off = voiceNo() || (voiceOn() && !voiceReady());
+    return { id: 'mic', name: off ? 'The microphone is off' : voiceOn() ? 'The microphone is on' : 'Speak to it', pic: off ? MIC_OFF : MIC, bg: off ? '' : '#ffe3ef', tap: micTap };
   }
   function micTap() {
     const now = () => {
@@ -1056,6 +1094,7 @@ export function createPlays(kit, help) {
   // ---- fingers: as many as there are children
   function touch(type, id, p) {
     const stage = kit.stage;
+    if (TALK[stage]) return talk.touch(type, p);
     if (!MODES[stage] && type !== 'down') hands.delete(id); // the finger let go while something was chosen
     if (!play || (stage !== 'scene' && stage !== 'rec' && stage !== 'heard' && stage !== 'premiere' && stage !== 'studio')) return false;
     if (type === 'down') {
@@ -1124,14 +1163,20 @@ export function createPlays(kit, help) {
     buttons,
     touch,
     leave,
+    /** The microphone for the first row, in a list; empty where there can be none. For a doll that was tapped: talkTo. */
+    talkButton: () => talk.button(),
+    talkTo: (t) => talk.button().map((b) => ({ ...b, tap: () => talk.start(t) })),
+    watch: (f, eye) => talk.watch(f, eye),
     button: () => ({ id: 'plays', name: 'Your own play', pic: TICKET, bg: '#fff1c4', tap: shelf }),
     /** The page was closed in the middle of a play: everybody goes home. */
     wake() {
       goHome();
+      if (TALK[kit.stage]) keepVoices(); // closed in the middle: what was said goes
       if (MODES[kit.stage]) kit.mode('play');
     },
     /** The door or a photo card stands before the place. */
     rest() {
+      talk.rest();
       if (kit.stage === 'rec' && rec) return stopRec(true);
       asleep = true;
       hands.clear();
@@ -1139,6 +1184,7 @@ export function createPlays(kit, help) {
     },
     /** The world is left, or another save has arrived. */
     close() {
+      talk.close();
       if (rec) voiceDrop();
       rec = null;
       play = null;
@@ -1167,6 +1213,10 @@ export function createPlays(kit, help) {
     },
     step(dt) {
       if (!play) {
+        if (talk.on || TALK[kit.stage]) {
+          voices(dt); // first: it sets the mouth, then the doll hops along
+          return talk.step(dt);
+        }
         if (soft || lev) voices(dt); // the music comes back, the bubble goes
         return;
       }

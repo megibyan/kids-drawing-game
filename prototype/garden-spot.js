@@ -137,7 +137,7 @@ export function placeNew(kit, t, me, { like, far = 0.5, side = 0.12, z0 = -2.6, 
     edge = kit.edge(),
     lost = (a, b) => a < 4 || a > kit.W - 4 || b < 0 || b > kit.H || edge.some((r) => a > r[0] && a < r[1] && b > r[2] && b < r[3]),
     eye = kit.cam.position.z,
-    wide = Math.tan((kit.cam.fov * Math.PI) / 360) * (kit.W / kit.H);
+    wide = Math.tan((kit.fov * Math.PI) / 360) * (kit.W / kit.H);
   for (const q of list) {
     // what one sees of it now
     if (!q.glass) continue;

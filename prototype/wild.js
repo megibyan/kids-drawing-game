@@ -22,6 +22,9 @@ const X = {
   shells: [],
   w: {},
   bare: landAt,
+  rowKey: '',
+  rowTop: 0,
+  stood: null, // where the friend stood that has come close
   layEgg: () => layEgg(X.kit), // the journey ends at a nest with a new egg
   /** New things are put down in front, not at the far end of the land. */
   spot(t, kit) {
@@ -34,10 +37,29 @@ const X = {
   pin: (t, p) => X.pins.set(t.id, [p.x, p.z]),
   /** Where a friend stands that has come close, and how much of the world the glass shows there. */
   stage9() {
-    const z = X.kit.port ? 2.1 : X.kit.H < 720 ? 0.9 : 1.9, // on a low glass the buttons would hide its feet
+    const z = Math.min(X.kit.port ? 2.1 : X.kit.H < 720 ? 0.9 : 1.9, X.aboveRow()), // the buttons must not hide its feet
       c = X.kit.cam,
-      h = 2 * Math.tan((c.fov * Math.PI) / 360) * c.position.distanceTo(X.eye.set(0, 0.8, z));
+      h = 2 * Math.tan((X.kit.fov * Math.PI) / 360) * c.position.distanceTo(X.eye.set(0, 0.8, z));
     return { z, h, w: h * c.aspect };
+  },
+  /** How far in front something may stand so that its feet are seen above the row of buttons, however many lines that has now. */
+  aboveRow() {
+    const k = X.kit,
+      key = `${k.stage} ${k.hasTray} ${k.W}x${k.H} ${Math.floor(k.now * 2)}`; // the buttons are measured twice a second, not in every picture
+    if (X.rowKey !== key) {
+      const e = k.root.querySelector('.row'),
+        o = k.root.getBoundingClientRect();
+      X.rowKey = key;
+      X.rowTop = e && o.height ? ((e.getBoundingClientRect().top - o.top) / o.height) * k.H - 22 : k.H;
+    }
+    let z = 2.1;
+    while (z > -3 && k.px(X.eye.set(0, k.ground(0, z), z))[1] > X.rowTop) z -= 0.05;
+    // another line of buttons: it steps back softly
+    const w = X.stood,
+      dt = w ? k.now - w.t : 9;
+    if (w && w.stage === k.stage && dt < 0.5 && !k.calm) z = w.z + (z - w.z) * (1 - Math.exp(-dt * 6));
+    X.stood = { z, t: k.now, stage: k.stage };
+    return z;
   },
   eye: new THREE.Vector3(),
   get mood() {

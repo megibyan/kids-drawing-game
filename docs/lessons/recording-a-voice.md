@@ -8,6 +8,8 @@
 
 - Show what the microphone is for at the place where it is used, and play the voice back at once. A switch behind the gear is not found, and a voice that
   is heard only in the premiere is not understood (owner, on a real device, 2026-12-26).
+- The voice belongs one tap away in the first row, and a button that was never used must not look switched off (owner, twice not found, 2026-12-27).
+- The end of speech is measured against how loud the child was (a quarter of the loudest), not against silence: the music goes on softly.
 - Read the loudness by asking (`level`, about every 55 ms); the quiet of the room is the zero, not a fixed number.
 
 **Why:** measured 2026-12-26 in the simulator (iOS 27.2): web sound kept running at full speed before, during and after a recording, and the category was

@@ -43,14 +43,15 @@ export function homes(kit, X) {
   }
   // the big ones first: they find the fewest places. Then twice more round, now that everybody stands somewhere
   open.sort((a, b) => b.c.radius - a.c.radius);
-  const spots = (q) => {
+  const hid = kit.hidden(),
+    spots = (q) => {
     const l = [];
     for (let z = B.z1; z >= B.z0; z -= 0.42) {
       const f = (B.flare || 0) * (B.z1 - z);
       for (let k = 0; k <= 12; k++) {
         const x = B.x0 - f + ((B.x1 - B.x0 + 2 * f) * k) / 12,
           a = at(q.c, q.t, x, z);
-        if (a.x - a.w > 6 && a.x + a.w < kit.W - 6) l.push({ a, x, z, cost: (B.z1 - z) * (all ? 0.012 : 0.05) + Math.abs(x - q.c.x) * 0.004 });
+        if (a.x - a.w > 6 && a.x + a.w < kit.W - 6) l.push({ a, x, z, cost: (B.z1 - z) * (all ? 0.012 : 0.05) + Math.abs(x - q.c.x) * 0.004 + 1.5 * hid(a.x, a.y, a.w, a.h) });
       }
     }
     return l;

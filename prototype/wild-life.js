@@ -975,7 +975,7 @@ function makeFriend(t, kit, X) {
       if (kit.stage === 'chosen' && kit.chosen === t) {
         // its own tools must not hide it: it hops back until its feet are above them
         c.still(true);
-        if (!back9 || kit.now - back9 > 1.2) {
+        if (!kit.moving && (!back9 || kit.now - back9 > 1.2)) {
           const z = clearOf(kit, c.x * 0.6);
           // a hop that did not bring it further back is the last one: the land ends there
           if (z !== null && c.z > z + 0.12 && c.z < from9 - 0.1) {

@@ -680,7 +680,7 @@ const casters = (kit) =>
       (p ? (p.growing ? kit.now : 0) + (p.pulled ? 1 : 0) + p.U.uPerk.value * 0.1 : 0)
     );
   });
-const aim = (kit) => g.place.aim(kit.W / kit.H, kit.cam.fov);
+const aim = (kit) => g.place.aim(kit.W / kit.H, kit.fov);
 function clearGrass(kit) {
   const P = g
       .plants()
@@ -1527,7 +1527,11 @@ export const gardenWorld = makeWorld({
     g = null;
   },
   buttons,
-  right: (kit) => (flatGlass(kit) ? [] : [seasonButton(kit)]),
+  // upright the column on the right is the longer one
+  left: (kit) => (kit.port ? [seasonButton(kit)] : []),
+  right: (kit) => (kit.port || flatGlass(kit) ? [] : [seasonButton(kit)]),
+  framed: ['play', 'chosen', 'pull', 'grows'],
+  subject: () => g && g.sel(),
   samples(kit) {
     // one of everything, so that nothing has to wait for its shader later
     const p = createPlant(
@@ -1760,7 +1764,7 @@ export const gardenWorld = makeWorld({
     g.bounds.z1 = 1.9;
     {
       // what the glass shows at every depth, less the part of an animal that sticks out beyond its round body
-      const w = Math.tan((kit.cam.fov * Math.PI) / 360) * (kit.W / kit.H),
+      const w = Math.tan((kit.fov * Math.PI) / 360) * (kit.W / kit.H),
         eye = kit.cam.position.z;
       for (const t of pets) {
         const b = kit.body(t),

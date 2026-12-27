@@ -1,6 +1,7 @@
 #!/bin/bash
 # All App Store pictures, one command:   prototype/store/make.sh [all | en-US de-DE ...]
-#   WORK  the private copy everything runs in      OUT  where <locale>/<iphone|ipad>-<1..6>.jpg go      FRESH=1  shoot frames again that are there already
+#   WORK  the private copy everything runs in      OUT  where <locale>/<iphone|ipad|mid|duo>-<1..6>.jpg, header.png and search.png go      FRESH=1  shoot frames again that are there already
+#   DEV="iphone duo"  only these devices (mid is made from the frames of iphone)
 #   PART=frames | captions   only one half. A frame that is there is kept, so a run that was cut short goes on where it stopped.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; SRC="$(dirname "$HERE")"; TMP="${TMPDIR:-/tmp}"
@@ -22,17 +23,23 @@ shoot() { # device, scene, language: at most 105 s, tried twice
   done
   rm -f "$f"; echo " FAIL  frame $1 $2 $3, see $PWD/out/store/log-$1-$2-$3.txt"; return 1
 }
-pair() { shoot iphone "$1" "$2" & local a=$!; shoot ipad "$1" "$2" & local b=$!; wait $a || bad=1; wait $b || bad=1; } # never more than two browsers
+export DEV="${DEV:-iphone ipad mid duo}"
+# all devices of one scene, never more than three browsers
+group() { local n="$1" l="$2" p=""; shift 2; for d in "$@"; do shoot $d "$n" "$l" & p="$p $!"; done; for q in $p; do wait $q || bad=1; done; }
+SHOOT=""; case " $DEV " in *" iphone "*|*" mid "*) SHOOT="iphone";; esac; for d in ipad duo; do case " $DEV " in *" $d "*) SHOOT="$SHOOT $d";; esac; done
 if [ "$PART" != captions ]; then
   ./build.sh || exit 1
   mkdir -p out/store
-  for n in 1a 1b 2 3 4 5; do pair $n en; done
-  for l in "$@"; do pair 6 "${l%%-*}"; done
+  for n in 1a 1b 2 3 4 5; do group $n en $SHOOT; done
+  for l in "$@"; do group 6 "${l%%-*}" $SHOOT; done
+  [ -n "${FRESH:-}" ] && rm -f out/store/{head,search}-wide-*.png
+  for d in head search; do [ -s out/store/$d-wide-m.png ] || perl -e 'alarm 105; exec @ARGV' node store/shoot.mjs $d wide > out/store/log-$d.txt 2>&1 || { echo " FAIL  frames $d"; bad=1; }; done
 fi
 if [ "$PART" != frames ]; then
   for l in "$@"; do node store/compose.mjs out/store "$OUT" "$l" || bad=1; done
+  [ -s "$OUT/header.png" ] && [ -s "$OUT/search.png" ] && [ -z "${FRESH:-}" ] || perl -e 'alarm 105; exec @ARGV' node store/half.mjs out/store "$OUT" || bad=1
   for f in "$OUT"/*/*.jpg; do # what the store asks for
-    want=1320x2868; case $f in */ipad-*) want=2064x2752;; esac
+    want=1320x2868; case $f in */ipad-*) want=2064x2752;; */mid-*) want=1206x2622;; */duo-*) want=2007x2853;; esac
     got=$(sips -g pixelWidth -g pixelHeight -g hasAlpha "$f" | awk '/Width/{w=$2}/Height/{h=$2}/Alpha/{a=$2}END{print w"x"h" "a}')
     [ "$got" = "$want no" ] || { echo " FAIL  $f is $got"; bad=1; }
   done

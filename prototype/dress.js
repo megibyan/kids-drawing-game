@@ -291,6 +291,7 @@ class Figure {
       m.lookAt(null);
       return;
     }
+    if (S.plays && S.plays.watch(this, EYE)) return; // it listens to the child, or says it back
     const others = cast(kit).filter((q) => q !== this);
     this.gaze = (this.gaze || 0) - dt;
     if (S.fingerAt > 0 && kit.view) {
@@ -729,6 +730,9 @@ function goTo(kit, id) {
   kit.save();
   placeTray(kit);
 }
+const placeButton = (kit) => ({ id: 'places', name: 'Another place', pic: setPic(kit.state.set || 'castle'), tap: () => placeTray(kit) });
+/** An upright phone has room for two rows of four: with clothes the place hangs below the camera instead of beginning a third row. */
+const aside = (kit) => kit.port && perRow(kit) * 2 < 9 && clothes(kit).length > 0 && S.plays.talkButton().length > 0;
 /** The wall of the child's own place is a drawing like any other, only that it begins as an empty sheet. */
 function wall(kit) {
   const t = kit.things.find((q) => q.kind === 'wall');
@@ -958,7 +962,35 @@ function goal(kit) {
     y = (onStage(kit) ? 2 * (footOf(kit) - (port ? 0.1 : 0.07)) - 1 : port ? 0.42 : 0.5) * hh, // in the show the feet stay above the audience
     mid = (x0 + x1) / 2,
     cx = left > -1 ? Math.min(mid, x0 + arm - (left * hh * th) / tv) : mid;
-  return [cx, y + d * 0.1, z1 + d, cx, y, z1];
+  // on a small phone the column with the camera ends beside a star or somebody's head: the picture gives way
+  const m = clearOf(kit, { cx, y, z1, d, hh, left });
+  return [cx + m.x, y + m.y + d * m.z * 0.1, z1 + d * m.z, cx + m.x, y + m.y, z1];
+}
+/** Further away (z times) and to the side, so that nobody is behind a button. Looked for again when something stands elsewhere or other buttons come. */
+function clearOf(kit, { cx, y, z1, d, hh, left }) {
+  const none = { x: 0, y: 0, z: 1 },
+    { W, H } = kit;
+  if (onStage(kit) || (kit.stage !== 'play' && kit.stage !== 'chosen') || !kit.ready) return none;
+  if (S.lifting) return S.clear || none;
+  const L = kit.things.filter((t) => t.kind === 'child' || t.kind === 'piece' || (t.kind === 'cloth' && t.data.on === null)),
+    foot = footOf(kit),
+    key = [W, H, foot.toFixed(2), left.toFixed(2), hh.toFixed(2), kit.stage, kit.chosen && kit.chosen.id, kit.hasTray, ...L.map((t) => [t.x, t.z, t.s])].join();
+  if (S.clearKey === key && (S.clearN = (S.clearN || 0) + 1) % 90) return S.clear;
+  S.clearKey = key;
+  const boxes = L.map((t) => {
+    const b = kit.body(t);
+    if (!b) return null;
+    const kid = t.kind === 'child',
+      u = (H / 2 / hh) * (d / (d + z1 - t.z)), // px for one unit where it stands
+      w = kid ? 0.42 : (b.box.w * t.s) / 2,
+      h = kid ? 0.86 : (b.box.h * t.s) / 2,
+      c = kid ? 0.84 : b.root.position.y + b.box.c.y * t.s,
+      up = 0.1 * (z1 - t.z); // the camera looks down a little: what stands further back is seen higher
+    return { x: W / 2 + (t.x - cx) * u, y: H / 2 - (c + up - y) * u, w: w * u, h: h * u, k: t === kit.chosen ? 6 : 1 };
+  }).filter(Boolean);
+  const m = kit.clearView(boxes, left > -1 ? [[0, H * 0.3, ((left + 1) / 2) * W, foot * H]] : []),
+    U = (2 * hh) / H / m.z;
+  return (S.clear = { x: -m.x * U, y: m.y * U, z: 1 / m.z });
 }
 const mirrorOn = (kit) => (kit.stage === 'play' || kit.stage === 'chosen') && !onStage(kit);
 /** A tap on the golden mirror. While a thing is chosen its own handle comes first. */
@@ -1207,6 +1239,7 @@ hidden('child', {
     },
     { id: 'front', name: 'Draw something to wear', pic: ART.front, tap: () => draw(kit, 'front', t) },
     { id: 'behind', name: 'Draw something for the back', pic: ART.back, tap: () => draw(kit, 'back', t) },
+    ...S.plays.talkTo(t),
     {
       id: 'swap',
       name: 'Another child',
@@ -1298,6 +1331,7 @@ export const dressWorld = makeWorld({
     glow: [0.3, 0.18, 0.08],
     glowFrom: [1.05, 1.15, 1.4],
   },
+  framed: false, // see goal()
   camera(port) {
     const e = (S && S.eye) || [0, 1.2, 7, 0, 0.9, 0];
     return { from: e.slice(0, 3), at: e.slice(3), fov: FOV(port) };
@@ -1508,7 +1542,7 @@ export const dressWorld = makeWorld({
     return true;
   },
   buttons(kit) {
-    if (MODES[kit.stage]) return S.plays.on ? S.plays.buttons() : [];
+    if (MODES[kit.stage]) return S.plays.buttons();
     if (kit.stage === STAGE) {
       S.first = false; // the first child was looked after instead of dressed
       return editorButtons(kit);
@@ -1545,14 +1579,16 @@ export const dressWorld = makeWorld({
     return [
       { id: 'front', name: 'Draw something to wear', pic: ART.front, tap: () => draw(kit, 'front') },
       { id: 'behind', name: 'Draw something for the back', pic: ART.back, tap: () => draw(kit, 'back') },
+      ...S.plays.talkButton(),
       ...(me ? [mirrorButton(kit, me)] : []),
       { id: 'kids', name: 'Who is on the stage', pic: faceOf(me ? kidOf(me) : CAST[0]), tap: () => kidsTray(kit) },
       ...(all.length ? [{ id: 'wardrobe', name: 'Wardrobe', pic: ART.wardrobe, tap: () => wardrobe(kit) }] : []),
-      { id: 'places', name: 'Another place', pic: setPic(kit.state.set || 'castle'), tap: () => placeTray(kit) },
+      ...(aside(kit) ? [] : [placeButton(kit)]),
       ...(all.length ? [{ id: 'show', name: 'Start the show', pic: ART.show, bg: '#fff1c4', tap: () => openShow(kit) }] : []),
       S.plays.button(),
     ];
   },
+  right: (kit) => (kit.stage === 'play' && !kit.hasTray && aside(kit) ? [placeButton(kit)] : []),
   left: (kit) =>
     kit.state.set === 'own' && kit.stage === 'play' ? [{ id: 'paint-wall', name: 'Paint the wall', pic: ART.wall, tap: () => kit.recolour(wall(kit)) }] : [],
 });

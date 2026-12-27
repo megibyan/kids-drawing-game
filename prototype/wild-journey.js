@@ -319,6 +319,7 @@ function arrive(kit) {
   const V = kit.view;
   J.there = true;
   X.fx.free();
+  kit.plainView();
   J.cam = { p: V.cam.position.clone(), q: V.cam.quaternion.clone(), f: V.cam.fov };
   X.place.away(true);
   kit.world.add(J.land.group);

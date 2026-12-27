@@ -318,7 +318,7 @@ const CSS = `.xt.wk .col{position:absolute;top:calc(20px + var(--t,0px));display
 .xt.wk .col.l{left:calc(20px + var(--l,0px))}.xt.wk .col.r{right:calc(20px - var(--r,0px))}.xt.wk .wb{width:84px;height:84px;border-radius:26px;background:rgba(255,255,255,.92);flex:none;box-sizing:border-box}.xt.wk .wb svg,.xt.wk .wb img{max-width:74px;max-height:74px}
 .xt.wk .wb.on{box-shadow:0 0 0 6px #ffd257}.xt.wk .wb.back9{border:5px solid #ff9a2e;position:relative}.xt.wk .g{position:static;width:64px;height:64px;border-radius:32px}
 .xt.wk .time{position:relative;right:auto;top:auto;flex:none}.xt.wk .row{margin-bottom:var(--b,0px)}.xt.wk.short .row{left:calc(112px + var(--l,0px));right:calc(112px - var(--r,0px))}.xt.wk.wide9 .row{left:calc(8px + var(--l,0px));right:calc(8px - var(--r,0px))}
-.xt.wk.short .b.c{width:64px;height:64px}.xt.wk.short .b.t{width:78px;height:78px}.xt.wk.short.wide9 .row{gap:8px}.xt.wk .sign{width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.85);display:grid;place-items:center;flex:none}.xt.wk .col .sign{pointer-events:none}.xt.wk .g.beside{position:absolute;left:94px;top:10px}.xt.wk.first9 .tip{left:calc(20px + var(--l,0px));top:calc(112px + var(--t,0px))}.xt.wk .tip{left:calc(110px + var(--l,0px));top:calc(26px + var(--t,0px))}
+.xt.wk.short .b.c,.xt.wk.short .g{width:68px;height:68px}.xt.wk.short .b.t{width:78px;height:78px}.xt.wk.short.wide9 .row{gap:8px}.xt.wk .sign{width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.85);display:grid;place-items:center;flex:none}.xt.wk .col .sign{pointer-events:none}.xt.wk .g.beside{position:absolute;left:94px;top:10px}.xt.wk.first9 .tip{left:calc(20px + var(--l,0px));top:calc(112px + var(--t,0px))}.xt.wk .tip{left:calc(110px + var(--l,0px));top:calc(26px + var(--t,0px))}
 .xt.wk canvas.cover{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .7s}.xt.wk .b.dark,.xt.wk .b.sky{color:#fff}.xt.wk .b.pop{animation:wkpop .35s}
 .xt.wk .s,.xt.wk .g,.xt.wk .tip,.xt.wk .time{translate:none!important}@keyframes wkpop{40%{transform:scale(1.12)}}@media (prefers-reduced-motion:reduce){.xt.wk canvas.cover{transition:none}.xt.wk .b.pop{animation:none}}`;
 
@@ -384,7 +384,8 @@ export function createScreen(host, on) {
     H = 0,
     knob = -1,
     footAt = null,
-    changed = -1e4;
+    changed = -1e4,
+    slide = 270; // height of the bar for day and night
   const html = (b, base) =>
     b.br
       ? '<i class="br"></i>'
@@ -421,6 +422,9 @@ export function createScreen(host, on) {
     get view() {
       return view;
     },
+    get slide() {
+      return slide;
+    },
     /** when a button came up that was not there before */
     get changed() {
       return changed;
@@ -438,6 +442,9 @@ export function createScreen(host, on) {
       footAt = null;
       root.classList.toggle('port', w < h);
       root.classList.toggle('short', w > h && h < 720);
+      slide = w < h && h < 1000 ? 200 : 270; // on a low upright glass the column ends above the things on the ground
+      time.style.height = slide + 'px';
+      knob = -1;
       Object.assign(root.style, { width: w + 'px', height: h + 'px', transform: k === 1 ? '' : `scale(${k})` });
     },
     notch(n, k) {
@@ -482,12 +489,12 @@ export function createScreen(host, on) {
       return footAt;
     },
     rect(id) {
-      const e = root.querySelector(id === 'time' ? '[data-time]' : `[data-act="${id}"]`); // the slider for day and night is no button
+      const e = root.querySelector(id === 'time' ? '[data-time]' : id === 'full' ? '[data-sign]' : `[data-act="${id}"]`); // the slider for day and night is no button
       if (!e || !e.offsetWidth) return null;
       const r = e.getBoundingClientRect(),
         o = root.getBoundingClientRect(),
         k = W / o.width;
-      return { x: (r.left - o.left) * k, y: (r.top - o.top) * k, w: r.width * k, h: r.height * k };
+      return { x: (r.left - o.left) * k, y: (r.top - o.top) * k, w: r.width * k, h: r.height * k, off: e.style.visibility === 'hidden' };
     },
     pulse(id) {
       if (was.pulse === id) return;
@@ -516,7 +523,7 @@ export function createScreen(host, on) {
       if (Math.abs(t - knob) < 0.002) return;
       knob = t;
       const k = time.firstChild;
-      k.style.top = `${3 + (1 - t) * 186}px`;
+      k.style.top = `${3 + (1 - t) * (slide - 84)}px`;
       k.classList.toggle('night', t < 0.08);
       k.style.background =
         t > 0.3 ? `radial-gradient(circle,#fff6cf 0 30%,${t > 0.7 ? '#ffd23d' : '#ffa53d'} 62%)` : 'radial-gradient(circle at 68% 34%,#33437f 0 44%,#fff4cf 46%)';

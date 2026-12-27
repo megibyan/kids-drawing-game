@@ -102,7 +102,12 @@ While a play is open `t.data.home` remembers where everybody stood; it is taken 
 The children wear what they wear today, not what they wore then. Whoever was thrown away is left out.
 
 **Voice** off until a grown-up allows it; recordings stay on the device and are not part of the cloud save.
-- **Found where it is used:** a crossed microphone beside the red button. A tap brings the card for grown-ups (press and hold); after that a tap turns it
+- **The short way (`dress-talk.js`, stages `talk` and `said`):** a microphone in the first row, and among the buttons of a doll that was tapped. The doll
+  listens (head to one side, looks at the child), 12 s at most; it stops by the red square or 1.5 s after the last word, and the doll says it at once, without
+  the rests before and behind. One tap says it again, one records anew, a tap on another doll lets that one say it. One recording (`doll-said`) that the next
+  one replaces; it is deleted on the way back to the first row. Check: `t_talk.mjs walk|rest|ways|no`.
+- **Crossed means refused or switched off** (`voiceNo`), never "not asked yet": the owner twice did not find a microphone that looked switched off.
+- **Found where it is used:** a microphone beside the red button. A tap brings the card for grown-ups (press and hold); after that a tap turns it
   on or off (`voiceRest`, kept on this device). The switch behind the gear takes the permission back.
 - **Seen while recording:** a microphone beside the red square grows with the loudness; the doll that is led (else the child) moves its mouth, with a bubble
   beside it. If the microphone stops by itself, the sign is crossed. Without a sign nothing is recorded: door, card, panel and turning end it.

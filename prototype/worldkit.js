@@ -18,6 +18,8 @@
      touch(type, p, kit)   'down' | 'move' | 'up' on empty ground (p = [x, y] logical px); return true if you used it
      rest(kit)         the place stands still from now on: the door or the photo card is before it
      hands(type, id, p, kit) 'down' | 'move' | 'up' | 'cancel' of every finger, several at once; true at 'down' keeps that finger from the kit
+     framed           modes in which the kit moves the whole picture clear of its buttons, default ['play', 'chosen']; false: the world looks after it itself
+     subject(kit)     -> thing that has to be seen whole in the world's own framed modes
      samples(kit)     -> [Object3D] with every material that appears later, built quietly beforehand
      drop(thing, p, kit)   a carried thing is let go; return true if you used it (e.g. fruit fed to an animal)
      voice: true      the grown-ups' panel gets the switch for recording voices (voice.js); default false. kit.askVoice(then) asks for it on a card
@@ -505,11 +507,172 @@ function run(def, host, env) {
     toPaper = ([a, b], P = paper()) => [(a - P.x) / P.r, (P.y - b) / P.r];
   function setCam() {
     const C = def.camera ? def.camera(port, W, H) : { from: [0, 3, port ? 13 : 11], at: [0, port ? 1.9 : 1.5, 0] };
-    V.cam.fov = C.fov || (port ? 38 : 32);
+    fov9 = C.fov || (port ? 38 : 32);
+    V.cam.fov = fov9;
     V.cam.position.set(...C.from);
     V.cam.lookAt(...C.at);
     V.cam.updateProjectionMatrix();
     V.cam.updateMatrixWorld(true);
+    if (FRAMED) showView();
+  }
+
+  // ---- the free part of the glass. The camera stays where the world has put it; the whole picture is only moved aside and made a little smaller,
+  // so that what a child can touch lies between the buttons that are really there. Nothing is moved in the place itself.
+  const FRAMED = def.framed === false ? null : def.framed || ['play', 'chosen'],
+    view9 = { z: 1, x: 0, y: 0, vz: 0, vx: 0, vy: 0 }; // share of the size, and logical px to the right and down
+  let fov9 = 32,
+    goal9 = { z: 1, x: 0, y: 0 },
+    key9 = '',
+    lookAt9 = 0,
+    long9 = 0;
+  function showView() {
+    const c = V.cam,
+      v = view9;
+    if (c.view && c.view.enabled && c.view.width !== W && c.view.width !== c.view.w9) return; // somebody else shows a part of the picture (store/page.js)
+    c.fov = (Math.atan(Math.tan((fov9 * Math.PI) / 360) / v.z) * 360) / Math.PI;
+    c.setViewOffset(W, H, -v.x, -v.y, W, H); // brings the projection up to date too
+    c.view.w9 = W;
+  }
+  /** At once back to the picture as the world means it, for whoever takes the camera over. */
+  function plainView() {
+    Object.assign(view9, { z: 1, x: 0, y: 0, vz: 0, vx: 0, vy: 0 });
+    goal9 = { z: 1, x: 0, y: 0 };
+    key9 = '';
+    if (V) showView();
+  }
+  const boxesNow = () =>
+    [...ui.taps.keys(), 'time', 'full']
+      .map((k) => ui.rect(k))
+      .filter((r) => r && !r.off && r.w)
+      .map((r) => [r.x - 4, r.y - 4, r.x + r.w + 4, r.y + r.h + 4]);
+  /** How much of a box on the glass (middle, half sizes) lies under buttons or outside, 0..1. */
+  function coverer(B) {
+    const C = 12,
+      n = Math.ceil(W / C),
+      m = Math.ceil(H / C),
+      S = new Float32Array((n + 1) * (m + 1));
+    for (let j = 0; j < m; j++)
+      for (let i = 0; i < n; i++) {
+        const a = (i + 0.5) * C,
+          b = (j + 0.5) * C,
+          on = B.some((r) => a > r[0] && a < r[2] && b > r[1] && b < r[3]) ? 1 : 0;
+        S[(j + 1) * (n + 1) + i + 1] = on + S[j * (n + 1) + i + 1] + S[(j + 1) * (n + 1) + i] - S[j * (n + 1) + i];
+      }
+    return (X, Y, w, h) => {
+      const x0 = clamp(Math.round((X - w) / C), 0, n),
+        x1 = clamp(Math.round((X + w) / C), 0, n),
+        y0 = clamp(Math.round((Y - h) / C), 0, m),
+        y1 = clamp(Math.round((Y + h) / C), 0, m),
+        all = Math.max(1, ((4 * w * h) / (C * C))),
+        in9 = (x1 - x0) * (y1 - y0),
+        q = S[y1 * (n + 1) + x1] - S[y0 * (n + 1) + x1] - S[y1 * (n + 1) + x0] + S[y0 * (n + 1) + x0];
+      return clamp(1 - (in9 - q) / all);
+    };
+  }
+  /** What a move of the picture costs: things that stay hidden, and the move itself. from: rather stay near this one. */
+  const coster = (B, L, from) => {
+    const hid = coverer(B);
+    return (z, x, y) => {
+      let c = (from ? 1.2 : 2.2) * (1 - z) + (from ? 0.0012 * Math.hypot(x - from.x, y - from.y) + 0.0006 * Math.hypot(x, y) : 0.0014 * Math.hypot(x, y));
+      for (const q of L) {
+        const a = hid(W / 2 + (q.x - W / 2) * z + x, H / 2 + (q.y - H / 2) * z + y, q.w * z, q.h * z);
+        c += q.k * (a + 3 * Math.max(0, a - 0.12));
+      }
+      return c;
+    };
+  };
+  function bestOf(cost) {
+    const home = [cost(1, 0, 0), 1, 0, 0];
+    let best = home;
+    const D = Math.max(18, W / 24);
+    for (const z of [1, 0.95, 0.9, 0.85, 0.8, 0.76])
+      for (let i = -3; i <= 3; i++)
+        for (let j = -9; j <= 9; j++) {
+          const s = cost(z, i * D, j * D);
+          if (s < best[0]) best = [s, z, i * D, j * D];
+        }
+    return home[0] - best[0] > 0.12 ? best : home; // for a trifle nothing moves
+  }
+  /** For a world with a camera of its own: L = boxes on the glass { x, y, w, h (half), k: weight }, more = other places that are taken.
+      Answers how the picture had to be changed about the middle of the glass: { z: size, x, y: to the right and down }. */
+  function clearView(L, more = []) {
+    const [, z, x, y] = bestOf(coster([...boxesNow(), ...more], L, null));
+    return { z, x, y };
+  }
+  const subject = () => (stage === 'play' ? null : (stage === 'chosen' && chosen) || (def.subject && guard(() => def.subject(kit))) || null);
+  let was9 = null;
+  /** What it is about is still on its way (a friend comes close): the picture waits for it, a second at most. */
+  function strolls() {
+    const t = subject(),
+      f = t && frameOf(t),
+      a = f && [(f.x - view9.x) / view9.z, (f.y - view9.y) / view9.z, t.id],
+      o = was9;
+    was9 = a && { a, n: o && o.a[2] === t.id ? o.n + 1 : 0 };
+    if (!a || !o || o.a[2] !== t.id) return !!a;
+    if (was9.n < 60 && Math.hypot(a[0] - o.a[0], a[1] - o.a[1]) > 1.5) return true;
+    was9 = null;
+    return false;
+  }
+  function lookFor() {
+    const v = view9,
+      me = subject(),
+      B = boxesNow(),
+      key = [stage, me && me.id, things.length, W, H, ...B.map((r) => r.map(Math.round))].join(),
+      fresh = key !== key9;
+    if (!B.length) return;
+    const L = [];
+    for (const t of things) {
+      const f = frameOf(t);
+      if (!f || !(f.w > 0) || !bodies.get(t.id).root.visible) continue;
+      // as it lies in the picture that is not moved
+      const q = { x: W / 2 + (f.x - v.x - W / 2) / v.z, y: H / 2 + (f.y - v.y - H / 2) / v.z, w: f.w / v.z, h: f.h / v.z, k: t.kind === 'path' ? 0.1 : 1 };
+      if (me) q.k = t === me ? 9 : q.k * 0.12;
+      if (t === me && canOf(t).size) L.push({ ...q, w: q.w + 40, h: q.h + 40, k: 2 }); // its handle
+      L.push(q);
+    }
+    const cost = coster(B, L, me ? goal9 : null),
+      [bs, ...best] = bestOf(cost);
+    // Somebody who only walks past a button moves no picture: it follows when the buttons change, or when something stays hidden for a while.
+    const now9 = cost(goal9.z, goal9.x, goal9.y);
+    long9 = !fresh && now9 - bs > (me ? 0.7 : 0.4) ? long9 + 1 : 0;
+    if (fresh ? now9 - bs > 0.04 || !me : long9 > 1) {
+      goal9 = { z: best[0], x: best[1], y: best[2] };
+      long9 = 0;
+    }
+    key9 = key;
+  }
+  function stepView(dt) {
+    if (!FRAMED || !V || stage === 'draw' || stage === 'paint' || down) return; // under a finger, and under a drawing, nothing moves
+    const v = view9;
+    if (!FRAMED.includes(stage)) {
+      goal9 = { z: 1, x: 0, y: 0 };
+      key9 = '';
+    } else if (now > lookAt9 && !strolls()) {
+      lookAt9 = now + 1.2;
+      lookFor();
+    }
+    if (calm) {
+      if (v.z === goal9.z && v.x === goal9.x && v.y === goal9.y) return;
+      Object.assign(v, goal9);
+    } else {
+      // a soft spring without overshoot
+      const w = 6.5;
+      let still = 1;
+      for (const [k, e] of [['z', 0.0004], ['x', 0.2], ['y', 0.2]]) {
+        const u = 'v' + k,
+          d = goal9[k] - v[k];
+        if (!d && !v[u]) continue;
+        still = 0;
+        v[u] += (w * w * d - 2 * w * v[u]) * dt;
+        v[k] += v[u] * dt;
+        if (Math.abs(goal9[k] - v[k]) < e && Math.abs(v[u]) < e * 10) {
+          v[k] = goal9[k];
+          v[u] = 0;
+        }
+      }
+      if (still) return;
+    }
+    showView();
   }
   function paintCover() {
     const c = ui.cover,
@@ -1173,9 +1336,9 @@ function run(def, host, env) {
       }
       world.visible = stuff.visible = false;
     }
-    work.g.position.set((P.x - W / 2) / u, (H / 2 - P.y) / u, -D);
+    work.g.position.set((P.x - view9.x - W / 2) / u, (H / 2 - P.y + view9.y) / u, -D); // the picture may be moved aside, the table is not
     work.scale = (P.r * 0.9) / u;
-    work.wall.position.set(0, 0, -D - 3);
+    work.wall.position.set((-view9.x / u) * ((D + 3) / D), (view9.y / u) * ((D + 3) / D), -D - 3);
     work.wall.scale.set((W / u) * 1.7, (H / u) * 1.7, 1);
   }
   /** A small picture made soft by drawing it over itself: canvas `filter` does nothing in WebKit, so not on any iPhone. */
@@ -1432,6 +1595,7 @@ function run(def, host, env) {
       say();
     },
     pattern: (k) => {
+      if (!work) return; // the table has just been left
       mark();
       const g = work.art.tex.getContext('2d');
       g.save();
@@ -1736,6 +1900,7 @@ function run(def, host, env) {
       if (def.right) R.push(...(guard(() => def.right(kit)) || []));
     }
     ui.right(R);
+    lookAt9 = 0; // other buttons, another free part of the glass
     showPanel();
     if (work && Math.abs(ui.footTop() - was) > 2) seat();
   }
@@ -1921,7 +2086,7 @@ function run(def, host, env) {
     }
     if (panel === 'voice') {
       ui.panel(
-        `<div class="veil" data-close><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr("The child's own voice in the play")}</h3><p>${tr('Your child plays a scene with the fingers and speaks for the dolls. Afterwards the dolls speak with the voice of your child.')}</p><p>${tr('The microphone listens only after the red button and until the red square, 30 seconds at most. All that time a microphone is seen moving.')}</p><p>${tr('Recordings stay on this device. Behind the gear you can switch the microphone off again and delete them all.')}</p>${noVoice ? `<p><b>${tr('The microphone is not allowed. You can change that in the settings of this device.')}</b></p>` : ''}</div>
+        `<div class="veil" data-close><section class="card" role="dialog" aria-label="${tr('For grown-ups')}"><h2>${tr('For grown-ups')}</h2><div class="mid"><h3>${tr("The child's own voice in the play")}</h3><p>${tr('Your child speaks, and the doll says it back at once in the voice of your child. In a play the dolls speak with that voice, too.')}</p><p>${tr('The microphone listens only after a tap on the microphone or the red button and until the red square, 30 seconds at most. All that time a microphone is seen moving.')}</p><p>${tr('Recordings stay on this device. Behind the gear you can switch the microphone off again and delete them all.')}</p>${noVoice ? `<p><b>${tr('The microphone is not allowed. You can change that in the settings of this device.')}</b></p>` : ''}</div>
         <div class="end"><button class="ok x" data-act="voice-no">${tr('Not now')}</button><button class="ok" data-act="voice-yes">${tr('Press and hold to allow')}</button></div></section></div>`,
         [button('voice-no', '', '', closePanel), button('voice-yes', '', '', () => ding(2, 0, 0.05), { hold: () => voiceSwitch(true) })],
       );
@@ -2876,7 +3041,7 @@ function run(def, host, env) {
   function setTime(e) {
     const b = ui.time.getBoundingClientRect(),
       o = tGoal;
-    tGoal = clamp(1 - (((e.clientY - b.top) / b.height) * 270 - 38) / 194);
+    tGoal = clamp(1 - (((e.clientY - b.top) / b.height) * ui.slide - 38) / (ui.slide - 76));
     if (Math.floor(o * 8) !== Math.floor(tGoal * 8)) ding(Math.round(tGoal * 9), 0, 0.05);
   }
   function onKey(e) {
@@ -2944,6 +3109,7 @@ function run(def, host, env) {
           moveBody(t, b, r);
         }
         if (def.step) guard(() => def.step(r, now, kit));
+        guard(() => stepView(r));
       }
       if (work && work.m) {
         const k = clamp((now - work.born) / 0.7),
@@ -3154,6 +3320,7 @@ function run(def, host, env) {
     layout();
     if (V && !lost) {
       V.resize(W, H, dpr * K);
+      if (FRAMED) plainView(); // other buttons, another format: looked for anew
       setCam();
       if (was !== port && place && place.turn) guard(() => place.turn(port));
     }
@@ -3214,7 +3381,19 @@ function run(def, host, env) {
     jump,
     frameOf,
     fromUnder,
+    /** (x, y, half width, half height) of a box on the glass -> how much of it lies under buttons or beside the glass, 0..1. */
+    hidden: () => coverer(boxesNow()),
     edge,
+    plainView,
+    clearView,
+    /** How the world itself sees its place, before the picture is moved clear of the buttons: for "how far does the glass reach". */
+    get fov() {
+      return FRAMED ? fov9 : V.cam.fov;
+    },
+    /** The picture is on its way to another place on the glass. */
+    get moving() {
+      return !!FRAMED && (lookAt9 === 0 || Math.hypot(goal9.x - view9.x, goal9.y - view9.y) > 3 || Math.abs(goal9.z - view9.z) > 0.01);
+    },
     paper,
     prewarm: (l) => V && V.prewarm(l),
     hero: (m) => V.hero(m),
@@ -3521,6 +3700,7 @@ function run(def, host, env) {
               return [...glass(P.x, P.y), Math.round(P.r * K)];
             })()
           : null,
+      view: FRAMED ? [view9.z, view9.x, view9.y].map(r3) : null,
       grip: (() => {
         const g = gripOf();
         return g ? glass(...g.k) : null;

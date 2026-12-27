@@ -18,6 +18,31 @@ const DINO = [hand([...FRIENDS.longneck.body, FRIENDS.longneck.body[0]].map(([x,
 /** The land of the dinosaurs begins with an egg on the table: past it, into the open. */
 const past = async (T) => { await T.act('done'); await T.z(500); await T.ev(`(()=>{ST.clear();G.kit.tray(null);G.kit.mode('play');return 0})()`); };
 export const SCENES = {
+  // header and search picture: the dinosaur from the side, three pictures of the same moment: with it, without it, and only its shape. half.mjs joins them
+  wide: {
+    world: 'wild',
+    async run(T, o) {
+      await past(T);
+      await T.ev(`(()=>{const k=G.kit,{wob,shut,art,bars,spots}=ST,F=${J(FRIENDS)},D=${J(DINO)};
+        const add=(want,x,z,s,c,paint)=>k.add('friend',{x,z,s,data:{want,out:1},parts:{body:art([wob(shut(F[want].body),.016,x)],c,paint)}});
+        const long=k.add('friend',{x:0,z:1,s:${o.dev==='head'?1.55:1.45},data:{want:'longneck',out:1},parts:{body:art(D,'#38cfa0',(g)=>{for(const [i,c] of [[1,'#ffe14a'],[2,'#ff9d3d'],[3,'#ffe14a']]){g.fillStyle=c;g.beginPath();D[i].forEach(([x,y])=>g.lineTo(x,y));g.fill()}})}});
+        const uni=add('unicorn',.7,1,1.15,'#fff4fb',spots('#ff9fd0',[[-.3,-.05],[-.05,.05,.8],[-.45,.05,.7]],.07));
+        const three=add('threehorn',.2,-1,1.2,'#ff9a4a',bars('#d9581c',[[-.45,.2,-.42,0],[-.25,.28,-.22,.05],[-.05,.28,-.02,.08]],.07));
+        window.H9={long,uni,three};return 0})()`);
+      await play(T);
+      await T.ev('ST.quiet(true);0');
+      await settle(T, 1500);
+      await T.ev(`(()=>{const {long,uni,three}=H9;ST.stand(long,${o.dev === 'head' ? '-.15' : '-.2'},2.6,.12);ST.stand(uni,${o.dev === 'head' ? '2.45,2.5' : '2.3,2.5'},Math.PI/2+.75);ST.stand(three,1.35,.9,Math.PI/2+.45);ST.crop(${o.dev === 'head' ? '[.505,.665,1.25]' : '[.505,.665,1.2]'});return 0})()`);
+      await settle(T, 900);
+      await T.ev('CLK.hold();0');
+      const still = () => T.ev('(async()=>{for(let i=0;i<4;i++){await CLK.step(0);await CLK.sleep(60)}return 0})()');
+      await still(); await o.shot('wide-a');
+      await T.ev('H9.root=G.kit.body(H9.long).root;H9.root.visible=false;0');
+      await still(); await o.shot('wide-b');
+      await T.ev(`(()=>{H9.root.visible=true;const s=G.kit.scene;const keep=new Set();for(let q=H9.root;q;q=q.parent)keep.add(q);const walk=(q)=>{for(const c of q.children){if(c===H9.root||c.isLight||c.isCamera)continue;if(keep.has(c))walk(c);else c.visible=false}};walk(s);s.background=null;s.fog=null;return 0})()`);
+      await still(); await o.shot('wide-m');
+    },
+  },
   '1a': {
     world: 'wild',
     async run(T, o) {
@@ -83,7 +108,7 @@ export const SCENES = {
         const cat=add('animal','cat',A,1,1.3,P?.95:1.2,{c:'#ffa74a',paint:bars('#e06a1c',[[-.05,.2,-.02,-.02],[.15,.2,.16,-.02],[.34,.2,.36,0],[-.7,.55,-.68,.42],[-.52,.55,-.52,.42]],.07)});
         const rab=add('animal','rabbit',A,.2,.2,P?1.05:1.15,{c:'#ffffff',paint:spots('#ff9fc6',[[.1,-.1],[.35,.02],[.5,-.25],[-.4,.7,.8]],.1)});
         const duck=add('animal','duck',A,-1.2,1.4,P?.62:.85,{c:'#ffd84a'});
-        add('fly','peacock',W,.2,1,.9,{a:.01});add('fly','blue',W,-.4,.8,.8,{a:.01});
+        add('fly','peacock',W,.2,1,.9,{a:.01});add('fly','blue',W,${o.dev === 'duo' ? '-1.3,1.2' : '-.4,.8'},.8,{a:.01});
         window.H9={cat,rab,duck,sw};return 0})()`);
       await play(T);
       await T.ev('ST.quiet(true);0');
@@ -91,7 +116,7 @@ export const SCENES = {
       await T.ev(`(()=>{const {rab,sw}=H9,S=G.kit.garden.play;
         S.visits.push({t:sw.id,pet:rab.id,kind:'swing',phase:'go',called:true,w:6,a:0,goal:[0,0]});return 0})()`);
       await T.z(2500);
-      await T.ev(`(()=>{const {cat,duck}=H9;ST.stand(cat,${o.pad ? '.95,4.6' : '.42,5.0'},Math.PI/2+.75);ST.stand(duck,${o.pad ? '-1.35,4.6' : '-.72,4.9'},Math.PI/2-.7);ST.crop(${o.pad ? '[.5,.445,.97]' : '[.5,.485,.94]'});return 0})()`);
+      await T.ev(`(()=>{const {cat,duck}=H9;ST.stand(cat,${o.pad ? '.95,4.6' : '.42,5.0'},Math.PI/2+.75);ST.stand(duck,${o.dev === 'duo' ? '-1.12,4.5' : o.pad ? '-1.35,4.6' : '-.72,4.9'},Math.PI/2-.7);ST.crop(${o.dev === 'duo' ? '[.49,.42,1.04]' : o.pad ? '[.5,.445,.97]' : '[.5,.485,.94]'});return 0})()`);
       await settle(T, 900);
       await o.shot(o.name);
     },
@@ -125,7 +150,7 @@ export const SCENES = {
     world: 'xmas',
     fine: true,
     // the tree as the game keeps it: the line of the tree, toys drawn by a small hand with their paint, where each one hangs
-    seed: `(()=>{
+    seed: `localStorage.setItem('play-help',JSON.stringify({tidy:.12,guide:false}));(()=>{
       const TAU=6.2832,GA=2.39996,R=((s)=>()=>((s=(s*16807)%2147483647)/2147483647))(17),U=222.6;
       const wob=(p,a,q)=>{const o=[];for(let i=1;i<p.length;i++){const n=Math.max(1,Math.round(Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])/.09));for(let k=0;k<n;k++)o.push([p[i-1][0]+(p[i][0]-p[i-1][0])*k/n,p[i-1][1]+(p[i][1]-p[i-1][1])*k/n])}const w=o.map(([x,y],i)=>[Math.max(-1,Math.min(1,x+a*Math.sin(i*.6+q)+a*.4*Math.sin(i*1.9+q*2))),Math.max(-1,Math.min(1,y+a*Math.cos(i*.5+q*3)))]);w.push(w[0].slice());return w};
       const ring=(r,n=30)=>Array.from({length:n+1},(_,i)=>[Math.sin(i/n*TAU)*r,Math.cos(i/n*TAU)*r]);
@@ -160,32 +185,30 @@ export const SCENES = {
     })();`,
     async run(T, o) {
       T.ok('the tree is there', await T.until("G.debug().stage==='deco'", 20000));
-      await T.ev(`(()=>{const s=document.createElement('style');s.textContent='button,[data-act],[data-time],.row{visibility:hidden!important}';document.head.append(s);return 0})()`);
+      await T.ev(`(()=>{const s=document.createElement('style');s.textContent='button,[data-act],[data-time],.row{visibility:hidden!important}';document.head.append(s);for(const c of document.querySelectorAll('canvas'))if(!c.getContext('webgl2'))c.style.visibility='hidden';/* the sheet with the arrows that say: turn me */return 0})()`);
       await T.z(9000);
-      await o.shot(o.name, o.pad ? [0.48, 0.42, 0.74] : [0.5, 0.415, 0.86]);
+      await o.shot(o.name, o.dev === 'duo' ? [0.49, 0.395, 0.78] : o.pad ? [0.48, 0.42, 0.74] : [0.5, 0.415, 0.86]);
     },
   },
-  6: {
-    world: 'garden',
-    words: true,
-    seed: `localStorage.setItem('play-learn',JSON.stringify({age:'b',every:0,asked:true,steps:{b:{count:{step:0,run:0}}}}));`,
-    async run(T, o) {
-      await T.ev(`(()=>{const P=${!o.pad},k=G.kit,A=${J(ANIMALS)},TR=${J(TREES)},{wob,shut,art,bars,all,spots}=ST;ST.clear();
-        k.add('tree',{x:P?-.6:-1.2,z:-1.4,s:P?1.4:1.8,data:{want:'round',v:2,grown:1},parts:{body:art(TR.round.lines.map((l,i)=>wob(l,.014,i)),TR.round.tint||'#4fae4a')}});
-        k.add('animal',{x:.3,z:1.4,s:1.1,data:{want:'cat',v:2},parts:{body:art(A.cat.lines.map((l,i)=>wob(l,.012,i)),'#ff9a3d',bars('#e8641f',[[-.42,.12,-.4,-.1],[-.24,.14,-.22,-.1],[-.06,.13,-.04,-.1]],.06))}});return 0})()`);
-      await T.ev(`(()=>{const k=G.kit;k.choose(null);k.tray(null);k.mode('play');return 0})()`);
-      await T.z(400);
-      if (await T.has('back')) await T.act('back');
-      await settle(T, 1500);
-      // tasks come in turn: put them away until it is the one that counts, with a number that looks good
-      const got = await T.ev(`(async()=>{const L=G.learn,z=(ms)=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<150;i++){L.ask();const b=document.querySelector('.ln-b:last-of-type');if(b)b.click();await z(30);
-        const S=[...document.querySelectorAll('.ln .show')].pop(),n=S?S.querySelectorAll('.th').length:0;
-        if(S&&S.querySelectorAll('.heap').length===1&&!S.querySelector('.big,.tap')&&n===7)return n;
-        if(L.note)L.note.close();document.querySelectorAll('.ln').length&&await z(60)}return 0})()`);
-      if (!T.ok('a task that counts: ' + got, got > 0)) return;
-      await T.ev(`(()=>{const s=document.createElement('style');s.textContent='.xt [data-act],.xt .row,.xt .time,.xt [data-time],.xt button,[data-sign]{visibility:hidden!important}.ln *{animation:none!important}';document.head.append(s);return 0})()`);
-      await T.z(1500); // the place rests behind the card: to touch its size now would wipe it
-      await o.shot(o.name, o.pad ? [0.5, 0.42, 0.82] : [0.5, 0.485, 0.97]);
-    },
+};
+/** A little task. It comes in every world, so it is taken in the Christmas one, which is free: over the tree of scene 5, asked by something that hangs there. */
+SCENES[6] = {
+  world: 'xmas',
+  fine: true,
+  words: true,
+  // one toy is still in the child's hand: the friend who asks is always something drawn here
+  seed: SCENES[5].seed.replace('out:true', "out:id!=='cat'") + `localStorage.setItem('play-learn',JSON.stringify({age:'b',every:0,asked:true,steps:{b:{count:{step:0,run:0}}}}));`,
+  async run(T, o) {
+    T.ok('the tree is there', await T.until("G.debug().stage==='deco'", 20000));
+    await T.z(5000);
+    // tasks come in turn: put them away until it is the one that counts, with a number that looks good
+    const got = await T.ev(`(async()=>{const L=G.learn,z=(ms)=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<200;i++){L.ask();const b=document.querySelector('.ln-b:last-of-type');if(b)b.click();await z(30);
+      const S=[...document.querySelectorAll('.ln .show')].pop(),n=S?S.querySelectorAll('.th').length:0;
+      if(S&&S.querySelectorAll('.heap').length===1&&!S.querySelector('.big,.tap')&&n===7)return n;
+      if(L.note)L.note.close();document.querySelectorAll('.ln').length&&await z(60)}return 0})()`);
+    if (!T.ok('a task that counts: ' + got, got > 0)) return;
+    await T.ev(`(()=>{const s=document.createElement('style');s.textContent='button:not(.ln *),[data-act]:not(.ln *),[data-time]:not(.ln *),.row:not(.ln *){visibility:hidden!important}.ln *{animation:none!important}';document.head.append(s);for(const c of document.querySelectorAll('canvas'))if(!c.getContext('webgl2')&&!c.closest('.ln'))c.style.visibility='hidden';return 0})()`);
+    await T.z(2500);
+    await o.shot(o.name, o.dev === 'duo' ? [0.5, 0.5, 1] : o.pad ? [0.5, 0.42, 0.82] : [0.5, 0.485, 0.97]);
   },
 };

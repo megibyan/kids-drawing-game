@@ -79,7 +79,7 @@ const sizes = (b) => {
   return { s, w: (p.x1 - p.x0) * s, h: (p.y1 - p.y0) * s, half: b.c.plan.half * s, box: p, eye: b.c.face().eye };
 };
 /** How far the glass reaches to the side at the depth z. */
-const reach = (kit, z) => Math.tan((kit.cam.fov * PI) / 360) * (kit.W / kit.H) * (kit.cam.position.z - z);
+const reach = (kit, z) => Math.tan((kit.fov * PI) / 360) * (kit.W / kit.H) * (kit.cam.position.z - z);
 const ponds = (kit) => kit.things.filter((q) => q.kind === 'path' && q.data.pond && q.data.pts && kit.body(q));
 const pondSize = (q) => {
   const l = q.data.pts[0];

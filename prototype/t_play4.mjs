@@ -71,7 +71,7 @@ await T.act('story-ball');
 await z(600);
 await T.act('scene-0');
 await z(2300);
-T.ok('a crossed microphone beside the red button, nobody asked yet', (await T.has('mic')) && (await T.ev('__asks')) === 0);
+T.ok('a microphone beside the red button, not crossed, nobody asked yet', (await T.has('mic')) && !(await T.ev(`document.querySelector('[data-act="mic"]').innerHTML.includes('M9 9l30 30')`)) && (await T.ev('__asks')) === 0);
 if (what === 'walk') await T.pic('off');
 await T.act('mic');
 await z(400);

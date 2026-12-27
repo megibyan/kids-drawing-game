@@ -45,3 +45,5 @@ Additions since the start (nothing was renamed or removed)
 - Voices for plays: voice.js (its top says all). `voice: true` in the world puts the switch into the grown-ups' panel. Ask env.sound.on before voicePlay: a recording
   does not know the sound button. Test: node t_voice.mjs, node t_voice.mjs 402x874 no (refused). In a built page the functions are TreeLab.voice.
 - Check `touch` (kit_test.mjs) plays all this with real touch events: node kit_test.mjs kitdemo touch 402x874. T.finger(points, ms) is the finger.
+- The kit moves the finished picture clear of the buttons (`framed`, `subject`, `kit.fov`, `kit.plainView`, `kit.clearView`, `kit.hidden`): see docs/lessons/the-picture-gives-way-to-the-buttons.md.
+  Test: node t_cover.mjs <garden|wild|dress> <size> [play,chosen,hands,paper,trays] [pics].
