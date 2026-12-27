@@ -611,4 +611,6 @@ export default {
   'Purple ribbon': 'Lazo morado',
   'Pink ribbon': 'Lazo rosa',
   'White ribbon': 'Lazo blanco',
+  'What do the pictures do?': '¿Qué hacen los dibujos?',
+  'Fewer pictures': 'Menos imágenes',
 };

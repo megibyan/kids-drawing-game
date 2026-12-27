@@ -21,8 +21,10 @@ import { createShop } from './shop.js';
 import { swallow } from './tap.js';
 import { openShop, shopPart } from './shop-ui.js';
 import { langPart, setLang } from './lang-ui.js';
+import { openHints } from './hints.js';
 
 const LAST = 'world-last',
+  HINT = 'hint-seen',
   keyOf = (id) => `world-${id}-v1`;
 
 /** Christmas in the same form as the other worlds. Its save stays where it always was (grow-tree-v1, game.js). */
@@ -32,7 +34,7 @@ export const xmasWorld = {
   icon: () => '', // empty: the door shows the picture of the place the tree stands in; a rendered picture given here is used instead
   start(host, env) {
     const o = env.options || {},
-      h = game({ ...o, host, save: env.picture, cloud: env.cloud(), door: env.door, place: env.place, hidden: env.hidden, learn: env.learn });
+      h = game({ ...o, host, save: env.picture, cloud: env.cloud(), door: env.door, place: env.place, hidden: env.hidden, learn: env.learn, hint: env.hint });
     return {
       work: h.work,
       rest: h.rest,
@@ -122,6 +124,7 @@ export function worlds(options) {
     picture: save,
     door: open,
     learn: !!options.learn,
+    hint,
     cloud: () => cloud,
     health: (l) => {
       lines.push(l);
@@ -560,6 +563,18 @@ export function worlds(options) {
     bell.unlock();
     bell.ding(...a);
   };
+  /** The star was touched: it tells what the buttons do (hints.js). The bubble of a little task waits meanwhile. */
+  function hint() {
+    if (door || till || !here) return;
+    if (note) {
+      if (!note.bubble) return;
+      putAway();
+      ticks.again();
+    }
+    set(HINT, '1');
+    host.querySelectorAll('.new9').forEach((e) => e.classList.remove('new9'));
+    note = openHints(host, { box: here.box, notch: notch(), ding, sound: soundNow, done: () => (note = null) });
+  }
   function putAway() {
     const n = note;
     note = null;
@@ -621,6 +636,13 @@ export function worlds(options) {
       },
     });
   }
+  // Until somebody has touched the star it hops a little, once after each start, as soon as a place lies open
+  const star = setInterval(() => {
+    if (get(HINT)) return clearInterval(star);
+    if (!free() || !here) return;
+    clearInterval(star);
+    here.box.querySelector('.xt').classList.add('new9');
+  }, 1000);
   const tock = options.learn
     ? setInterval(() => {
         try {
@@ -671,6 +693,7 @@ export function worlds(options) {
       if (gear) gear.disconnect();
       if (shop) shop.stop();
       clearInterval(tock);
+      clearInterval(star);
       window.removeEventListener('learn-changed', change);
       putAway();
       if (bell && bell.close) bell.close();

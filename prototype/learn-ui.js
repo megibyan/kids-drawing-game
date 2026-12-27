@@ -144,7 +144,8 @@ export function offer(host, { notch = [0, 0, 0, 0], pic, open, gone }) {
   b.className = 'ln-b';
   b.dataset.act = 'learn';
   b.setAttribute('aria-label', tr('A little task'));
-  b.style.top = Math.max(14, notch[0] + 8) + 'px';
+  // on a narrow glass below the buttons at the top, which reach nearly to the middle
+  b.style.top = Math.max(14, notch[0] + 8) + (host.clientWidth < 500 ? 78 : 0) + 'px';
   b.innerHTML = pic ? `<img alt="" draggable="false" src="${pic}">` : SPARE[1];
   let over = false;
   const end = (f) => {

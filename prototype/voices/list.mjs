@@ -7,7 +7,9 @@ globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { SKILLS, makeTask } = await import('../learn.js'),
   { spoken } = await import('../learn-ui.js'),
   { plain } = await import('../say.js'),
-  { aloud } = await import('./numbers.mjs');
+  { aloud } = await import('./numbers.mjs'),
+  { names } = await import('./names.mjs'),
+  { t } = await import('../words.js');
 /** A made-up chance that is the same every time. The rarest text of all comes once in about 750 tasks of its step, and each step is asked for 60000 of them. */
 export function* tasks(each = 60000, seed = 7) {
   let s = seed;
@@ -27,6 +29,7 @@ export function* tasks(each = 60000, seed = 7) {
 export function texts(seed) {
   const all = new Set();
   for (const t of tasks(60000, seed)) for (const s of spoken(t)) all.add(plain(s));
+  for (const n of names()) all.add(plain(t(n)));
   return [...all].sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
 }
 if (import.meta.url === new URL(process.argv[1], 'file://').href) {

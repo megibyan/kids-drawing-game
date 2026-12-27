@@ -396,7 +396,7 @@ function run(def, host, env) {
   snd.setOn(sound);
   const ding = (i, when, vol, long) => snd.ding(i, when, vol, long),
     play = (n, o) => snd.play(n, o);
-  const ui = createScreen(host, { photo }),
+  const ui = createScreen(host, { photo, say: (tap) => (tap && ding(4), say()) }),
     { root, ink } = ui,
     x = ink.getContext('2d');
   let asleep = !!env.hidden, // nobody sees this world: it is being got ready, or it rests (worlds.js)
@@ -1843,7 +1843,7 @@ function run(def, host, env) {
     const was = ui.footTop();
     if (down && down.carry)
       ui.row([button('drop-bin', 'Throw it away', PIC.bin.replace(/width="76" height="76"/, 'width="104" height="104"'), () => {}, { bg: '#ffe3e3', big: 1 })]);
-    else ui.row(rowList());
+    else ui.row(rowList(), tray || stage === 'draw' || (stage === 'paint' && open9) || (def.whole && guard(() => def.whole(kit))) ? null : stage + (chosen ? chosen.id : ''));
     const L = [];
     if ((!busy || firstTime) && env.door)
       L.push(
@@ -1863,6 +1863,7 @@ function run(def, host, env) {
           { cls: 'back9' },
         ),
       );
+    if (env.hint && stage !== 'draw' && !(def.bare && guard(() => def.bare(kit)))) L.push(button('hint9', 'What do the pictures do?', PIC.hint, env.hint, { cls: 'hint9' }));
     if (stage === 'draw' && helpable(partOf(job))) L.push(helpButton());
     if (!busy && def.left) L.push(...(guard(() => def.left(kit)) || []));
     if (full) L.push({ id: 'full', node: ui.sign });
@@ -2710,6 +2711,7 @@ function run(def, host, env) {
     }
     if (e.target.closest && e.target.closest('[data-time]')) {
       e.preventDefault();
+      if (ui.sun.touch()) return void ding(4);
       down = { id: e.pointerId, time: 1 };
       setTime(e);
       return;

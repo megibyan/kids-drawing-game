@@ -611,4 +611,6 @@ export default {
   'Purple ribbon': 'Nastro viola',
   'Pink ribbon': 'Nastro rosa',
   'White ribbon': 'Nastro bianco',
+  'What do the pictures do?': 'Che cosa fanno le immagini?',
+  'Fewer pictures': 'Meno immagini',
 };

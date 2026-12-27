@@ -55,7 +55,7 @@ const T = await open({
   },
   rows = () =>
     T.ev(
-      `(()=>{const l=[...document.querySelectorAll('.row button')].map(b=>[b.dataset.act,b.getBoundingClientRect()]);return {n:l.length,rows:new Set(l.map(q=>Math.round(q[1].top/12))).size,seen:l.every(([,r])=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight),first:Math.min(...l.map(q=>q[1].top)),talk:(l.find(q=>q[0]==='talk')||[0,{top:-1}])[1].top}})()`,
+      `(()=>{const l=[...document.querySelectorAll('.row button:not(.in9)')].map(b=>[b.dataset.act,b.getBoundingClientRect()]);return {n:l.length,rows:new Set(l.map(q=>Math.round(q[1].top/12))).size,seen:l.every(([,r])=>r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight),first:Math.min(...l.map(q=>q[1].top)),talk:(l.find(q=>q[0]==='talk')||[0,{top:-1}])[1].top}})()`,
     ),
   // the test tells at once what was played: every voice that begins
   played = () => T.ev('__played');

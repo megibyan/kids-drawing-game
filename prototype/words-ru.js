@@ -611,4 +611,6 @@ export default {
   'Purple ribbon': 'Фиолетовая лента',
   'Pink ribbon': 'Розовая лента',
   'White ribbon': 'Белая лента',
+  'What do the pictures do?': 'Что делают картинки?',
+  'Fewer pictures': 'Меньше картинок',
 };

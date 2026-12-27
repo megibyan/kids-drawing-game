@@ -47,3 +47,6 @@ Additions since the start (nothing was renamed or removed)
 - Check `touch` (kit_test.mjs) plays all this with real touch events: node kit_test.mjs kitdemo touch 402x874. T.finger(points, ms) is the finger.
 - The kit moves the finished picture clear of the buttons (`framed`, `subject`, `kit.fov`, `kit.plainView`, `kit.clearView`, `kit.hidden`): see docs/lessons/the-picture-gives-way-to-the-buttons.md.
   Test: node t_cover.mjs <garden|wild|dress> <size> [play,chosen,hands,paper,trays] [pics].
+
+## One row on a phone, and the star
+`ui.row(list, key)` folds the row to one line on a phone; `key` names the row, so that it stays open while it is the same one. `null` never folds (things to choose from). `def.whole` keeps the rows of a world whole. Reserved button names: `more9` (the folder), `hint9` (the star, hints.js). The star reads `aria-label`: the label says what the button does.

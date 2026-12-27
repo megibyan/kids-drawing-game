@@ -611,4 +611,6 @@ export default {
   'Purple ribbon': 'Ruban violet',
   'Pink ribbon': 'Ruban rose',
   'White ribbon': 'Ruban blanc',
+  'What do the pictures do?': 'Que font les images ?',
+  'Fewer pictures': 'Moins d’images',
 };

@@ -204,6 +204,7 @@ export async function open({
     has: async (a) => !!(await T.rect(a)),
     async act(a) {
       if (['back', 'ready', 'unline'].includes(a) && (await T.has('want-free'))) await T.free();
+      if (!(await T.has(a)) && (await ev(`!!document.querySelector('.in9[data-act="${a}"]')`))) await T.act('more9'), await z(250); // on a phone it lies in the folder (fold.js)
       if (!(await T.until(() => T.has(a), 3000))) throw Error('no button ' + a);
       await z(330);
       await T.until(`!G.resting||!G.resting('${a}')`, 1500); // a button that came up under the finger rests for a moment
@@ -806,6 +807,7 @@ export const CHECKS = {
     // what a child critic with a real finger ran into
     await T.s('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
     const press = async (id) => {
+        if (!(await T.has(id)) && id !== 'more9' && (await T.has('more9')) && (await T.ev(`!!document.querySelector('.in9[data-act="${id}"]')`))) await press('more9'), await z(250);
         if (!(await T.until(() => T.has(id), 3000))) throw Error('no button ' + id);
         await z(330);
         await T.until(`!G.resting||!G.resting('${id}')`, 1500);

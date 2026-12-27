@@ -611,4 +611,6 @@ export default {
   'Purple ribbon': '紫色丝带',
   'Pink ribbon': '粉色丝带',
   'White ribbon': '白色丝带',
+  'What do the pictures do?': '这些图片有什么用？',
+  'Fewer pictures': '收起图片',
 };

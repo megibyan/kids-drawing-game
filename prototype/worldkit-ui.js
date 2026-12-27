@@ -1,6 +1,7 @@
 // The screen of a world: buttons, trays, the ink on top, the cover while a place is being made. Same style as ui.js.
 import { screen, COLORS } from './ui.js';
 import { FINISHES, finishIcons } from './finish.js';
+import { foldRow, isSmall, sunBar, FOLD_CSS, HINT_PIC } from './fold.js';
 import { t as tr } from './words.js';
 const TAU = Math.PI * 2;
 
@@ -22,6 +23,7 @@ export const PIC = {
       '<circle cx="36" cy="18" r="5" fill="#6fb7ff"/><path d="M7 22h34l-3 19H10z" fill="#ffb066" stroke="#1b2a63" stroke-width="2.600" stroke-linejoin="round"/><path d="M5 22h38" stroke="#1b2a63" stroke-width="3" stroke-linecap="round"/>',
     58,
   ), // a toy box heaped to the brim
+  hint: HINT_PIC,
   gear: line(
     '<circle cx="24" cy="24" r="7"/><path d="M24 6v6M24 36v6M6 24h6M36 24h6M11.300 11.300l4.200 4.200M32.500 32.500l4.200 4.200M36.700 11.300l-4.200 4.200M15.500 32.500l-4.200 4.200"/>',
     30,
@@ -318,7 +320,7 @@ const CSS = `.xt.wk .col{position:absolute;top:calc(20px + var(--t,0px));display
 .xt.wk .col.l{left:calc(20px + var(--l,0px))}.xt.wk .col.r{right:calc(20px - var(--r,0px))}.xt.wk .wb{width:84px;height:84px;border-radius:26px;background:rgba(255,255,255,.92);flex:none;box-sizing:border-box}.xt.wk .wb svg,.xt.wk .wb img{max-width:74px;max-height:74px}
 .xt.wk .wb.on{box-shadow:0 0 0 6px #ffd257}.xt.wk .wb.back9{border:5px solid #ff9a2e;position:relative}.xt.wk .g{position:static;width:64px;height:64px;border-radius:32px}
 .xt.wk .time{position:relative;right:auto;top:auto;flex:none}.xt.wk .row{margin-bottom:var(--b,0px)}.xt.wk.short .row{left:calc(112px + var(--l,0px));right:calc(112px - var(--r,0px))}.xt.wk.wide9 .row{left:calc(8px + var(--l,0px));right:calc(8px - var(--r,0px))}
-.xt.wk.short .b.c,.xt.wk.short .g{width:68px;height:68px}.xt.wk.short .b.t{width:78px;height:78px}.xt.wk.short.wide9 .row{gap:8px}.xt.wk .sign{width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.85);display:grid;place-items:center;flex:none}.xt.wk .col .sign{pointer-events:none}.xt.wk .g.beside{position:absolute;left:94px;top:10px}.xt.wk.first9 .tip{left:calc(20px + var(--l,0px));top:calc(112px + var(--t,0px))}.xt.wk .tip{left:calc(110px + var(--l,0px));top:calc(26px + var(--t,0px))}
+.xt.wk.port.wide9 .row{left:4px;right:4px}.xt.wk.short .b.c,.xt.wk.short .g{width:68px;height:68px}.xt.wk.short .b.t{width:78px;height:78px}.xt.wk.short.wide9 .row{gap:8px}.xt.wk .sign{width:64px;height:64px;border-radius:20px;background:rgba(255,255,255,.85);display:grid;place-items:center;flex:none}.xt.wk .col .sign{pointer-events:none}.xt.wk .g.beside{position:absolute;left:94px;top:10px}.xt.wk .wb.hint9{position:absolute;left:94px;top:0}.xt.wk.first9 .tip{left:calc(20px + var(--l,0px));top:calc(112px + var(--t,0px))}.xt.wk .tip{left:calc(110px + var(--l,0px));top:calc(26px + var(--t,0px))}
 .xt.wk canvas.cover{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:opacity .7s}.xt.wk .b.dark,.xt.wk .b.sky{color:#fff}.xt.wk .b.pop{animation:wkpop .35s}
 .xt.wk .s,.xt.wk .g,.xt.wk .tip,.xt.wk .time{translate:none!important}@keyframes wkpop{40%{transform:scale(1.12)}}@media (prefers-reduced-motion:reduce){.xt.wk canvas.cover{transition:none}.xt.wk .b.pop{animation:none}}`;
 
@@ -327,7 +329,7 @@ export function createScreen(host, on) {
   if (!document.getElementById('wk-css')) {
     const s = document.createElement('style');
     s.id = 'wk-css';
-    s.textContent = CSS;
+    s.textContent = CSS + FOLD_CSS;
     document.head.append(s);
   }
   const root = document.createElement('div');
@@ -386,6 +388,32 @@ export function createScreen(host, on) {
     footAt = null,
     changed = -1e4,
     slide = 270; // height of the bar for day and night
+  let foldable = false,
+    small9 = false,
+    open9 = null, // where the folder is laid out: the key of the row it belongs to
+    key9 = '';
+  const sun = sunBar(root, () => {
+    footAt = null;
+    on.say();
+  });
+  /** One line on a phone (fold.js). After every change of the row or of the glass. */
+  function fold() {
+    const row = foot.querySelector('.row');
+    taps.delete('more9');
+    if (!row) return;
+    const wide9 = root.classList.contains('wide9'),
+      port = W < H,
+      tap = () => {
+        open9 = open9 === key9 ? null : key9;
+        on.say(true);
+      },
+      m =
+        small9 && foldable
+          ? foldRow(row, { room: W - (port ? 8 : wide9 ? 16 : 224), port, open: open9 === key9, tap })
+          : (row.querySelectorAll('.more9').forEach((e) => e.remove()), row.querySelectorAll('.in9').forEach((e) => e.classList.remove('in9')), null);
+    if (m) taps.set('more9', { key: 'row', tap });
+    footAt = null;
+  }
   const html = (b, base) =>
     b.br
       ? '<i class="br"></i>'
@@ -442,10 +470,13 @@ export function createScreen(host, on) {
       footAt = null;
       root.classList.toggle('port', w < h);
       root.classList.toggle('short', w > h && h < 720);
+      small9 = isSmall(w * k, h * k);
+      sun.small(small9);
       slide = w < h && h < 1000 ? 200 : 270; // on a low upright glass the column ends above the things on the ground
       time.style.height = slide + 'px';
       knob = -1;
       Object.assign(root.style, { width: w + 'px', height: h + 'px', transform: k === 1 ? '' : `scale(${k})` });
+      fold();
     },
     notch(n, k) {
       // [top, right, bottom, left] in px of the glass; the same sums as in the shell page of the app
@@ -457,9 +488,15 @@ export function createScreen(host, on) {
       set('--b', wide ? 0 : Math.max(0, n[2] - 12));
       footAt = null;
     },
-    row(list) {
+    /** key: what the row belongs to; with another one an open folder is closed. null: never folded (things to choose from). */
+    row(list, key = null) {
       fill(foot, 'row', list, 'b', (h) => `<div class="row">${h}</div>`);
+      foldable = key !== null;
+      if (key !== key9) open9 = null;
+      key9 = key;
+      fold();
     },
+    sun,
     left: (list) => fill(left, 'l', list, 'wb'),
     right: (list) => fill(right, 'r', list, 'wb'),
     wide(v) {
@@ -500,7 +537,8 @@ export function createScreen(host, on) {
       if (was.pulse === id) return;
       was.pulse = id;
       root.querySelectorAll('.pulse').forEach((e) => e.classList.remove('pulse'));
-      const e = id && root.querySelector(`[data-act="${id}"]`);
+      let e = id && root.querySelector(`[data-act="${id}"]`);
+      if (e && e.classList.contains('in9')) e = root.querySelector('.more9');
       if (e) e.classList.add('pulse');
     },
     pop(id) {
@@ -531,6 +569,7 @@ export function createScreen(host, on) {
       time.setAttribute('aria-valuetext', tr(t < 0.3 ? 'Night' : t < 0.7 ? 'Sunset' : 'Day'));
     },
     stop() {
+      sun.stop();
       clearTimeout(tip.t);
       root.remove();
     },

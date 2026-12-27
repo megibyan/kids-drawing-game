@@ -33,4 +33,6 @@ export default {
   Off: 'Aus', 'Every 5 minutes': 'Alle 5 Minuten', 'Every 10 minutes': 'Alle 10 Minuten',
   // the example world (stub-world.js)
   'Draw something new': 'Etwas Neues malen', 'Draw a stone': 'Einen Stein malen', 'Make it rain': 'Regnen lassen', 'All my things': 'Alle meine Sachen', Thing: 'Ding', 'Draw one more thing on it': 'Noch etwas daraufmalen',
+  'What do the pictures do?': 'Was machen die Bilder?',
+  'Fewer pictures': 'Weniger Bilder',
 };
