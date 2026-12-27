@@ -39,6 +39,7 @@ const CSS = `.ln{position:absolute;inset:0;z-index:45;display:flex;align-items:c
 .ln .fr{position:absolute;left:50%;top:calc(var(--f)*-.62);width:var(--f);height:var(--f);margin-left:calc(var(--f)*-.5);animation:ln-nod 2.6s ease-in-out infinite;transform-origin:50% 100%}.ln .fr>*{position:absolute;inset:0;width:100%;height:100%}
 .ln .fr.glad{animation:ln-hop .5s ease-in-out 3}@keyframes ln-nod{50%{transform:rotate(4deg) translateY(-3px)}}@keyframes ln-hop{50%{transform:translateY(-22px) scale(1.06)}}
 .ln .show:empty{display:none}.ln .task .show{flex:0 1 auto}.ln .show.line{flex-wrap:nowrap;gap:6px}
+.ln .cue{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:4px}.ln .cue:empty{display:none}.ln .cue svg{display:block;width:auto;height:44px}.ln .cue b{font-size:30px;line-height:1}.ln .num{display:flex;flex-direction:column;align-items:center;gap:6px;width:100%}.ln .num svg{display:block;width:auto;max-width:88%;height:clamp(30px,8vmin,56px)}
 .ln .top{display:flex;align-items:center;gap:12px;width:100%}.ln .top p{margin:0;flex:1;text-align:center;font-size:clamp(19px,3.4vmin,30px)}
 .ln .r{flex:none;width:68px;height:68px;border-radius:50%;background:#fff;padding:14px;box-shadow:0 3px 0 #d9cfb4}
 .ln .show{flex:1;min-height:0;width:100%;display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;gap:6px 26px}
@@ -69,7 +70,11 @@ function frame(host, notch = [0, 0, 0, 0], name) {
     size = () => root.classList.toggle('up', host.clientHeight > host.clientWidth);
   root.className = 'ln';
   root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', name);
+  root.tabIndex = -1;
+  root.style.outline = 'none';
+  const was = document.activeElement;
   root.style.padding = notch.map((v) => Math.max(10, v) + 'px').join(' ');
   for (const k of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchmove', 'contextmenu', 'dblclick', 'gesturestart'])
     root.addEventListener(k, (e) => {
@@ -79,7 +84,15 @@ function frame(host, notch = [0, 0, 0, 0], name) {
   size();
   window.addEventListener('resize', size);
   host.append(root);
-  return { root, end: () => (window.removeEventListener('resize', size), root.remove()) };
+  root.focus({ preventScroll: true });
+  return {
+    root,
+    end: () => {
+      window.removeEventListener('resize', size);
+      root.remove();
+      if (was && was.isConnected && was.focus) was.focus({ preventScroll: true });
+    },
+  };
 }
 /** Small fingers slide: a tap counts when it comes up near the button it went down on. Clicks of keyboard and VoiceOver count too. */
 function onTap(root, f) {
@@ -119,7 +132,8 @@ export function askAge(host, { notch, ding = () => {}, done }) {
     ding(4);
     end(b.dataset.age || null);
   });
-  return { close: () => end(null) };
+  // closed by the game, not by a finger: it is asked again next time
+  return { close: () => ((over = true), F.end()) };
 }
 
 export function offer(host, { notch = [0, 0, 0, 0], pic, open, gone }) {
@@ -143,11 +157,23 @@ export function offer(host, { notch = [0, 0, 0, 0], pic, open, gone }) {
   for (const k of ['pointerdown', 'pointermove', 'pointerup']) b.addEventListener(k, (e) => e.stopPropagation());
   b.addEventListener('click', (e) => (e.stopPropagation(), end(open)));
   host.append(b);
-  return { close: () => end(null) };
+  return { bubble: true, close: () => end(null) };
 }
 
 /** Who asks: the newest drawing of the child, with eyes that look down at the task. */
 const friend = (own) => `<span class="fr">${own}<svg aria-hidden="true" viewBox="0 0 48 48" class="ey">${[17, 31].map((x) => `<circle cx="${x}" cy="21" r="6" fill="#fff" stroke="${INK}" stroke-width="1.6"/><circle cx="${x}" cy="23" r="3" fill="${INK}"/><circle cx="${x + 1}" cy="21.8" r="1" fill="#fff"/>`).join('')}<path d="M20 32q4 4 8 0" stroke="${INK}" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span>`;
+/** What is wanted, as a picture: for who cannot read and has the sound off, and as the first hint. */
+function cue(task) {
+  if (task.skill === 'shape') return `<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="${INK}" stroke-width="3" stroke-dasharray="5 4">${FORM[task.answer]}</g></svg>`;
+  if (task.skill === 'give') return `<b>${task.answer}</b><svg viewBox="0 0 ${task.answer * 14} 14" style="width:auto;height:14px" aria-hidden="true">${Array.from({ length: task.answer }, (_, i) => `<circle cx="${i * 14 + 7}" cy="7" r="5" fill="${INK}"/>`).join('')}</svg>`;
+  if (task.skill === 'more') return `<svg viewBox="0 0 60 44" aria-hidden="true"><rect x="8" y="28" width="16" height="14" rx="3" fill="#c9cfe6"/><rect x="34" y="6" width="16" height="36" rx="3" fill="#ffb01f" stroke="${INK}" stroke-width="3"/></svg>`;
+  return '';
+}
+/** A number as sticks of ten and single ones. */
+const sticks = (n) => {
+  const t = Math.floor(n / 10), o = n % 10, w = t * 7 + (o ? 4 + Math.ceil(o / 5) * 8 : 0);
+  return `<svg class="tens" viewBox="0 0 ${w} 42" aria-hidden="true">${Array.from({ length: t }, (_, i) => `<rect x="${i * 7 + 1}" y="1" width="5" height="40" rx="2" fill="#2b78f0"/>`).join('')}${Array.from({ length: o }, (_, i) => `<circle cx="${t * 7 + 8 + Math.floor(i / 5) * 8}" cy="${37 - (i % 5) * 8}" r="3.2" fill="#ff9a3d"/>`).join('')}</svg>`;
+};
 /** The question in the player's language, with its numbers. */
 export const sentence = (task) => {
   const n = task.ask.slice(1);
@@ -185,6 +211,7 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
   const face = (v) => {
     if (S.sides) return heap(v);
     if (task.skill === 'pattern') return thing(v);
+    if (task.skill === 'more') return misses ? `<span class="num">${v}${sticks(v)}</span>` : v;
     if (task.skill === 'shape') return svg(`<g fill="#ff9a3d" stroke="${INK}" stroke-width="2.6" transform="rotate(${S.turn} 24 24) translate(24 24) scale(.86) translate(-24 -24)">${FORM[v]}</g>`);
     return v;
   };
@@ -201,12 +228,18 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
   }
   function draw() {
     const h = help(task, misses);
-    root.innerHTML = `<div class="sheet task">${friend(own)}<div class="top"><button class="r" data-close aria-label="${tr('Close')}">${BACK}</button><p>${text}</p><button class="r" data-again aria-label="${tr('Say it again')}">${EAR}</button></div>
+    root.innerHTML = `<div class="sheet task">${friend(own)}<div class="top"><button class="r" data-close aria-label="${tr('Close')}">${BACK}</button><p>${text}${misses || !sound() ? `<span class="cue">${cue(task)}</span>` : ''}</p><button class="r" data-again aria-label="${tr('Say it again')}">${EAR}</button></div>
       <div class="show${S.line ? ' line' : ''}">${showing()}</div><div class="opts${S.sides || task.skill === 'shape' || (task.skill === 'more') ? ' huge' : ''}">${task.skill === 'give' ? `<button class="tick" data-ready aria-label="${tr('Ready')}">${TICK}</button>` : task.options.map((v, i) => `<button class="o${S.sides ? ' wide' : ''}${h.options.includes(v) ? '' : ' off'}${h.together && v === task.answer ? ' look' : ''}" data-i="${i}" aria-label="${task.skill === 'shape' ? tr(v) : v}">${face(v)}</button>`).join('')}</div></div>`;
+    // names for VoiceOver
+    root.querySelectorAll('button.th').forEach((b, i) => (b.setAttribute('aria-label', tr(`Picture ${i + 1}`)), b.setAttribute('aria-pressed', 'false')));
+    if (task.skill === 'pattern') root.querySelectorAll('.o').forEach((b) => b.setAttribute('aria-label', tr(`Picture ${task.options[+b.dataset.i] + 1}`)));
     fit();
   }
   /** Counts the things aloud, one by one, with their numbers: this is the hint. */
   function count(list, from = 0) {
+    let at = 500;
+    // a long number word needs its time: the next one would cut it off
+    const when = (n) => ((at += n <= 10 ? 720 : n <= 20 ? 1250 : 1600), at - (n <= 10 ? 720 : n <= 20 ? 1250 : 1600));
     list.forEach((el, i) =>
       later(() => {
         el.classList.add('lit');
@@ -214,7 +247,7 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
         ding(i % 10, 0, 0.06);
         speak(String(from + i + 1));
         later(() => el.classList.remove('lit'), 380);
-      }, 500 + i * 620),
+      }, when(from + i + 1)),
     );
   }
   function showWay() {
@@ -231,6 +264,7 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
     over = true;
     timers.forEach(clearTimeout);
     hush();
+    window.removeEventListener('resize', fit);
     setTimeout(F.end, 60);
     done(v);
   }
@@ -254,10 +288,14 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
     later(() => {
       busy = false;
       if (task.skill !== 'give') draw();
-      else root.querySelectorAll('.th i').forEach((i) => i.remove());
+      else {
+        root.querySelectorAll('.th i').forEach((i) => i.remove());
+        const p = root.querySelector('.top p');
+        if (!p.querySelector('.cue')) p.insertAdjacentHTML('beforeend', `<span class="cue">${cue(task)}</span>`);
+      }
       if (task.skill === 'give' && misses > 2) {
         // together: the friend lays the right number out, the child only says ready
-        root.querySelectorAll('.show .th').forEach((el, i) => el.classList.toggle('in', i < task.answer));
+        root.querySelectorAll('.show .th').forEach((el, i) => el.setAttribute('aria-pressed', el.classList.toggle('in', i < task.answer)));
       }
       showWay();
     }, 380);
@@ -268,7 +306,12 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
     if ('again' in b.dataset) return ding(3), speak(text);
     if (busy) return;
     if (b.classList.contains('th')) {
-      b.classList.toggle('in');
+      // a hint that is still counting ends: the numbers would be the old ones
+      timers.forEach(clearTimeout);
+      timers.clear();
+      root.querySelectorAll('.th i').forEach((i) => i.remove());
+      root.querySelectorAll('.th.lit').forEach((i) => i.classList.remove('lit'));
+      b.setAttribute('aria-pressed', b.classList.toggle('in'));
       const n = root.querySelectorAll('.th.in').length;
       ding(n % 10);
       if (n) speak(String(n));
@@ -286,7 +329,8 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
 
 /** For the grown-ups' page of every world. */
 export function learnPart() {
-  const o = getLearn(),
+  const s = getLearn(),
+    o = { age: s.age, every: s.age ? s.every : 0 }, // without an age no task comes
     pick = (name, v, now, label) => `<label class="chk" style="display:inline-flex;margin-right:14px"><input type="radio" name="${name}" value="${v}" ${v === now ? 'checked' : ''}>${label}</label>`;
   return `<h3>${tr('Little tasks')}</h3><p>${tr('Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.')}</p>
     <div data-learn>${[['a', '3–4'], ['b', '5–6'], ['c', '7–8']].map(([v, l]) => pick('ln-age', v, o.age, l)).join('')}</div>
@@ -296,7 +340,8 @@ export function learnWire(card) {
   if (!card) return;
   for (const r of card.querySelectorAll('[data-learn] input'))
     r.onchange = () => {
-      setLearn(r.name === 'ln-age' ? { age: r.value, asked: true } : { every: +r.value });
+      const o = setLearn(r.name === 'ln-age' ? { age: r.value, asked: true } : { every: +r.value, ...(+r.value && !getLearn().age ? { age: 'b', asked: true } : {}) });
+      for (const q of card.querySelectorAll('[data-learn] input')) q.checked = q.value === (q.name === 'ln-age' ? o.age : String(o.age ? o.every : 0));
       window.dispatchEvent(new Event('learn-changed'));
     };
 }

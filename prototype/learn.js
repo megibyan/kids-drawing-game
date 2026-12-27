@@ -75,15 +75,19 @@ const MAKE = {
     return { ask: ['Where are more?'], show: { rows: l, sides: 1 }, answer: n + gap, options: l };
   },
   pattern(r, age, k) {
-    const P = PATTERNS[age][k],
-      len = P.length * 2 + int(r, age === 'a' ? 0 : 1, P.length - 1),
+    // which picture stands for which number changes, else one picture would always be the answer; 0, the child's own drawing, is always among them
+    const Q = PATTERNS[age][k],
+      as = Math.max(...Q) > 1 ? mix(r, [0, 1, 2]) : mix(r, [0, int(r, 1, 2)]),
+      P = Q.map((v) => as[v]),
+      len = P.length * 2 + int(r, 0, P.length - 1),
       line = Array.from({ length: len }, (_, i) => P[i % P.length]);
     return { ask: ['What comes next?'], show: { line }, answer: P[len % P.length], options: mix(r, [...new Set(P)]) };
   },
   shape(r, age, k) {
     const l = FORMS[age].slice(0, age === 'a' ? 2 + Math.min(k, 1) : 3 + k),
-      n = l[int(r, 0, l.length - 1)];
-    return { ask: [`Where is the ${n}?`], show: { turn: k ? int(r, -30, 30) : 0 }, answer: n, options: mix(r, [n, ...mix(r, l.filter((v) => v !== n)).slice(0, 2)]) };
+      n = l[int(r, 0, l.length - 1)],
+      not = n === 'rectangle' ? 'square' : ''; // a square is a rectangle too
+    return { ask: [`Where is the ${n}?`], show: { turn: k ? int(r, -30, 30) : 0 }, answer: n, options: mix(r, [n, ...mix(r, l.filter((v) => v !== n && v !== not)).slice(0, 2)]) };
   },
   sum(r, age, k) {
     const n = int(r, age === 'b' ? 2 : 8, TOP.sum[age][k]),
@@ -144,6 +148,10 @@ export function clock(every) {
       if (quiet < 30) t += Math.min(dt, 1);
       if (t < wait || !free || quiet < 1.5 || quiet > 30) return false;
       return (out = true);
+    },
+    /** The place closed before the bubble was seen to: it comes again at the next pause. */
+    again() {
+      out = false;
     },
     done() {
       t = 0;

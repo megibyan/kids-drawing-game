@@ -53,6 +53,7 @@ export const xmasWorld = {
       cloud: h.cloud,
       debug: h.debug,
       pics: h.pics,
+      cheer: h.cheer,
       place: h.place,
       pause: h.pause,
       get look() {
@@ -317,6 +318,17 @@ export function worlds(options) {
       ['pointercancel', onFinger(-1)],
     ];
   ear.forEach(([k, f]) => window.addEventListener(k, f, true));
+  // the little tasks: heard before the first world starts, else that world would own the listener and take it along (letgo.js)
+  let learnOn = getLearn(),
+    ticks = clock(learnOn.age ? learnOn.every : 0),
+    lastSkill = null,
+    bell = null;
+  const change = () => {
+    const o = getLearn();
+    if (o.age !== learnOn.age || o.every !== learnOn.every) ticks = clock(o.age ? o.every : 0);
+    learnOn = o;
+  };
+  if (options.learn) window.addEventListener('learn-changed', change);
   function nextJob() {
     if (window.FRUGAL || dead) return null;
     for (const e of spare.values()) if (!e.whole) return e;
@@ -456,12 +468,15 @@ export function worlds(options) {
   else welcome();
 
   // ---- the little tasks (learn.js): the age is asked first; then, after some minutes of play and only in the open place, a friend comes with one
-  let learnOn = getLearn(),
-    ticks = clock(learnOn.age ? learnOn.every : 0),
-    lastSkill = null,
-    bell = null;
+  /** What the sound button of the place on the screen says now. */
+  const soundNow = () => {
+    const b = here && here.box.querySelector('[data-act=sound]');
+    if (b && b.dataset.v) return b.dataset.v === '1';
+    const d = now && now.debug();
+    return d && typeof d.sound === 'boolean' ? d.sound : sound.on && !quiet;
+  };
   const ding = (...a) => {
-    if (!sound.on || quiet) return;
+    if (!soundNow()) return;
     if (!bell) bell = createSound({});
     bell.unlock();
     bell.ding(...a);
@@ -471,31 +486,31 @@ export function worlds(options) {
     note = null;
     if (n) n.close();
   }
-  const change = () => {
-    const o = getLearn();
-    if (o.age !== learnOn.age || o.every !== learnOn.every) ticks = clock(o.age ? o.every : 0);
-    learnOn = o;
-  };
-  const free = () => {
-    if (!now || door || flying || note || fingers || document.hidden || !here) return false;
+  const openPlace = () => {
+    if (!now || door || flying || !here) return false;
     if (here.box.querySelector('.veil,.sx')) return false;
     const d = now.debug();
     return d.ready !== false && !d.tray && d.stage === (id === 'xmas' ? 'deco' : 'play');
   };
-  /** Pictures of what the child has made here, the newest first. */
-  function pics() {
+  const free = () => {
+    if (note || fingers || document.hidden) return false;
+    return openPlace();
+  };
+  /** The newest thing the child has made here, as a picture. Only this one is drawn: many at once would be felt. */
+  function picture() {
     try {
-      const l = now.pics ? now.pics() : now.kit.things.filter((t) => t.art && t.art.points).map((t) => now.kit.thumb(t.art));
-      return l.filter((u) => typeof u === 'string' && u).reverse();
+      if (now.pics) return now.pics().filter((u) => typeof u === 'string' && u).pop();
+      const t = now.kit.things.filter((t) => t.art && t.art.points).pop();
+      return t && now.kit.thumb(t.art);
     } catch (e) {
-      return [];
+      return null;
     }
   }
   function ask() {
-    const p = pics();
+    const p = picture();
     note = offer(host, {
       notch: notch(),
-      pic: p[0],
+      pic: p,
       gone: () => ((note = null), ticks.done()),
       open: () => {
         const task = makeTask(learnOn.age, learnOn.steps, lastSkill),
@@ -504,10 +519,10 @@ export function worlds(options) {
         if (place.pause) place.pause(true); // nobody sees it move
         note = openTask(host, {
           task,
-          pics: p,
+          pics: p ? [p] : [],
           notch: notch(),
           ding,
-          sound: () => sound.on && !quiet,
+          sound: soundNow,
           done: (misses) => {
             note = null;
             ticks.done();
@@ -515,7 +530,13 @@ export function worlds(options) {
             if (misses === null) return;
             learnOn = setLearn({ steps: learned(learnOn.steps, task.age, task.skill, misses) });
             // the same small joy, whether help was needed or not
-            if (place === now && place.kit) place.kit.things.forEach((t) => place.kit.jump(t));
+            if (place === now && place.cheer) place.cheer();
+            else if (place === now && place.kit) {
+              const K = place.kit;
+              K.things.slice(-12).forEach((t) => K.jump(t));
+              const b = K.things.length && K.body(K.things.at(-1));
+              if (b && b.root) K.burst(b.root.position.x, b.root.position.y + 0.8, b.root.position.z + 0.3, 24, 1.6);
+            }
           },
         });
       },
@@ -525,6 +546,10 @@ export function worlds(options) {
     ? setInterval(() => {
         try {
           const still = (performance.now() - touched) / 1000;
+          if (note && note.bubble && !openPlace()) {
+            putAway(); // the child has begun something: never over a drawing
+            ticks.again();
+          }
           if (!document.hidden && !door && !note && ticks.tick(0.5, ticks.due && free(), still)) ask();
         } catch (e) {
           lines.push('learn: ' + (e && e.message));
@@ -532,7 +557,6 @@ export function worlds(options) {
       }, 500)
     : 0;
   if (options.learn) {
-    window.addEventListener('learn-changed', change);
     if (!learnOn.asked)
       note = askAge(host, {
         notch: notch(),
@@ -566,6 +590,7 @@ export function worlds(options) {
       clearInterval(tock);
       window.removeEventListener('learn-changed', change);
       putAway();
+      if (bell && bell.close) bell.close();
       if (door && door.close) door.close();
       if (flying) flying.drop();
       ear.forEach(([k, f]) => window.removeEventListener(k, f, true));

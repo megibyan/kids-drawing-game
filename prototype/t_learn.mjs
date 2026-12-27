@@ -49,4 +49,24 @@ c.done(); ok('and 5 minutes later again', Math.abs(run(c, 400, true, 2) - 300) <
 c = clock(5); ok('a screen nobody touches does not count', run(c, 900, true, 60) < 0 && c.played === 0);
 ok('off is off', run(clock(0), 900, true, 2) < 0);
 ok('rows of five', JSON.stringify(rowsOf(12)) === '[5,5,2]');
+{
+  // no picture is always the answer, and "rectangle" never stands beside a square
+  for (const age of 'abc') for (let step = 0; step < 3; step++) {
+    const seen = {};
+    let two = 0;
+    for (let i = 0; i < 6000; i++) {
+      const s = Object.fromEntries(SKILLS[age].map((k) => [k, { step, run: 0 }])), t = makeTask(age, { [age]: s });
+      if (t.skill === 'pattern') seen[t.answer] = (seen[t.answer] || 0) + 1;
+      if (t.skill === 'shape' && t.answer === 'rectangle' && t.options.includes('square')) two++;
+    }
+    const v = Object.values(seen), sum = v.reduce((a, b) => a + b, 0);
+    ok(`pattern answers ${age}${step}: ${JSON.stringify(seen)}`, v.length === 3 && Math.max(...v) < sum * 0.75);
+    ok(`one right shape ${age}${step}`, !two);
+  }
+  const c = clock(5);
+  for (let i = 0; i < 301; i++) c.tick(1, true, 2);
+  c.again();
+  ok('a bubble that had to go comes again at the next pause', c.tick(1, true, 2));
+}
+
 console.log(bad ? bad + ' FAIL' : 'all good'); process.exit(bad ? 1 : 0);
