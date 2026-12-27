@@ -15,7 +15,9 @@
   (`kit_test.mjs` does it by itself).
 - `more9` and `hint9` are reserved names for buttons. A tray that shows things to choose from passes no key to `ui.row` and is never folded.
 - The folder may be opened by the star only once, or the two take turns for ever.
+- A button placed by hand at the top must be named in the first style lines of `ios/App/web/index.html`, or it lies under the notch of an iPhone.
+  A desktop browser has no notch and does not show it; the simulator does.
 - Names said by the star are recorded from `prototype/voices/names.mjs`. A new name is spoken by the voice of the device until it is recorded.
 
 **Checked** in a desktop browser at 320x568, 375x667, 402x874, 667x375, 874x402 and 834x1194: `node t_hints.mjs <size> <world> [rows|star]`.
-Whether children understand the star is not known yet.
+The Christmas world also in the simulator (iPhone 17e): ten buttons told, the star below the notch. Whether children understand the star is not known yet.
