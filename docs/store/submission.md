@@ -31,7 +31,7 @@ Texts for the store: `listing.json`. Privacy: [PRIVACY.md](../../PRIVACY.md). He
 | Licence agreement | Apple's standard one | Nothing special is needed |
 | Privacy policy address | `PRIVACY.md` on `main` | Required for every app |
 | Trader in the EU (DSA) | **Owner decides** | A legal statement about the owner. A trader's address, phone and e-mail are shown in the store |
-| China mainland | **On** (owner's decision, 2026-12-27) | Both compliance forms are answered with "No": no security assessment needed, and no AI-generated content (the mirror measures a face on the device and sets our own drawn doll). No ICP number is entered. The app contacts no server of ours. Whether Apple or an authority asks for an ICP or NPPA number is still unverified; if so, only China is held back |
+| China mainland | **On** (owner's decision, 2026-12-27) | Both compliance forms are answered with "No": no security assessment needed, and no service that generates content with AI (the mirror measures a face on the device and sets our own drawn doll; the voices that read the tasks were made with AI beforehand and are finished recordings in the app). No ICP number is entered. The app contacts no server of ours. Whether Apple or an authority asks for an ICP or NPPA number is still unverified; if so, only China is held back |
 | Vietnam | **On** | Games there need a licence. The category is Education, but Apple may still ask for one; if so, take Vietnam out |
 | Regulated medical device | Not one | No such category and no medical content |
 
@@ -108,6 +108,28 @@ Apple: "collect" means "transmitting data off the device in a way that allows yo
 | Release | By hand | The owner chooses the day |
 | Contact for the review | **Owner enters it** | Private, never in this repository |
 
+## Purchases
+
+Three non-consumable in-app purchases. Christmas is free; each of the other worlds is unlocked once. No subscription. The price comes from the App Store and is nowhere in the code.
+
+| Product | Unlocks |
+|---|---|
+| `app.treeidrew.game.world.garden` | Garden with animals |
+| `app.treeidrew.game.world.wild` | Dinosaurs and unicorns |
+| `app.treeidrew.game.world.dress` | Dress-up |
+
+| Rule | How it is met |
+|---|---|
+| Parental gate (1.3) | Buying, restoring and codes lie behind a multiplication of a one-digit and a two-digit number (72 to 171), typed on a number pad. New every time, never remembered; three wrong answers close it |
+| Nothing that lures a child | The picture of a locked world has a small padlock. No price, no sale words, no countdown. Prices appear only after the gate |
+| Restore (3.1.1) | "Restore purchases" on the same page |
+| Codes | "I have a code" opens the sheet of the App Store (offer codes). No codes of our own |
+| Refund | The world is locked again; the drawings stay on the device |
+| Drawings from before | Whoever made something in a world while it was open finds it again after unlocking. The page for grown-ups says so |
+| China mainland | With that storefront nothing is sold and every world is open: one switch, `freeIn` in `ios/App/Shop.swift` |
+
+The reviewer reads how to get there in the notes below, under PURCHASES.
+
 ## Notes for the reviewer
 
 Up to 4000 bytes. Paste as it is, once the privacy link is in the build; the first bracket has to be replaced.
@@ -123,8 +145,11 @@ FIRST START
 2. Choose one of four worlds: Christmas, garden, dinosaurs and unicorns, dress-up. The picture button at the top left leads back to this choice.
 3. Draw a closed shape with one finger and tap the green check mark.
 
+PURCHASES
+On the page with the four worlds (picture button at the top left) tap a picture with a padlock. A card "For grown-ups" asks a multiplication as the parental gate: type the answer, tap the check mark. The next page shows the world, its price, the other locked worlds, "I have a code" (the App Store's own sheet) and "Restore purchases". Also: hold the gear, "Worlds", "Manage worlds"; the gate is asked there too. It is asked every time and closes after three wrong answers. No account.
+
 GROWN-UPS' SETTINGS
-Press and HOLD the small gear for about 1.5 seconds. A short tap only shows a hint. There: help with drawing, little tasks, iCloud, clearing a world; in the dress-up world also the magic mirror and voice recording.
+Press and HOLD the small gear for about 1.5 seconds. A short tap only shows a hint. There: language, help with drawing, little tasks, iCloud, clearing a world; in the dress-up world also the magic mirror and voice recording.
 
 LITTLE TASKS
 After about 5 minutes of active play a friend shows a bubble with a question mark at the top. Tap it to open the task. It never opens by itself. A wrong answer brings a hint, then help. There are no points. Off, 5 or 10 minutes: behind the gear.

@@ -31,3 +31,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Many points must not share one pixel of the painting](many-points-one-pixel.md): and why a test counts seconds of the game
 - [Something laid over every world](a-guest-over-every-world.md): listeners, sound, stage, hints without sound
 - [The picture gives way to the buttons](the-picture-gives-way-to-the-buttons.md): what of the glass is free is measured, the camera of the world stays
+- [Testing purchases without paying](testing-purchases.md): which store answers, and why no answer is not a no

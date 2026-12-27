@@ -7,6 +7,7 @@
 | Question | Answer |
 |---|---|
 | **Where are the settings?** | Behind the small gear. Press and hold it for about a second and a half. A short tap only shows a hint. |
+| **Change the language** | Behind the gear, at the very top. It counts for this game only. |
 | **There is no sound** | Tap the loudspeaker button. If the device is on silent, the game starts without sound; the button switches it on all the same. Check the volume too. |
 | **How do I get to another world?** | Tap the picture button at the top left. It shows the garden, dinosaurs and unicorns, dress-up and Christmas. |
 | **How do I unlock a world?** | Tap a world with a padlock. After a small sum for grown-ups you see the price. It is paid once, there is no subscription. The Christmas world is free. |
@@ -37,6 +38,7 @@
 | Frage | Antwort |
 |---|---|
 | **Wo sind die Einstellungen?** | Hinter dem kleinen Zahnrad. Etwa anderthalb Sekunden gedrückt halten. Kurzes Tippen zeigt nur einen Hinweis. |
+| **Die Sprache ändern** | Hinter dem Zahnrad, ganz oben. Sie gilt nur für dieses Spiel. |
 | **Es ist kein Ton da** | Auf den Lautsprecher tippen. Ist das Gerät stumm, beginnt das Spiel ohne Ton; der Knopf schaltet ihn trotzdem ein. Auch die Lautstärke prüfen. |
 | **Wie komme ich in eine andere Welt?** | Auf den Bildknopf oben links tippen. Dort sind der Garten, Dinos und Einhörner, Verkleiden und Weihnachten. |
 | **Wie öffne ich eine Welt?** | Auf eine Welt mit Schloss tippen. Nach einer kleinen Rechenaufgabe für Erwachsene steht dort der Preis. Er wird einmal bezahlt, es gibt kein Abo. Die Weihnachtswelt ist kostenlos. |

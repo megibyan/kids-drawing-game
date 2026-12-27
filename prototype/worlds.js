@@ -10,13 +10,17 @@ import { game } from './game.js';
 import { gardenWorld } from './garden.js';
 import { wildWorld } from './wild.js';
 import { dressWorld } from './dress.js';
-import { openDoor } from './door.js';
+import { openDoor, pic } from './door.js';
 import { letGo, turnOf, deaf, hears } from './letgo.js';
 import { finishIcons } from './finish.js';
-import { lang } from './words.js';
+import { lang, t as tr } from './words.js';
 import { getLearn, setLearn, makeTask, learned, clock } from './learn.js';
 import { askAge, offer, openTask } from './learn-ui.js';
 import { createSound } from './sound.js';
+import { createShop } from './shop.js';
+import { swallow } from './tap.js';
+import { openShop, shopPart } from './shop-ui.js';
+import { langPart, setLang } from './lang-ui.js';
 
 const LAST = 'world-last',
   keyOf = (id) => `world-${id}-v1`;
@@ -77,6 +81,11 @@ export function worlds(options) {
     door = null,
     quiet = false,
     dead = false;
+  // Some worlds are bought once (shop.js). Without a shop, as in a browser, all are open. A locked world is never started and never got ready;
+  // what was made in it stays where it is.
+  const shop = createShop(options.shop),
+    locked = (w) => !!shop && shop.locked(w);
+  let till = null; // the card for grown-ups
   let note = null; // of the little tasks: the bubble, the cakes or the task that is on the screen
   const lines = [];
   const get = (k) => {
@@ -217,7 +226,7 @@ export function worlds(options) {
     const e = parking;
     parking = null;
     if (!e) return;
-    if (window.FRUGAL || !e.handle.rest || e.handle.lost) return drop(e);
+    if (window.FRUGAL || !e.handle.rest || e.handle.lost || locked(e.id)) return drop(e);
     try {
       as(e, () => e.handle.rest());
       e.text = get(saveKey(e.id));
@@ -252,7 +261,9 @@ export function worlds(options) {
     requestAnimationFrame(() => setTimeout(() => parking === e && park(), 0));
   }
   function start(next, place) {
+    if (locked(next)) next = 'xmas'; // whoever asks for it, also the world of last time
     const w = (WORLDS.find((q) => q.id === next) || WORLDS[0]).id;
+    if (till) till.close(), (till = null);
     if (door) {
       door.close();
       door = null;
@@ -335,7 +346,7 @@ export function worlds(options) {
     let sum = 0;
     for (const e of spare.values()) sum += e.handle.weight || 0;
     if (sum > MB * 0.75 || spare.size >= MOST) return null;
-    const free = WORLDS.map((w) => w.id).filter((w) => w !== id && !spare.has(w) && !failed.has(w) && !(parking && parking.id === w));
+    const free = WORLDS.map((w) => w.id).filter((w) => w !== id && !locked(w) && !spare.has(w) && !failed.has(w) && !(parking && parking.id === w));
     return free.sort((a, b) => (get(saveKey(b)) !== null) - (get(saveKey(a)) !== null))[0] || null; // where the child has already been comes first
   }
   function tendSoon() {
@@ -413,6 +424,69 @@ export function worlds(options) {
       }, 0),
     );
   }
+  // ---- the card for grown-ups (shop-ui.js): from a locked picture of the door, or from behind the gear (no world, then all of them)
+  let coming = 0;
+  function askGrownUp(w) {
+    if (till || coming || dead) return;
+    ding(2, 0, 0.06);
+    // the picture wobbles first, that is the answer to the tap
+    coming = setTimeout(() => {
+      coming = 0;
+      if (door && locked(w)) sell(w);
+    }, 240);
+  }
+  function sell(w) {
+    if (till || dead || !shop || shop.free) return;
+    putAway();
+    till = openShop(host, {
+      shop,
+      world: w,
+      notch: notch(),
+      pic: (q) => pic(q),
+      name: (q) => tr(WORLDS.find((x) => x.id === q).name),
+      kept: (q) => get(keyOf(q)) !== null,
+      ding,
+      done: () => (till = null),
+      bought: (q) => {
+        till = null;
+        if (door) door.go(q);
+        else start(q);
+      },
+    });
+  }
+  function shopNews() {
+    for (const e of [...spare.values()]) if (locked(e.id)) drop(e);
+    if (door) door.locks();
+    tendSoon();
+  }
+  // The page behind the gear belongs to the worlds. The language and the shop are put in from here, so that they need not know of them.
+  // Christmas keeps the click of a finger to itself (tap.js), so the lifting counts. A click alone is the keyboard or VoiceOver.
+  function press(b, f) {
+    let from = null;
+    b.onpointerdown = (e) => (from = [e.clientX, e.clientY]);
+    b.onpointercancel = () => (from = null);
+    b.onpointerup = (e) => {
+      if (!from || Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 24) return;
+      swallow();
+      f();
+    };
+    b.onclick = f;
+  }
+  const gear = new MutationObserver(() => {
+    const pp = here && here.box.querySelector('.card .mid .pp');
+    if (!pp) return;
+    const mid = pp.closest('.mid');
+    if (!mid.querySelector('[data-lang]')) {
+      mid.insertAdjacentHTML('afterbegin', langPart());
+      mid.querySelectorAll('[data-to]').forEach((b) => press(b, () => setLang(b.dataset.to)));
+    }
+    if (shop && !shop.free && !mid.querySelector('[data-shop]')) {
+      pp.insertAdjacentHTML('beforebegin', shopPart());
+      press(mid.querySelector('[data-shop-open]'), () => sell(null));
+    }
+  });
+  gear.observe(host, { childList: true, subtree: true });
+  if (shop) shop.watch(shopNews);
   function open() {
     if (door || dead) return;
     putAway();
@@ -432,6 +506,8 @@ export function worlds(options) {
       current: { world: id, place: now && now.look },
       notch: { top, right, bottom, left },
       fly: true,
+      locked,
+      ask: askGrownUp,
       pick: (next, place) => {
         const same = next === id;
         pickWith(next, place, () => {
@@ -442,6 +518,7 @@ export function worlds(options) {
       },
       close: () => {
         door = null;
+        if (locked(id)) return start('xmas'); // given back meanwhile: it was played on until the door was opened
         rest(false);
       },
     });
@@ -455,6 +532,8 @@ export function worlds(options) {
       current: { world: '', place: 'room' },
       notch: { top, right, bottom, left },
       fly: true,
+      locked,
+      ask: askGrownUp,
       pick: (next, place) => pickWith(next, place, () => start(next, place)),
       close: () => {
         door = null;
@@ -493,7 +572,7 @@ export function worlds(options) {
     return d.ready !== false && !d.tray && d.stage === (id === 'xmas' ? 'deco' : 'play');
   };
   const free = () => {
-    if (note || fingers || document.hidden) return false;
+    if (note || till || fingers || document.hidden) return false;
     return openPlace();
   };
   /** The newest thing the child has made here, as a picture. Only this one is drawn: many at once would be felt. */
@@ -550,7 +629,7 @@ export function worlds(options) {
             putAway(); // the child has begun something: never over a drawing
             ticks.again();
           }
-          if (!document.hidden && !door && !note && ticks.tick(0.5, ticks.due && free(), still)) ask();
+          if (!document.hidden && !door && !note && !till && ticks.tick(0.5, ticks.due && free(), still)) ask();
         } catch (e) {
           lines.push('learn: ' + (e && e.message));
         }
@@ -587,6 +666,10 @@ export function worlds(options) {
     },
     stop: () => {
       dead = true;
+      clearTimeout(coming);
+      if (till) till.close();
+      if (gear) gear.disconnect();
+      if (shop) shop.stop();
       clearInterval(tock);
       window.removeEventListener('learn-changed', change);
       putAway();
@@ -610,6 +693,10 @@ export function worlds(options) {
     },
     open,
     go: start,
+    /** For tests. */
+    get shop() {
+      return shop && { locked, card: till && till.root, sell };
+    },
     /** For tests: a task now. */
     learn: { ask, get note() { return note; }, clock: () => ticks },
     lines,

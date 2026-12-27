@@ -5,6 +5,7 @@
 import KIT from './words-kit.js'; import GARDEN from './words-garden.js'; import WILD from './words-wild.js'; import DRESS from './words-dress.js'; import CREATURES from './words-creatures.js';
 // the other languages have one file each
 import FR from './words-fr.js'; import IT from './words-it.js'; import ES from './words-es.js'; import RU from './words-ru.js'; import ZH from './words-zh.js';
+import SHOP from './words-shop.js'; // the shop for grown-ups: all languages in one file
 const XMAS = {
   // places, finishes, colours
   'Dining room': 'Esszimmer', Forest: 'Wald', 'Toy table': 'Spieltisch', 'Ice garden': 'Eisgarten',
@@ -51,13 +52,13 @@ const XMAS = {
   'Red ribbon': 'Rote Schleife', 'Orange ribbon': 'Orange Schleife', 'Yellow ribbon': 'Gelbe Schleife', 'Green ribbon': 'Grüne Schleife', 'Turquoise ribbon': 'Türkise Schleife', 'Blue ribbon': 'Blaue Schleife', 'Purple ribbon': 'Lila Schleife', 'Pink ribbon': 'Rosa Schleife', 'White ribbon': 'Weiße Schleife',
 };
 // each world brings its own words (words-<world>.js); what Christmas already says is not said differently elsewhere
-const DE = { ...CREATURES, ...KIT, ...GARDEN, ...WILD, ...DRESS, ...XMAS };
+const DE = { ...SHOP.de, ...CREATURES, ...KIT, ...GARDEN, ...WILD, ...DRESS, ...XMAS };
 // English is its own table; only sentences whose words change with a number stand here
 const EN = {
   '{n} rows of {n}: how many?': '{n} {1:row|rows} of {n}: how many?', 'There were {n}, and {n} went away. How many are left?': 'There {1:was|were} {n}, and {n} went away. How many are left?',
   'The microphone listens only after the red button and until the red square, {n} seconds at most. All that time a microphone is seen moving.': 'The microphone listens only after the red button and until the red square, {n} {1:second|seconds} at most. All that time a microphone is seen moving.',
 };
-export const tables = { en: EN, de: DE, fr: FR, it: IT, es: ES, ru: RU, zh: ZH };
+export const tables = { en: EN, de: DE, fr: { ...SHOP.fr, ...FR }, it: { ...SHOP.it, ...IT }, es: { ...SHOP.es, ...ES }, ru: { ...SHOP.ru, ...RU }, zh: { ...SHOP.zh, ...ZH } };
 /** The first language of the list that the game has. 'zh-Hans', 'zh-CN', 'fr', 'es_MX' all count. Traditional Chinese (zh-Hant, zh-TW, zh-HK) gets the
     simplified table only when no other language of the list is there: most of it can be read, English often not. Nothing at all: English. */
 export function pickLang(list) {
@@ -69,7 +70,9 @@ export function pickLang(list) {
   }
   return last;
 }
-export const lang = pickLang(window.LANG_OVERRIDE ? [window.LANG_OVERRIDE] : navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
+/** Chosen behind the gear. The app keeps it as the system does (Main.swift, LANG_OVERRIDE); in a browser it lies here. */
+let chosen = null; try { chosen = localStorage.getItem('play-lang'); } catch (e) { /* no storage: the language of the browser */ }
+export const lang = pickLang(window.LANG_OVERRIDE ? [window.LANG_OVERRIDE] : tables[chosen] ? [chosen] : navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]);
 const TABLE = tables[lang], rules = new Intl.PluralRules(lang);
 export const words = lang === 'en' ? DE : TABLE;
 document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang; // the system picks the Chinese letters by this
