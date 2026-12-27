@@ -1,0 +1,56 @@
+{
+ "en": [],
+ "de": [
+  "Wo sind mehr?",
+  "Es waren 11, und 8 sind weg. Wie viele sind noch da?",
+  "Es waren 13, und 4 sind weg. Wie viele sind noch da?",
+  "Es waren 17, und 8 sind weg. Wie viele sind noch da?"
+ ],
+ "fr": [
+  "1 et encore 5 : combien en tout ?",
+  "16 et encore 4 : combien en tout ?",
+  "Il y en avait 20, et 1 est parti. Combien en reste-t-il ?"
+ ],
+ "it": [
+  "31",
+  "esagono",
+  "rettangolo",
+  "Dammene 2, per favore.",
+  "Dammene 3, per favore.",
+  "Dammene 4, per favore.",
+  "Ce n’erano 12 e 5 sono andati via. Quanti ne restano?",
+  "Ce n’erano 16 e 6 sono andati via. Quanti ne restano?",
+  "Ce n’erano 20 e 2 sono andati via. Quanti ne restano?",
+  "Ce n’erano 16 e 14 sono andati via. Quanti ne restano?",
+  "Ce n’erano 20 e 15 sono andati via. Quanti ne restano?"
+ ],
+ "es": [
+  "1 y 12 más: ¿cuántos son?",
+  "10 y 9 más: ¿cuántos son?",
+  "2 y 12 más: ¿cuántos son?",
+  "2 y 13 más: ¿cuántos son?",
+  "3 y 12 más: ¿cuántos son?",
+  "3 y 13 más: ¿cuántos son?",
+  "5 y 12 más: ¿cuántos son?",
+  "5 y 13 más: ¿cuántos son?",
+  "6 y 12 más: ¿cuántos son?",
+  "6 y 13 más: ¿cuántos son?",
+  "8 y 12 más: ¿cuántos son?"
+ ],
+ "ru": [
+  "25",
+  "64",
+  "95",
+  "109",
+  "круг",
+  "4 и ещё 5. Сколько всего?",
+  "3 ряда по 3. Сколько всего?",
+  "3 ряда по 4. Сколько всего?"
+ ],
+ "zh": [
+  "哪个数更大？",
+  "3个，再加9个，一共有几个？",
+  "有4排，每排3个，一共有几个？",
+  "有5排，每排3个，一共有几个？"
+ ]
+}

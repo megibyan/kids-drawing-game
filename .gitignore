@@ -19,3 +19,6 @@ ios/App/web/game.js
 ios/App/web/licences.txt
 prototype/lab.bundle.js
 prototype/sound-helper.txt
+
+# the recorded voices: 28 MB, kept by the owner (prototype/voices/README.md)
+ios/App/voices/

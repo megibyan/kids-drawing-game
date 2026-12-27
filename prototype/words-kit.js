@@ -28,6 +28,7 @@ export default {
   'Where is the circle?': 'Wo ist der Kreis?', 'Where is the square?': 'Wo ist das Quadrat?', 'Where is the triangle?': 'Wo ist das Dreieck?', 'Where is the rectangle?': 'Wo ist das Rechteck?', 'Where is the hexagon?': 'Wo ist das Sechseck?',
   circle: 'Kreis', square: 'Quadrat', triangle: 'Dreieck', rectangle: 'Rechteck', hexagon: 'Sechseck', 'Picture {n}': 'Bild {n}', chosen: 'ausgewählt',
   '{n} and {n} more: how many?': '{n} und noch {n}: Wie viele sind das?', 'There were {n}, and {n} went away. How many are left?': 'Es {1:war|waren} {n}, und {n} {2:ist|sind} weg. Wie viele sind noch da?', '{n} rows of {n}: how many?': '{n} {1:Reihe|Reihen} mit je {n}: Wie viele sind das?',
+  'The voices were made with AI.': 'Die Stimmen wurden mit KI erzeugt.',
   'Little tasks': 'Kleine Aufgaben', 'Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.': 'Ab und zu fragt ein Freund etwas: Zählen, Formen, Muster. Gespielt wird auch ohne Antwort weiter.',
   Off: 'Aus', 'Every 5 minutes': 'Alle 5 Minuten', 'Every 10 minutes': 'Alle 10 Minuten',
   // the example world (stub-world.js)

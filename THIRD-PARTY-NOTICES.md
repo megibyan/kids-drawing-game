@@ -8,6 +8,8 @@ The rest of this repository is not open source, see [LICENSE](LICENSE). The mate
 | [Axiom](docs/licenses/Axiom-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/axiom-games` | MIT |
 | [Kids Game Skills](docs/licenses/Kids-Game-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills`, the craft skills | MIT |
 
+The spoken questions and numbers (`ios/App/voices`) were made with AI, once, before the game was built. The game does not contact any speech service.
+
 esbuild (MIT) is used to build the game. It is downloaded by npm and is not part of this repository.
 
 ## three.js

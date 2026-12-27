@@ -63,6 +63,7 @@ export default {
   '{n} and {n} more: how many?': '{n} et encore {n}\u00a0: combien en tout\u00a0?',
   'There were {n}, and {n} went away. How many are left?': 'Il y en avait {n}, et {n} {2:est parti|sont partis}. Combien en reste-t-il\u00a0?',
   '{n} rows of {n}: how many?': '{n} {1:rangée|rangées} de {n}\u00a0: combien en tout\u00a0?',
+  'The voices were made with AI.': 'Les voix ont été créées par IA.',
   'Little tasks': 'Petites questions',
   'Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.': 'De temps en temps, un ami pose une question\u00a0: compter, formes, suites. Le jeu continue même sans réponse.',
   Off: 'Jamais',

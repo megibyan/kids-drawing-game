@@ -4,7 +4,7 @@
 //   openTask(host, { task, pics, notch, ding, sound(), done(misses | null) })   null: closed without an answer
 // Each returns { close() }.
 import { getLearn, setLearn, judge, help, rowsOf } from './learn.js';
-import { say, hush } from './say.js';
+import { say, hush, warm } from './say.js';
 import { t as tr } from './words.js';
 
 const INK = '#1b2a63';
@@ -137,6 +137,7 @@ export function askAge(host, { notch, ding = () => {}, done }) {
 }
 
 export function offer(host, { notch = [0, 0, 0, 0], pic, open, gone }) {
+  warm(); // the recordings are there when the task opens
   const F = frame(host, notch, '');
   F.end();
   const b = document.createElement('button');
@@ -179,6 +180,12 @@ export const sentence = (task) => {
   const n = task.ask.slice(1);
   return tr(task.ask[0].replace(/\{n\}/g, () => n.shift()));
 };
+/** What the friend says when it is right. */
+const cheer = (task) => (task.skill === 'shape' ? tr(task.answer) : task.show.sides || typeof task.answer !== 'number' || task.skill === 'pattern' ? tr('Yes!') : String(task.answer));
+/** How many things are counted aloud at most: as a hint, or when they are picked one by one. */
+const counted = ({ skill, show: S }) => (S.sides || S.line ? 0 : S.rows ? S.rows.reduce((a, b) => a + b, 0) : S.op === '+' ? S.a + S.b : S.op === '-' ? S.a - S.b : S.groups ? S.groups * S.each : 0);
+/** Everything a task can say. voices/list.mjs makes the list of recordings from it: whatever speaks in openTask has to be here (t_voices.mjs). */
+export const spoken = (task) => [sentence(task), cheer(task), ...(task.skill === 'more' && !task.show.sides ? task.options.map(String) : []), ...Array.from({ length: counted(task) }, (_, i) => String(i + 1))];
 export function openTask(host, { task, pics = [], notch, ding = () => {}, sound = () => true, done }) {
   const F = frame(host, notch, tr('A little task')),
     { root } = F,
@@ -239,7 +246,9 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
   function count(list, from = 0) {
     let at = 500;
     // a long number word needs its time: the next one would cut it off
-    const when = (n) => ((at += n <= 10 ? 720 : n <= 20 ? 1250 : 1600), at - (n <= 10 ? 720 : n <= 20 ? 1250 : 1600));
+    // the longest recordings take 1.0 s up to ten, 1.6 s up to twenty and 2.4 s after that
+    const needs = (n) => (n <= 10 ? 1050 : n <= 20 ? 1600 : 2400),
+      when = (n) => (at += needs(n)) - needs(n);
     list.forEach((el, i) =>
       later(() => {
         el.classList.add('lit');
@@ -256,7 +265,7 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
     else if (task.skill === 'give') count(q('.th.in'));
     else if (S.line) q('.show .th').slice(0, -1).forEach((el, i) => later(() => (el.classList.add('lit'), ding(S.line[i] * 3, 0, 0.06), later(() => el.classList.remove('lit'), 300)), 300 + i * 420));
     else if (S.rows || S.op || S.groups) count(q('.show .th:not(.out)'));
-    else if (task.skill === 'more') speak(task.options.join(', '));
+    else if (task.skill === 'more') task.options.forEach((v, i) => later(() => speak(String(v)), i * 2400)); // one after the other: each number has its own recording
     else speak(text);
   }
   function end(v) {
@@ -275,7 +284,7 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
     if (b) b.classList.add('yes');
     root.querySelector('.fr').classList.add('glad');
     [4, 6, 9].forEach((n, i) => ding(n, i * 0.09));
-    speak(task.skill === 'shape' ? tr(task.answer) : S.sides || typeof task.answer !== 'number' || task.skill === 'pattern' ? tr('Yes!') : String(task.answer));
+    speak(cheer(task));
     later(() => end(misses), 1500);
   }
   function miss(b) {
@@ -334,7 +343,7 @@ export function learnPart() {
     pick = (name, v, now, label) => `<label class="chk" style="display:inline-flex;margin-right:14px"><input type="radio" name="${name}" value="${v}" ${v === now ? 'checked' : ''}>${label}</label>`;
   return `<h3>${tr('Little tasks')}</h3><p>${tr('Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.')}</p>
     <div data-learn>${[['a', '3–4'], ['b', '5–6'], ['c', '7–8']].map(([v, l]) => pick('ln-age', v, o.age, l)).join('')}</div>
-    <div data-learn>${[[0, tr('Off')], [5, tr('Every 5 minutes')], [10, tr('Every 10 minutes')]].map(([v, l]) => pick('ln-every', v, o.every, l)).join('')}</div>`;
+    <div data-learn>${[[0, tr('Off')], [5, tr('Every 5 minutes')], [10, tr('Every 10 minutes')]].map(([v, l]) => pick('ln-every', v, o.every, l)).join('')}</div><p>${tr('The voices were made with AI.')}</p>`;
 }
 export function learnWire(card) {
   if (!card) return;

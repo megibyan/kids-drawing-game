@@ -63,6 +63,7 @@ export default {
   '{n} and {n} more: how many?': '{n} e ancora {n}: quanti sono in tutto?',
   'There were {n}, and {n} went away. How many are left?': 'Ce n’{1:era|erano} {n} e {n} {2:è andato|sono andati} via. Quanti ne restano?',
   '{n} rows of {n}: how many?': '{n} {1:fila|file} da {n}: quanti sono in tutto?',
+  'The voices were made with AI.': 'Le voci sono state create con l’IA.',
   'Little tasks': 'Piccoli compiti',
   'Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.': 'Ogni tanto un amico chiede qualcosa: contare, forme, sequenze. Si continua a giocare anche senza rispondere.',
   Off: 'Mai',

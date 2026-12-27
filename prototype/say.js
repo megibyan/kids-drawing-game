@@ -1,4 +1,6 @@
-// A sentence is spoken by the voice of the device: in the app by Swift (ios/App/Speak.swift), in a browser by the browser. Nothing leaves the device in the app.
+// A sentence is played from recordings (voices/README.md) and only where there is none spoken by the voice of the device: in the app by Swift
+// (ios/App/Speak.swift), in a browser here. A page that has recordings beside it says where: window.VOICES = 'voices/' (then voices/de.voice and so on).
+// Nothing leaves the device in the app.
 // Silence is never an error: whatever is spoken is on the screen as well. A device without a voice for the language stays silent; an English voice reading Russian helps nobody.
 import { lang } from './words.js';
 const port = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.speak;
@@ -32,24 +34,72 @@ if (!port() && window.speechSynthesis && speechSynthesis.addEventListener)
     wait = null;
     if (s) speak(s);
   });
+// ---------------------------------------------------------------- recordings, only for a browser
+// A pack: 'WDV1', the length of the list (4 bytes, little end first), the list { text: [start, length] }, then the clips, each a whole small sound file.
+export function openPack(buf) {
+  const v = new DataView(buf);
+  if (v.getUint32(0) !== 0x57445631) throw Error('no pack');
+  const from = 8 + v.getUint32(4, true),
+    list = new Map(Object.entries(JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, from - 8)))));
+  return (text) => {
+    const at = list.get(text);
+    return at ? buf.slice(from + at[0], from + at[0] + at[1]) : null;
+  };
+}
+let pack = null, // a promise of the pack, or of null
+  air = null,
+  now = null, // the clip that is heard
+  turn = 0; // a new sentence makes every older one that is still on its way worthless
+/** Fetches the recordings before they are needed. */
+export function warm() {
+  if (pack || port() || !window.VOICES) return;
+  pack = fetch(`${window.VOICES}${lang}.voice`)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status)))
+    .then(openPack)
+    .catch(() => null);
+}
+const still = () => {
+  turn++;
+  wait = null;
+  if (now) now.stop();
+  now = null;
+  if (window.speechSynthesis) speechSynthesis.cancel();
+};
+async function recorded(text, my) {
+  warm();
+  // a slow line: then this sentence is spoken by the browser, and the next one is there
+  const p = await Promise.race([pack, new Promise((r) => setTimeout(r, 1500))]),
+    clip = p && p(text);
+  if (!clip) return false;
+  air = air || new (window.AudioContext || window.webkitAudioContext)();
+  if (air.state !== 'running') air.resume().catch(() => {});
+  const sound = await air.decodeAudioData(clip);
+  if (my !== turn) return true;
+  now = air.createBufferSource();
+  now.buffer = sound;
+  now.connect(air.destination);
+  now.start();
+  return true;
+}
+/** As it is spoken: a soft hyphen only helps a long word to fit on the screen. */
+export const plain = (text) => String(text).replace(/\u00ad/g, '');
 export function say(text) {
-  // a soft hyphen only helps a long word to fit on the screen
-  const s = String(text).replace(/\u00ad/g, '');
+  const s = plain(text);
   try {
     if (port()) return void port().postMessage({ text: s, lang });
-    if (!window.speechSynthesis) return;
-    wait = null;
-    speechSynthesis.cancel();
-    speak(s);
+    still();
+    const my = turn,
+      device = () => my === turn && window.speechSynthesis && speak(s);
+    if (!window.VOICES) return void device();
+    recorded(s, my).then((ok) => ok || device(), device);
   } catch (e) {
     /* then it is only seen */
   }
 }
 export const hush = () => {
-  wait = null;
   try {
     if (port()) port().postMessage({ text: '', lang });
-    else if (window.speechSynthesis) speechSynthesis.cancel();
+    else still();
   } catch (e) {
     /* nothing to stop */
   }

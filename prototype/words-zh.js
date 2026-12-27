@@ -63,6 +63,7 @@ export default {
   '{n} and {n} more: how many?': '{n}个，再加{n}个，一共有几个？',
   'There were {n}, and {n} went away. How many are left?': '原来有{n}个，走了{n}个，还剩几个？',
   '{n} rows of {n}: how many?': '有{n}排，每排{n}个，一共有几个？',
+  'The voices were made with AI.': '语音由人工智能生成。',
   'Little tasks': '小任务',
   'Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.': '小伙伴偶尔会提个小问题：数数、形状、规律。不回答也可以继续玩。',
   Off: '关闭',

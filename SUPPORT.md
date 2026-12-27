@@ -17,7 +17,7 @@
 | **I cleared a whole world by mistake** | Gear, then "Bring back what was cleared". |
 | **How do little tasks work?** | Choose the age group once. After some minutes of play a friend shows a bubble. Tap it to open the task, or let it go away by itself. |
 | **Switch little tasks off** | Gear, "Little tasks", "Off". Age group and every 5 or 10 minutes are there too. |
-| **A task is not read aloud** | Check the sound button. The voice comes from the device: without a voice for your language the question is only shown. |
+| **A task is not read aloud** | Check the sound button. The voice comes from recordings inside the app, which were made with AI. A few sentences are spoken by the voice of the device; without one for your language the question is only shown. Nothing is sent anywhere. |
 | **Play on iPhone and iPad** | On each device: gear, "Go on playing on other devices (iCloud)". Both need the same Apple Account, iCloud and the internet. Give it a moment, then open the game again. Voice recordings, the age group and the settings do not travel. |
 | **The magic mirror or the microphone does not work** | Both need a grown-up's yes: gear in the dress-up world. If iOS refused, allow it in the Settings app under the name of the game. |
 | **Save a picture** | Tap the camera, then press and hold the button with the arrow until its ring is full. The picture goes to your photos. |
@@ -48,7 +48,7 @@
 | **Ich habe aus Versehen eine ganze Welt geleert** | Zahnrad, dann „Gelöschtes zurückholen“. |
 | **Wie gehen die kleinen Aufgaben?** | Einmal die Altersgruppe wählen. Nach einigen Minuten Spiel zeigt ein Freund eine Blase. Antippen öffnet die Aufgabe, sonst geht sie von selbst weg. |
 | **Kleine Aufgaben ausschalten** | Zahnrad, „Kleine Aufgaben“, „Aus“. Dort stehen auch die Altersgruppe und alle 5 oder 10 Minuten. |
-| **Eine Aufgabe wird nicht vorgelesen** | Den Tonknopf prüfen. Die Stimme kommt vom Gerät: Gibt es für deine Sprache keine, ist die Frage nur zu sehen. |
+| **Eine Aufgabe wird nicht vorgelesen** | Den Tonknopf prüfen. Die Stimme kommt aus Aufnahmen in der App, die mit KI erzeugt wurden. Einige Sätze spricht die Stimme des Geräts; gibt es für deine Sprache keine, ist die Frage nur zu sehen. Nichts wird verschickt. |
 | **Auf iPhone und iPad spielen** | Auf jedem Gerät: Zahnrad, „Auf anderen Geräten weiterspielen (iCloud)“. Beide brauchen denselben Apple Account, iCloud und Internet. Kurz warten, dann das Spiel neu öffnen. Stimmaufnahmen, Altersgruppe und Einstellungen wandern nicht mit. |
 | **Zauberspiegel oder Mikrofon gehen nicht** | Beide brauchen das Ja eines Erwachsenen: Zahnrad in „Verkleiden“. Hat iOS es abgelehnt, in der App „Einstellungen“ unter dem Namen des Spiels erlauben. |
 | **Ein Bild sichern** | Auf die Kamera tippen, dann den Knopf mit dem Pfeil gedrückt halten, bis der Ring voll ist. Das Bild landet in deinen Fotos. |

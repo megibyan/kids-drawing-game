@@ -63,6 +63,7 @@ export default {
   '{n} and {n} more: how many?': '{n} и ещё {n}. Сколько всего?',
   'There were {n}, and {n} went away. How many are left?': 'Было {n}, ушло {n}. Сколько осталось?',
   '{n} rows of {n}: how many?': '{n} {1:ряд|ряда|рядов} по {n}. Сколько всего?',
+  'The voices were made with AI.': 'Голоса созданы с помощью ИИ.',
   'Little tasks': 'Маленькие задания',
   'Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.': 'Иногда друг о чём-то спрашивает: счёт, фигуры, узоры. Играть можно дальше и без ответа.',
   Off: 'Выключено',
