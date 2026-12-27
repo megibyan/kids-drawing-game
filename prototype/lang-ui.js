@@ -6,7 +6,7 @@ export const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['fr', 'Français'],
 const SAVED = 600; // ms the last save gets to reach the files of the app
 let going = false;
 
-export const langPart = () => `<div data-lang role="group" aria-label="${tr('Language')}" style="margin:0 0 18px"><h3 style="margin:0 0 8px">${tr('Language')}</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${LANGS.map(([l, n]) => `<button type="button" data-raw data-to="${l}" lang="${l === 'zh' ? 'zh-Hans' : l}" aria-pressed="${l === lang}" style="min-height:60px;padding:6px 16px;border:0;border-radius:30px;font:inherit;font-weight:700;cursor:pointer;${l === lang ? 'background:#1d4fb8;color:#fff' : 'background:#e3e9fa;color:#17245c'}">${n}</button>`).join('')}</div></div>`;
+export const langPart = () => `<div data-lang role="group" aria-label="${tr('Language')}" style="margin:0 0 18px"><h3 style="margin:0 0 8px">${tr('Language')}</h3><div style="display:flex;flex-wrap:wrap;gap:8px">${LANGS.map(([l, n]) => `<button type="button" data-raw data-to="${l}" lang="${l === 'zh' ? 'zh-Hans' : l}" aria-pressed="${l === lang}" style="min-height:64px;padding:6px 16px;border:0;border-radius:30px;font:inherit;font-weight:700;cursor:pointer;${l === lang ? 'background:#1d4fb8;color:#fff' : 'background:#e3e9fa;color:#17245c'}">${n}</button>`).join('')}</div></div>`;
 
 export function setLang(to) {
   if (going || to === lang || !LANGS.some(([l]) => l === to)) return;
