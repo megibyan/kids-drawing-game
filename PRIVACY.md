@@ -17,7 +17,7 @@ There are no ads, no analytics, no tracking, no account and no code of advertisi
 | A photo that is put on a drawn thing | it becomes part of the drawing | the same |
 | The look of the dolls | see "The magic mirror" | the same |
 | Counters, for example minutes played and things drawn | you can read them behind the gear | the same |
-| Voice recordings for plays | to play the scene again with your child's voice | never; they are also left out of device backups |
+| Voice recordings for plays, and for a doll that says it back | to play them again with your child's voice | never; they are also left out of device backups |
 | Age group (3-4, 5-6 or 7-8) and the level of the little tasks | to choose fitting tasks | not to iCloud through the app; see "Device backups" |
 | Settings, for example sound and permissions | to remember your choice | the same as the age group |
 
@@ -30,7 +30,7 @@ We ask for an age group, never for a name, a birthday or an address. The questio
   finds the face and measures how it moves, its shape, the colours of skin, hair and eyes, the hair style, eyebrows, beard and glasses.
   Camera pictures are used for a moment in memory and are not saved or sent. What stays is the look of the doll: colours, styles and a few numbers for the shape of the face.
   You can change it at any time. It is not used to recognise anybody, and not for advertising.
-- **Voice recordings** are off until a grown-up allows them. The microphone listens only from the red button to the red square, 30 seconds at most, and a sign shows it.
+- **Voice recordings** are off until a grown-up allows them. The microphone listens only after a tap on the microphone or the red button and until the red square, 30 seconds at most, and a sign shows it.
 - **Saving a picture card.** The app may add a picture to your library. It cannot read what is there.
 
 You can take each permission back behind the gear of the dress-up world (mirror and voice) or in the Settings app.
@@ -42,6 +42,11 @@ that your other devices can go on with them. Apple stores them for you under [it
 Switching iCloud off stops the exchange but does not delete the copy in iCloud; see "How to delete".
 
 **Device backups.** If you back up your device to iCloud or a computer, iOS includes the data of its apps, also of this one, except the voice recordings. That is a setting of your device.
+
+### Purchases
+
+The Christmas world is free. The other worlds are one-time purchases, or can be opened with a code. Apple handles the payment and the code. We never learn your name, your payment
+details or who bought something; Apple only shows us total sales. The app asks Apple on the device which worlds are open and remembers the answer there. A check for grown-ups comes first.
 
 ### What we get from others
 
@@ -88,7 +93,7 @@ Es gibt keine Werbung, keine Auswertung, kein Tracking, kein Konto und keinen Co
 | Ein Foto, das auf etwas Gemaltes gesetzt wird | es wird Teil des Bildes | ebenso |
 | Das Aussehen der Puppen | siehe „Der Zauberspiegel“ | ebenso |
 | Zähler, zum Beispiel gespielte Minuten und gemalte Dinge | du kannst sie hinter dem Zahnrad lesen | ebenso |
-| Stimmaufnahmen für Theaterstücke | um die Szene mit der Stimme deines Kindes wieder abzuspielen | nie; sie fehlen auch in Backups des Geräts |
+| Stimmaufnahmen für Theaterstücke und für eine Puppe, die nachspricht | um sie mit der Stimme deines Kindes wieder abzuspielen | nie; sie fehlen auch in Backups des Geräts |
 | Altersgruppe (3-4, 5-6 oder 7-8) und Stufe der kleinen Aufgaben | um passende Aufgaben zu wählen | durch die App nicht in die iCloud; siehe „Backups“ |
 | Einstellungen, zum Beispiel Ton und Erlaubnisse | um sich deine Wahl zu merken | wie bei der Altersgruppe |
 
@@ -101,7 +106,7 @@ Wir fragen nach einer Altersgruppe, nie nach Name, Geburtstag oder Adresse. Die 
   das Gesicht und misst seine Bewegung, seine Form, die Farben von Haut, Haaren und Augen, die Frisur, Augenbrauen, Bart und Brille.
   Kamerabilder werden nur einen Moment im Arbeitsspeicher benutzt und weder gespeichert noch verschickt. Was bleibt, ist das Aussehen der Puppe: Farben, Formen und ein paar Zahlen zur Form des Gesichts.
   Du kannst es jederzeit ändern. Es dient nicht dazu, jemanden zu erkennen, und nicht der Werbung.
-- **Stimmaufnahmen** sind aus, bis ein Erwachsener sie erlaubt. Das Mikrofon hört nur vom roten Knopf bis zum roten Quadrat zu, höchstens 30 Sekunden, und ein Zeichen zeigt es an.
+- **Stimmaufnahmen** sind aus, bis ein Erwachsener sie erlaubt. Das Mikrofon hört nur nach einem Tippen auf das Mikrofon oder den roten Knopf und bis zum roten Quadrat zu, höchstens 30 Sekunden, und ein Zeichen zeigt es an.
 - **Eine Bildkarte sichern.** Die App darf ein Bild zu deinen Fotos hinzufügen. Lesen kann sie dort nichts.
 
 Jede Erlaubnis lässt sich zurücknehmen: hinter dem Zahnrad der Welt „Verkleiden“ (Spiegel und Stimme) oder in der App „Einstellungen“.
@@ -113,6 +118,11 @@ damit deine anderen Geräte damit weiterspielen können. Apple speichert sie fü
 Schaltest du iCloud aus, endet der Austausch, die Kopie in der iCloud wird aber nicht gelöscht; siehe „So löschst du alles“.
 
 **Backups.** Sicherst du dein Gerät in iCloud oder auf einem Computer, nimmt iOS die Daten der Apps mit, auch die dieser App, außer den Stimmaufnahmen. Das ist eine Einstellung deines Geräts.
+
+### Käufe
+
+Die Weihnachtswelt ist kostenlos. Die anderen Welten sind einmalige Käufe oder lassen sich mit einem Code öffnen. Bezahlung und Code wickelt Apple ab. Wir erfahren weder deinen
+Namen noch Zahlungsdaten noch, wer etwas gekauft hat; Apple zeigt uns nur die Summe der Verkäufe. Die App fragt auf dem Gerät bei Apple nach, welche Welten offen sind, und merkt sich die Antwort dort. Vorher kommt eine Aufgabe für Erwachsene.
 
 ### Was wir von anderen bekommen
 
@@ -153,6 +163,7 @@ Version courte ; la version anglaise donne tous les détails.
 - **Miroir magique :** seulement avec l'accord d'un adulte. L'appareil analyse lui-même les images de la caméra ; elles ne sont ni gardées ni envoyées. Il reste l'apparence de la poupée (couleurs, coiffure, quelques nombres pour la forme du visage). Personne n'est identifié.
 - **iCloud :** désactivé au départ. Si vous l'activez, une copie des créations va dans la base privée de votre propre iCloud. Nous n'y avons pas accès. Les sauvegardes de votre appareil contiennent aussi les données de l'app, sauf la voix.
 - **Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis ouvrez Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.
+- **Achats :** Apple s'en charge. Nous ne voyons ni votre nom, ni vos données de paiement, ni qui a acheté quoi, seulement le total des ventes. L'appareil retient quels mondes sont ouverts.
 - **Apple** peut nous montrer des statistiques générales et, si vous l'avez accepté dans les réglages de l'appareil, des rapports de plantage.
 - **Questions :** [page des issues](../../issues). Elle est publique : n'y écrivez aucune donnée personnelle, surtout pas celle d'un enfant.
 
@@ -165,6 +176,7 @@ Versione breve; quella inglese contiene tutti i dettagli.
 - **Specchio magico:** solo con il permesso di un adulto. È il dispositivo stesso ad analizzare le immagini della fotocamera; non vengono conservate né inviate. Resta l'aspetto della bambola (colori, capelli, alcuni numeri per la forma del viso). Nessuno viene identificato.
 - **iCloud:** disattivato all'inizio. Se lo attivi, una copia delle creazioni va nel database privato del tuo iCloud. Noi non vi abbiamo accesso. Anche i backup del dispositivo contengono i dati dell'app, tranne la voce.
 - **Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi apri Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.
+- **Acquisti:** li gestisce Apple. Non vediamo il tuo nome, i dati di pagamento o chi ha comprato qualcosa, solo il totale delle vendite. Il dispositivo ricorda quali mondi sono aperti.
 - **Apple** può mostrarci statistiche generali e, se lo hai accettato nelle impostazioni del dispositivo, rapporti sugli arresti anomali.
 - **Domande:** [pagina delle issue](../../issues). È pubblica: non scrivere dati personali, soprattutto di un bambino.
 
@@ -177,6 +189,7 @@ Versión breve; la inglesa contiene todos los detalles.
 - **Espejo mágico:** solo con permiso de un adulto. El propio dispositivo analiza las imágenes de la cámara; no se guardan ni se envían. Queda el aspecto del muñeco (colores, peinado, algunos números sobre la forma de la cara). No se identifica a nadie.
 - **iCloud:** desactivado al principio. Si lo activas, una copia de las creaciones va a la base de datos privada de tu propio iCloud. No tenemos acceso. Las copias de seguridad del dispositivo también incluyen los datos de la app, salvo la voz.
 - **Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego abre Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.
+- **Compras:** las gestiona Apple. No vemos tu nombre, tus datos de pago ni quién ha comprado algo, solo el total de ventas. El dispositivo recuerda qué mundos están abiertos.
 - **Apple** puede mostrarnos estadísticas generales y, si lo aceptaste en los ajustes del dispositivo, informes de fallos.
 - **Preguntas:** [página de issues](../../issues). Es pública: no escribas datos personales, sobre todo de un niño.
 
@@ -189,6 +202,7 @@ Versión breve; la inglesa contiene todos los detalles.
 - **Волшебное зеркало:** только с разрешения взрослого. Изображения с камеры анализирует само устройство; они не сохраняются и не отправляются. Остаётся вид куклы (цвета, причёска, несколько чисел о форме лица). Личность не определяется.
 - **iCloud:** изначально выключен. Если вы его включите, копия созданного хранится в закрытой базе вашего собственного iCloud. У нас нет к ней доступа. Резервные копии устройства тоже содержат данные приложения, кроме голоса.
 - **Удаление:** удалите приложение. Для iCloud сначала выключите его в приложении на каждом устройстве, затем откройте Настройки, своё имя, iCloud, хранилище, выберите приложение и удалите его данные. Сохранённые открытки лежат в ваших фото.
+- **Покупки:** их проводит Apple. Мы не видим ни вашего имени, ни платёжных данных, ни того, кто что купил, — только общую сумму продаж. Устройство помнит, какие миры открыты.
 - **Apple** может показывать нам общую статистику и, если вы согласились в настройках устройства, отчёты о сбоях.
 - **Вопросы:** [страница issues](../../issues). Она открыта для всех: не пишите там личных данных, особенно данных ребёнка.
 
@@ -201,5 +215,6 @@ Versión breve; la inglesa contiene todos los detalles.
 - **魔镜：** 只有在家长许可后才能使用。相机画面由设备自己分析，不保存，也不发送。留下的只是娃娃的样子（颜色、发型和几个描述脸形的数字）。不会识别任何人的身份。
 - **iCloud：** 默认关闭。开启后，作品的副本会保存在您自己 iCloud 的私有数据库中，我们无法访问。设备备份也会包含本应用的数据，但不含录音。
 - **删除：** 删除本应用即可。如需删除 iCloud 中的副本，请先在每台设备的应用内关闭 iCloud，再打开“设置”，轻点您的姓名、iCloud、储存空间，选择本应用并删除数据。已保存的卡片在您的照片中。
+- **购买：** 由 Apple 处理。我们看不到您的姓名、付款信息，也不知道是谁购买的，只能看到总销量。设备会记住哪些世界已解锁。
 - **Apple** 可能向我们提供总体统计数据；如果您在设备设置中同意，还会提供崩溃报告。
 - **问题：** [issues 页面](../../issues)。该页面是公开的：请勿填写个人信息，尤其是孩子的信息。

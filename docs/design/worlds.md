@@ -15,7 +15,7 @@ The child draws something and it comes alive in 3D. Every world is that sentence
 **Age** 3 to 8, both girls and boys. **No licensed or look-alike characters.** Figures in `dress`: at least four, different skin and hair, never sexualised, plain
 long-sleeved body suit under everything.
 
-**Rules for all worlds** (from `.claude/rules/kids-game-rules.md` and from what the owner's daughter showed us)
+**Rules for all worlds** (from `.claude/rules/kids-game-rules.md` and from what playing with children showed us)
 1. No reading needed. A picture button must show what will HAPPEN, not a noun (the firefly button was taken for a bee and nobody knew what it did).
    The first time a tool opens, a ghost finger shows it once, in the scene, for under 3 s; any touch ends it.
 2. A ready button ends a drawing. Weird outlines are kept, never corrected into a stock shape. Help is a light tidy only.

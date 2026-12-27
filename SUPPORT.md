@@ -9,6 +9,9 @@
 | **Where are the settings?** | Behind the small gear. Press and hold it for about a second and a half. A short tap only shows a hint. |
 | **There is no sound** | Tap the loudspeaker button. If the device is on silent, the game starts without sound; the button switches it on all the same. Check the volume too. |
 | **How do I get to another world?** | Tap the picture button at the top left. It shows the garden, dinosaurs and unicorns, dress-up and Christmas. |
+| **How do I unlock a world?** | Tap a world with a padlock. After a small sum for grown-ups you see the price. It is paid once, there is no subscription. The Christmas world is free. |
+| **I bought a world, but it is locked** | Open the padlock page and tap "Restore purchases". Use the same Apple Account as for the purchase. |
+| **I have a code** | Open the padlock page, tap "I have a code" and type it in. |
 | **Something is gone** | Tap the button with a little picture of it and a backward arrow. It brings back the last thing that was taken away, then the one before. |
 | **I cleared a whole world by mistake** | Gear, then "Bring back what was cleared". |
 | **How do little tasks work?** | Choose the age group once. After some minutes of play a friend shows a bubble. Tap it to open the task, or let it go away by itself. |
@@ -36,6 +39,9 @@
 | **Wo sind die Einstellungen?** | Hinter dem kleinen Zahnrad. Etwa anderthalb Sekunden gedrückt halten. Kurzes Tippen zeigt nur einen Hinweis. |
 | **Es ist kein Ton da** | Auf den Lautsprecher tippen. Ist das Gerät stumm, beginnt das Spiel ohne Ton; der Knopf schaltet ihn trotzdem ein. Auch die Lautstärke prüfen. |
 | **Wie komme ich in eine andere Welt?** | Auf den Bildknopf oben links tippen. Dort sind der Garten, Dinos und Einhörner, Verkleiden und Weihnachten. |
+| **Wie öffne ich eine Welt?** | Auf eine Welt mit Schloss tippen. Nach einer kleinen Rechenaufgabe für Erwachsene steht dort der Preis. Er wird einmal bezahlt, es gibt kein Abo. Die Weihnachtswelt ist kostenlos. |
+| **Ich habe eine Welt gekauft, sie ist aber zu** | Die Seite mit dem Schloss öffnen und „Käufe wiederherstellen“ antippen. Es muss derselbe Apple Account sein wie beim Kauf. |
+| **Ich habe einen Code** | Die Seite mit dem Schloss öffnen, „Ich habe einen Code“ antippen und ihn eingeben. |
 | **Etwas ist weg** | Auf den Knopf mit dem kleinen Bild davon und dem Pfeil zurück tippen. Er holt das zuletzt Weggenommene zurück, dann das davor. |
 | **Ich habe aus Versehen eine ganze Welt geleert** | Zahnrad, dann „Gelöschtes zurückholen“. |
 | **Wie gehen die kleinen Aufgaben?** | Einmal die Altersgruppe wählen. Nach einigen Minuten Spiel zeigt ein Freund eine Blase. Antippen öffnet die Aufgabe, sonst geht sie von selbst weg. |
