@@ -24,3 +24,9 @@ simulator (iOS 27.2). Nobody has listened to all clips by ear, and loudness and 
 Do not pass such sound off as made by a human; the page for grown-ups says that the voices were made with AI.
 
 **How to apply:** after changing a text, `node t_voices.mjs`; then the steps in `prototype/voices/README.md`.
+
+## Names of buttons (added for the star, build 13)
+Two or three words alone are harder than a sentence, for the voice and for those who check it. Italian names were sometimes read with an English
+accent, which the listeners noticed. One listener of three who hears exactly the words is enough for a name (Chinese: the same syllables; French: a silent
+s does not count); tasks still need two. **Open:** `t_voices.mjs` fails on two limits set before the names existed: 30 MB for all packs (34.1 MB now) and
+26 texts per language left to the device (Italian 56). The limits were not changed; the owner decides.
