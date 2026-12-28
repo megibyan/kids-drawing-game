@@ -44,8 +44,8 @@ function layout() {
   // and last the links, give way (further down)
   const frontEl = q('.word.front'), follow = q('.follow');
   frontEl.style.marginLeft = '';
-  if (follow) {
-    follow.classList.remove('tight'); follow.style.visibility = '';
+  if (follow) { follow.classList.remove('tight'); follow.style.visibility = ''; }
+  if (follow && !upright) { // upright: the links stand in a row under the word, nothing to give way to
     const f = box(follow), t = { ...box(frontEl), ...textBox(frontEl) };
     if (f.h > 0 && f.y1 > t.y0 - 8 && f.x0 < t.x1 + 16) frontEl.style.marginLeft = `${-Math.min(t.x1 + 16 - f.x0, Math.max(0, t.x0 - 16))}px`;
   }
@@ -58,7 +58,7 @@ function layout() {
   const paper = upright ? { x0: 16, x1: W - 16, y0: word.y1 + 12, y1: front.y0 + front.h * 0.2 }
     : { x0: word.x0 + word.w * 0.4, x1: pitch.x0 - 32, y0: word.y0 + word.h * 0.52, y1: front.y0 + front.h * 0.3 };
   // the two channels under the copy give way to the front word: first without their codes, then not at all
-  if (follow) {
+  if (follow && !upright) {
     const hit = () => { const f = box(follow); return f.h > 0 && f.y1 > front.y0 - 8 && f.x0 < front.x1 + 8; };
     if (hit()) { follow.classList.add('tight'); if (hit()) follow.style.visibility = 'hidden'; }
   }

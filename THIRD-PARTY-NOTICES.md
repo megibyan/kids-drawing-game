@@ -7,6 +7,7 @@ The rest of this repository is not open source, see [LICENSE](LICENSE). The mate
 | [three.js](https://threejs.org) 0.188.0 | inside the built game `ios/App/web/game.js` and the website's built `creature.js` | MIT, text below |
 | [Bricolage Grotesque](https://github.com/ateliertriay/bricolage), subset | `site/fonts` | [SIL OFL 1.1](site/fonts/OFL.txt) |
 | "Download on the App Store" badges, English and German (Apple) | `site/vendor` | Apple's artwork, unmodified, used under [Apple's App Store marketing guidelines](https://developer.apple.com/app-store/marketing/guidelines/) |
+| The YouTube icon and the Instagram glyph, drawn as paths in `site/build.mjs`, shapes unchanged | the website's links to the game's own channel and profile | Trademarks of Google LLC and of Meta; shown only to say where a link goes. The paths were written out by hand, not taken from the makers' asset packs; replace them with the files from the brand pages if a maker asks |
 | [Axiom](docs/licenses/Axiom-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/axiom-games` | MIT |
 | [Kids Game Skills](docs/licenses/Kids-Game-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills`, the craft skills | MIT |
 | [YouTube Skills (sergebulaev)](docs/licenses/YouTube-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/yt-title-optimizer`, `yt-description-writer`, `yt-channel-optimizer`, changed | MIT |

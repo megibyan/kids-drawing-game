@@ -67,11 +67,20 @@ footer a { display: inline-block; padding: 10px 0; white-space: nowrap; }
 /* the two channels, up front on a wide first screen: a code to scan from the sofa, and the name as a link */
 .follow { list-style: none; display: flex; gap: calc(var(--u) * 1.8); margin-top: calc(var(--u) * 2.6); }
 .follow li { display: grid; gap: .5rem; justify-items: start; }
-.follow .name { font-weight: 800; font-size: clamp(15px, calc(var(--u) * 1.15), 42px); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+.follow .name { font-weight: 800; font-size: clamp(15px, calc(var(--u) * 1.15), 42px); text-decoration: none; }
+.follow .name:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
+/* the services' marks: never smaller than their makers allow (YouTube 24px high, Instagram 29px), colours as issued */
+.name { display: inline-flex; align-items: center; gap: .45em; white-space: nowrap; }
+.mark { flex: none; display: block; }
+.mark.yt { height: max(24px, 1.5em); width: auto; aspect-ratio: 24 / 16.91; }
+.mark.yt .plate { fill: #f00; }
+.mark.yt .play { fill: #fff; }
+.mark.ig { height: max(29px, 1.75em); width: auto; aspect-ratio: 1; fill: #000; }
+footer .mark.ig { fill: #fff; }
 .follow .qr-link { opacity: 1; }
 .follow.tight .qr-link { display: none !important; }
 .follow .qr { display: block; width: clamp(76px, calc(var(--u) * 6.2), 230px); height: auto; border-radius: 8px; }
-@media (max-aspect-ratio: 1/1) { .follow { display: none; } }
+
 .fine { margin-top: max(12px, calc(var(--u) * 1.2)); font-size: clamp(14px, calc(var(--u) * 1.05), 36px); font-weight: 500; line-height: 1.35; max-width: 22ch; text-wrap: balance; }
 
 /* ---------- the one action ---------- */
@@ -157,7 +166,10 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
   .hero { min-height: 640px; }
   .back { left: 46%; translate: -50% 0; top: 9.5svh; font-size: 55vw; }
   /* the copy under the word takes a fixed room (--copy); the dinosaur gets what is left, so that its feet stay clear */
-  .hero { --f: min(39vw, 17svh); --copy: calc(202px + env(safe-area-inset-bottom)); }
+  .hero { --f: min(39vw, 17svh); --copy: calc(248px + env(safe-area-inset-bottom)); }
+  .follow { justify-content: center; gap: 22px; margin-top: 8px; }
+  .follow .qr-link { display: none !important; }
+  .follow .name { font-size: clamp(15px, 4.2vw, 30px); min-height: 40px; }
   .beast { --full: calc((92% - var(--copy) - var(--f) * .74) / .92); left: 53%; height: calc(var(--full) * .66); top: calc(8% + var(--full) * .312); translate: -40% 0; }
   .front { top: auto; bottom: var(--copy); font-size: var(--f); }
   .pitch { left: 20px; right: 20px; top: auto; bottom: max(2svh, env(safe-area-inset-bottom)); width: auto; min-width: 0; text-align: center; }
@@ -187,7 +199,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
   .pay .no { font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-@media (max-aspect-ratio: 1/1) and (max-width: 23em) { .hero { --copy: 236px; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 23em) { .hero { --copy: 282px; } }
 
 /* ---------- scenes: each a screen of its own, sliding over the one before with a drawn edge ---------- */
 .scene { position: relative; --ground: var(--field); }
@@ -290,8 +302,13 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
   .faq li p { margin-top: .4rem; }
   .faq { padding-block: 56px; }
   .points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 16px; }
-  .hero { --copy: calc(218px + env(safe-area-inset-bottom)); }
+  .hero { --copy: calc(264px + env(safe-area-inset-bottom)); }
   .more { bottom: 0; right: 14px; }
 }
 /* the button holds its place before the script shows it: nothing below it moves */
 html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; }
+
+/* an upright first screen ends with the two channels, so the "More" cue has no place of its own there; a short phone
+   (an iPhone SE) has no room for that row: it keeps the paper to draw on, and finds the channels in the footer */
+@media (max-aspect-ratio: 1/1) { .more { display: none; } }
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .follow { display: none; } .hero { --copy: calc(218px + env(safe-area-inset-bottom)); } }
