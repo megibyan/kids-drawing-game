@@ -39,6 +39,16 @@ function layout() {
   W = w; H = h; U = H / 8;
   buttons();
   const upright = matchMedia('(max-aspect-ratio: 1/1)').matches;
+  // the two channels under the copy keep their codes in every language: where the front word is so wide that it would
+  // run under them (Russian, Chinese) the word moves left as far as it needs; only if that is not enough do the codes,
+  // and last the links, give way (further down)
+  const frontEl = q('.word.front'), follow = q('.follow');
+  frontEl.style.marginLeft = '';
+  if (follow) {
+    follow.classList.remove('tight'); follow.style.visibility = '';
+    const f = box(follow), t = { ...box(frontEl), ...textBox(frontEl) };
+    if (f.h > 0 && f.y1 > t.y0 - 8 && f.x0 < t.x1 + 16) frontEl.style.marginLeft = `${-Math.min(t.x1 + 16 - f.x0, Math.max(0, t.x0 - 16))}px`;
+  }
   const head = box(q('.top')), word = { ...box(q('.word.back')), ...textBox(q('.word.back')) }, front = { ...box(q('.word.front')), ...textBox(q('.word.front')) }, pitch = box(q('.pitch')), b = box(beast);
   const still = { x0: b.x0 + STILL.x0 * b.w, x1: b.x0 + STILL.x1 * b.w, y0: b.y0 + STILL.y0 * b.h, y1: b.y0 + STILL.y1 * b.h };
   // the room a creature may fill: between the header and the front word, left of the copy
@@ -48,10 +58,8 @@ function layout() {
   const paper = upright ? { x0: 16, x1: W - 16, y0: word.y1 + 12, y1: front.y0 + front.h * 0.2 }
     : { x0: word.x0 + word.w * 0.4, x1: pitch.x0 - 32, y0: word.y0 + word.h * 0.52, y1: front.y0 + front.h * 0.3 };
   // the two channels under the copy give way to the front word: first without their codes, then not at all
-  const follow = q('.follow');
   if (follow) {
     const hit = () => { const f = box(follow); return f.h > 0 && f.y1 > front.y0 - 8 && f.x0 < front.x1 + 8; };
-    follow.classList.remove('tight'); follow.style.visibility = '';
     if (hit()) { follow.classList.add('tight'); if (hit()) follow.style.visibility = 'hidden'; }
   }
   L = { upright, still, room, stage: paper, front, word, pitch, head };
