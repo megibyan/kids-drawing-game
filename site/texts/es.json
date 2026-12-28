@@ -48,6 +48,8 @@
   "payNo": "Sin suscripción. Sin anuncios.",
   "rulesTitle": "Tu peque, tus normas.",
   "more": "Más",
+  "tabsLabel": "En esta página",
+  "tabs": ["Dibujar", "Mundos", "Precio", "Reglas", "Preguntas", "La app"],
   "labels": ["Sin anuncios", "Sin cuenta", "Sin internet", "Tareas a tu manera", "Espejo y micro esperan", "Sin recogida de datos"],
   "rules": [
     ["Sin anuncios.", "Nada se cuela entre tu peque y su dibujo."],

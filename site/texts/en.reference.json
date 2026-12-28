@@ -75,6 +75,8 @@
   "payNo": "No subscription. No ads.",
   "rulesTitle": "Your kid, your rules.",
   "more": "More",
+  "tabsLabel": "On this page",
+  "tabs": ["Draw", "Worlds", "Price", "Rules", "Questions", "The app"],
   "labels": [
     "No ads",
     "No account",

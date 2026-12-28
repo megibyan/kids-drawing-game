@@ -182,7 +182,8 @@ function page(lang, key, title, description, body) {
   const assets = home ? `
 <script src="${v('boot.js')}"></script>
 <script src="${v('scenes.js')}" type="module"></script>
-<script src="${v('stage.js')}" type="module"></script>` : '';
+<script src="${v('stage.js')}" type="module"></script>
+<script src="${v('tabs.js')}" type="module"></script>` : '';
   // email_off: Cloudflare would otherwise hide every address behind a script, which the policy below blocks
   const html = `<!DOCTYPE html>
 <html lang="${LANG[lang].tag}">
@@ -265,7 +266,7 @@ const HOME = {
       ['christmas', 'Christmas', 'Their own baubles on their own tree, and lights until it is frankly too much.', 'A decorated Christmas tree in the snow under a full moon'],
     ],
     payTitle: 'Christmas is free.', pay: ['Every other world is paid once. Or all three together, once.', 'A grown-up check comes first, then the price.'], payNo: 'No subscription. No ads.',
-    rulesTitle: 'Your kid, your rules.', more: 'More', labels: ['No ads', 'No account', 'Works offline', 'Puzzles on your terms', 'Mirror and mic wait', 'No data collected'],
+    rulesTitle: 'Your kid, your rules.', more: 'More', tabsLabel: 'On this page', tabs: ['Draw', 'Worlds', 'Price', 'Rules', 'Questions', 'The app'], labels: ['No ads', 'No account', 'Works offline', 'Puzzles on your terms', 'Mirror and mic wait', 'No data collected'],
     rules: [
       ['No ads.', 'Nothing jumps in between your child and the drawing.'],
       ['No account.', 'Open it and draw.'],
@@ -302,7 +303,7 @@ const HOME = {
       ['christmas', 'Weihnachten', 'Selbst gemalter Schmuck am eigenen Baum, und Lichter, bis es wirklich zu viel ist.', 'Ein geschmückter Weihnachtsbaum im Schnee unter dem Vollmond'],
     ],
     payTitle: 'Weihnachten ist gratis.', pay: ['Jede weitere Welt bezahlst du einmal. Oder alle drei zusammen, einmal.', 'Erst eine Rechenaufgabe für Erwachsene, dann der Preis.'], payNo: 'Kein Abo. Keine Werbung.',
-    rulesTitle: 'Dein Kind, deine Regeln.', more: 'Mehr', labels: ['Ohne Werbung', 'Ohne Konto', 'Geht ohne Internet', 'Rätsel, wie du willst', 'Spiegel und Mikro warten', 'Keine Daten'],
+    rulesTitle: 'Dein Kind, deine Regeln.', more: 'Mehr', tabsLabel: 'Auf dieser Seite', tabs: ['Malen', 'Welten', 'Preis', 'Regeln', 'Fragen', 'Die App'], labels: ['Ohne Werbung', 'Ohne Konto', 'Geht ohne Internet', 'Rätsel, wie du willst', 'Spiegel und Mikro warten', 'Keine Daten'],
     rules: [
       ['Ohne Werbung.', 'Nichts drängt sich zwischen dein Kind und sein Bild.'],
       ['Ohne Konto.', 'Aufmachen und losmalen.'],
@@ -460,7 +461,11 @@ ${EDGE}
 <div class="landing" id="spot2" aria-hidden="true"></div>
 ${store(lang)}
 </div>
-</section>`;
+</section>
+${/* "#top" names no element on purpose: a browser then goes to the very top. The first scene stays put while the next
+   slides over it, so a link to the scene itself would find it "already here" and not move. */ ''}<nav class="tabs" aria-label="${esc(h.tabsLabel)}">
+${['top', 'places', 'price', 'rules', 'ask', 'get'].map((id, i) => `<a href="#${id}">${h.tabs[i]}</a>`).join('\n')}
+</nav>`;
 }
 
 // The part about the website itself. Not from PRIVACY.md, which covers the app only.
@@ -488,7 +493,7 @@ const WEBSITE = {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js']) copyFileSync(join(site, f), join(out, f));
+for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js', 'tabs.js']) copyFileSync(join(site, f), join(out, f));
 for (const d of ['img', 'fonts', 'vendor']) cpSync(join(site, d), join(out, d), { recursive: true });
 renameSync(join(out, 'fonts', 'bricolage.woff2'), join(out, FONT));
 writeFileSync(join(out, 'style.css'), read(out, 'style.css').replace('/fonts/bricolage.woff2', FONT));
@@ -516,7 +521,7 @@ writeFileSync(creature, read(creature).replace(/(?<![:\\/])\/\/[^\n\x60]*(?=\n)/
 // exactly as the page does (the same address is the same module; another address would run scenes.js twice)
 {
   const mark = (f) => { VER[f] = `/${f}?v=${hash(readFileSync(join(out, f))).slice(0, 8)}`; };
-  for (const f of ['chrome.css', 'style.css', 'lang.js', 'boot.js', 'scenes.js', 'doodle.js', 'creature.js']) mark(f);
+  for (const f of ['chrome.css', 'style.css', 'lang.js', 'boot.js', 'scenes.js', 'doodle.js', 'creature.js', 'tabs.js']) mark(f);
   let stage = read(out, 'stage.js');
   for (const f of ['doodle.js', 'scenes.js', 'creature.js']) {
     if (stage.split(`'./${f}'`).length !== 2) fail(`stage.js should name ./${f} exactly once`);

@@ -48,6 +48,8 @@
   "payNo": "Niente abbonamenti. Niente pubblicità.",
   "rulesTitle": "Tuo figlio, le tue regole.",
   "more": "Altro",
+  "tabsLabel": "In questa pagina",
+  "tabs": ["Disegna", "Mondi", "Prezzo", "Regole", "Domande", "L’app"],
   "labels": ["Senza pubblicità", "Senza account", "Senza Internet", "Compiti come vuoi tu", "Specchio e micro aspettano", "Nessun dato raccolto"],
   "rules": [
     ["Senza pubblicità.", "Niente si intromette tra tuo figlio e il suo disegno."],

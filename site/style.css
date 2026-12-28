@@ -316,3 +316,22 @@ html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; 
    (an iPhone SE) has no room for that row: it keeps the paper to draw on, and finds the channels in the footer */
 @media (max-aspect-ratio: 1/1) { .more { display: none; } }
 @media (max-aspect-ratio: 1/1) and (max-height: 700px) { .follow { display: none; } .hero { --copy: calc(236px + env(safe-area-inset-bottom)); } }
+
+/* ---------- index tabs: the page's scenes as paper tabs on its right edge ---------- */
+/* Like the dividers of a drawing pad: a sliver of each shows, the one for where you are is pink and stands out further,
+   and the names slide out when a pointer comes near or the keyboard lands on one. First tab: the top; last: the end. */
+.tabs { position: fixed; z-index: 35; right: 0; top: 50%; translate: 0 -50%; display: grid; gap: 7px; justify-items: end; pointer-events: none; }
+.tabs a { position: relative; display: block; pointer-events: auto; height: 32px; padding: 0 16px 0 13px; font-size: 13.5px; font-weight: 700; line-height: 28px; white-space: nowrap; text-decoration: none; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-right: 0; border-radius: 10px 0 0 10px; box-shadow: -3px 4px 0 rgb(22 35 92 / .14); transform-origin: 100% 50%; translate: calc(100% - 15px) 0; }
+.tabs a::before { content: ""; position: absolute; inset: -4px 0 -4px -14px; } /* a bigger place to aim at */
+.tabs a:nth-child(odd) { rotate: -1.6deg; }
+.tabs a:nth-child(even) { rotate: 1.1deg; }
+.tabs a[aria-current] { background: var(--pop); translate: calc(100% - 24px) 0; }
+.tabs:focus-within a { translate: 0 0; }
+@media (hover: hover) { .tabs:hover a { translate: 0 0; } .tabs a:hover { background: var(--field); } .tabs a[aria-current]:hover { background: var(--pop); } }
+@media (prefers-reduced-motion: no-preference) { .tabs a { transition: translate .32s cubic-bezier(.2, .9, .25, 1), background-color .18s; } }
+@media (max-aspect-ratio: 1/1), (max-width: 40em) {
+  .tabs { gap: 6px; }
+  .tabs a { height: 28px; line-height: 24px; font-size: 12.5px; translate: calc(100% - 10px) 0; }
+  .tabs a::before { inset: -3px 0 -3px -26px; }
+  .tabs a[aria-current] { translate: calc(100% - 17px) 0; }
+}

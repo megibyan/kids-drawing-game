@@ -48,6 +48,8 @@
   "payNo": "Sans abonnement. Sans pub.",
   "rulesTitle": "Votre enfant, vos règles.",
   "more": "La suite",
+  "tabsLabel": "Sur cette page",
+  "tabs": ["Dessiner", "Mondes", "Prix", "Règles", "Questions", "L’appli"],
   "labels": ["Sans pub", "Sans compte", "Hors ligne", "Questions à votre façon", "Miroir et micro patientent", "Aucune donnée collectée"],
   "rules": [
     ["Sans pub.", "Rien ne vient se glisser entre votre enfant et son dessin."],
