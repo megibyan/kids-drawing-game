@@ -30,3 +30,13 @@ inside an app on a phone, not on a Mac.
 - **A stand-in must paint like its material.** If the colour is worked out in the shader, a plain stand-in is white (leaves, grass, cloth, no eyes).
   `userData.paints` lets the stand-in use the same code for colour and shape. Look at the first picture while the large shaders are held back.
 - three.js did not report a stand-in whose shader failed to link: the cape was simply missing. Ask `getShaderInfoLog` and `getProgramInfoLog` yourself.
+
+## A hot phone, and thousands of thin needles (2026-12-28, iPhone 13 Pro, app, heat level "serious")
+
+- The Christmas tree cost half of each picture: 23 pictures a second, while the other worlds kept 60. Not the shader (a much cheaper one gained 2 ms of 37)
+  but the **number of tiny triangles that reach the glass**. Closed cones are drawn from one side only, branches pointing away from us are folded up in the
+  vertex shader (`hBack`), a slow phone redraws the shadows every fourth picture: about 45, and up to 60.
+- Find the dear part by leaving things out: patch the draw calls of WebGL in the running app (no shadows, no crowds, one-pixel scissor) and compare each with
+  the full picture **right before and after**. A hot phone swings between 20 and 50 every 14 seconds with the very same work, so single numbers mean nothing.
+- A thin triangle gives colours below zero at its edge. `MeshLambertMaterial` does not cut them off: one such dot became endless and the glow painted the whole screen white.
+- "A softer picture did not help" is only true when it is 30 before and 30 after (power saving). Everything else is heat.

@@ -23,7 +23,7 @@ float fbm(vec2 p){return .55*vn(p)+.3*vn(p*2.1+7.)+.15*vn(p*4.3+3.);}
 // a range where the paint reads true. A rim from behind lifts the shape off the background.
 // one set for the page: friends and toys keep their materials when the place changes
 const U = {
-    hLo: { value: .4 }, hHi: { value: 1.2 }, hK: { value: 1 }, hTint: { value: .25 },
+    hBack: { value: .4 }, hLo: { value: .4 }, hHi: { value: 1.2 }, hK: { value: 1 }, hTint: { value: .25 },
     hRim: { value: C(0xffffff) }, hRimDir: { value: new THREE.Vector3(-.5, .4, -.7) },
   };
 export function heroKit() {
@@ -35,23 +35,24 @@ export function heroKit() {
       if (before) before.call(mat, sh, r);
       Object.assign(sh.uniforms, U);
       if (bough) {
-        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTip;varying vec3 vRad;')
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vTip;varying vec3 vRad;uniform float hBack;')
           .replace('#include <begin_vertex>', `#include <begin_vertex>
           vTip=clamp(position.x,0.,1.);
           #ifdef USE_INSTANCING
           vRad=normalize((modelViewMatrix*vec4((instanceMatrix*vec4(1.,.25,0.,0.)).xyz,0.)).xyz);
           #else
           vRad=vec3(0.,0.,1.);
-          #endif`);
+          #endif
+          ${kind === 'bough' && mat.isMeshLambertMaterial ? 'transformed*=1.-smoothstep(hBack,hBack+.2,-vRad.z);' : ''}`); // a branch that points away from us is hidden by the others: thousands of needles less
       }
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         uniform float hLo,hHi,hK,hTint;uniform vec3 hRim,hRimDir;${bough ? 'varying float vTip;varying vec3 vRad;' : ''}`)
-        .replace('#include <lights_physical_fragment>', 'diffuseColor.rgb=max(diffuseColor.rgb,vec3(.008));\n#include <lights_physical_fragment>')
+        .replace(/#include <lights_(physical|lambert)_fragment>/, (all) => 'diffuseColor.rgb=max(diffuseColor.rgb,vec3(.008));\n' + all) // a very thin triangle gives colours below zero at its edge
         .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         {
-          vec3 dc=max(material.diffuseContribution,vec3(.004));
-          vec3 irr=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/dc;
-          float l=dot(irr,vec3(.3,.5,.2)),ndv=saturate(dot(normal,normalize(vViewPosition)));
+          vec3 dc=max(${mat.isMeshLambertMaterial ? 'diffuseColor.rgb' : 'material.diffuseContribution'},vec3(.004));
+          vec3 irr=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)/dc${mat.isMeshLambertMaterial ? `+vec3(${(mat.userData.air ?? .1).toFixed(2)})` : ''};
+          float l=max(0.,dot(irr,vec3(.3,.5,.2))),ndv=saturate(dot(normal,normalize(vViewPosition)));
           float s=hLo+(hHi-hLo)*(1.-exp(-l*hK));
           float rim=pow(1.-ndv,2.5)*smoothstep(-.25,.7,dot(normal,hRimDir));
           ${bough ? '' : 's*=mix(.62,1.1,.5+.5*dot(normal,normalize(vec3(-.42,.62,.66))));'}
