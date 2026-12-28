@@ -22,4 +22,7 @@ for n in 2:garden 3:wild 4:dress 5:christmas; do
   done
 done
 sips -Z 192 "$repo/docs/images/icon.png" --out "$img/icon.png" >/dev/null
+# for clients that ask for these two by name, whatever the page says
+sips -Z 180 "$repo/docs/images/icon.png" --out "$img/apple-touch-icon.png" >/dev/null
+sips -Z 48 -s format ico "$repo/docs/images/icon.png" --out "$img/favicon.ico" >/dev/null
 du -sh "$img"

@@ -18,7 +18,7 @@ A children's game for iPhone and iPad. Status: four worlds in TestFlight from bu
 | Commit, sync, conflicts | `git-sync` |
 | Before merging something risky | `adversarial-change-review` |
 | Promoting the game on YouTube and Instagram (rules, plan, posting, measuring) | `promoting-to-parents`; the clips come from `promo-clips`; the agent `social-channel-manager` runs both |
-| The website in `site/` (wakeydoodle.com): concept, design, copy, motion, 3D, review | `selling-website`, which routes to the eight `web-*` skills |
+| The website in `site/` (wakeydoodle.com): concept, design, copy, motion, 3D, review | `selling-website`, which routes to the nine `web-*` skills |
 | App Store page audit, featuring nomination, launch list, press kit, review replies | `aso`, `app-store-featured`, `app-launch`, `press-and-pr`, `review-management` (each defers to `promoting-to-parents`) |
 
 **Project choices that override the skills**

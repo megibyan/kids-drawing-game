@@ -77,7 +77,8 @@ Written for a parent, by a person. Short, concrete, a little funny: "Three legs?
 | Page structure and what makes a visitor act | `web-landing-cro` |
 | Words | `web-copywriting`, under `promoting-to-parents` |
 | Judging from screenshots | `web-design-jury` |
-| Speed, accessibility, search | `web-quality-audit` |
+| Speed, accessibility, the generic search checklist | `web-quality-audit` |
+| Being found and recognised: search set-up, structured data, name checks, listings and outreach | `web-findability` |
 
 Rejected: `taste-skill` (its own changelog reports a blind test below no skill at all; an open security issue), `ui-ux-pro-max` (open reports of worse designs), a second art-direction skill beside the first (two directors).
 
