@@ -27,6 +27,13 @@ Expected result of 8 Shorts on a new channel: zero to about fifteen installs (in
 | Planned | Platform | Clip | Language |
 |---|---|---|---|
 
+## The website's look
+
+- New since 2026-12-28, at the owner's wish ("impressive, immersive, 3D", "a selling showroom", "4K"): a lit stage with the phone, the drawing sheet and the dinosaur stepping out; the four worlds as exhibits, each with "Free" or "One-time purchase"; what a grown-up pays and does not pay; links and QR codes to YouTube and Instagram. No film on the site: the clips still wait for the owner's look.
+- No price, rating, review or number is shown, because none exists yet.
+- Until the first film is public the links say "Wakey Doodle on YouTube" and "The game's channel", not "Watch": switch `FILMS_UP` in `site/build.mjs` with the first upload.
+- Checked on the Mac in Chrome: QR codes decoded to their addresses, no console message, nothing loaded from another host, live on both addresses. Not tried in Safari or on a phone or tablet.
+
 ## Open around the films
 
 - The label that says what costs money ("One-time purchase", "Free") stood in the top line of buttons and covered the star. Since 2026-12-28 it stands just under that line (`prototype/store/film-tags.mjs`). Seen clear of every button in the two English clips; the fourteen re-joined store films were made from footage of 2026-12-27 that predates the star button, so they do not prove the new place against the present layout, least of all on iPad, where the label touches the tip of the crown.

@@ -1,6 +1,6 @@
 # Setup kit: YouTube channel and Instagram account
 
-As of 2026-12-28. You sign up by hand; everything to paste is below. After sign-up, do not write into this repository which handle was taken, any account address or any link to the accounts.
+As of 2026-12-28. You sign up by hand; everything to paste is below. After sign-up, do not write into this repository which handle was taken, any account address or any link to the accounts. One exception since 2026-12-28, at the owner's wish to have the links on the website: the public addresses of the channel and of the profile stand in `site/build.mjs`, nowhere else.
 
 Marks in the checklist: **checked** = a primary page was read for the fact; **secondary** = a secondary source; **not checked** = no page was read. Menu names and click paths were **not checked** anywhere.
 
