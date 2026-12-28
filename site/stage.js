@@ -513,8 +513,8 @@ function dock(yes) { // beside the button it scrolls with the page, natively
   gl.classList.toggle('docked', yes);
 }
 
-// The floor of a phone: a strip along the bottom in the colour of the scene behind it, with the drawn edge on top.
-// The page slides away behind it, so the creature never stands on words or pictures.
+// The floor of a phone: the page fades into the colour of the scene behind it along the bottom, without a line or a
+// panel, so the creature walks on the page itself and still never stands on words or pictures.
 const ground = document.createElement('div');
 ground.id = 'floor';
 ground.setAttribute('aria-hidden', 'true');
@@ -522,7 +522,7 @@ ground.append(q('.scene .edge').cloneNode(true));
 document.body.append(ground);
 const layers = [...document.querySelectorAll('main > .scene, footer')];
 function paintGround() {
-  const y = view.h - ground.offsetHeight;
+  const y = view.h - ground.offsetHeight * 0.45;
   let under = null;
   for (const s of layers) { const r = s.getBoundingClientRect(); if (r.top <= y && r.bottom > y) under = s; }
   if (under) ground.dataset.on = under.matches('.pay, .faq, .hero') ? 'field' : under.matches('.close, footer') ? 'ink' : 'paper';
