@@ -280,7 +280,7 @@ export function* labBit(canvas, opt = {}) {
 
   // ================= tree
   let T = null, tree = null, stale = true; const toys = [];
-  const mats = { fir: new (window.OLDFIR ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial)({ vertexColors: true, color: C(0xffffff).multiplyScalar(2.3), side: window.OLDFIR ? 2 : 1 }), bark: new THREE.MeshStandardMaterial({ color: night ? 0x7a4e36 : felt ? 0xa06a40 : 0xb7d9f2, roughness: ice ? .15 : .95, flatShading: ice }), snow: new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: .8 }) };
+  const mats = { fir: new THREE.MeshLambertMaterial({ vertexColors: true, color: C(0xffffff).multiplyScalar(2.3), side: 1 }), bark: new THREE.MeshStandardMaterial({ color: night ? 0x7a4e36 : felt ? 0xa06a40 : 0xb7d9f2, roughness: ice ? .15 : .95, flatShading: ice }), snow: new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: .8 }) };
   const boughGeo = night ? [firBough(1, dense), firBough(2, dense)] : felt ? [(() => { const g = new THREE.SphereGeometry(1, 26, 18); g.scale(.5, .15, .25); g.translate(.5, 0, 0); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i); p.setY(i, p.getY(i) - .3 * x * x); p.setZ(i, p.getZ(i) * (.55 + 1.0 * Math.sin(clamp(x) * Math.PI * .8))); } g.computeVertexNormals(); return g; })()] : [(() => { const mk = (l, w, a, z) => { const g = new THREE.OctahedronGeometry(1); g.scale(l / 2, w, w * .72); g.translate(l / 2, 0, 0); g.rotateY(a); g.translate(z, 0, 0); return g; }; return mergeGeometries([mk(1, .1, 0, 0), mk(.5, .06, .75, .25), mk(.5, .06, -.75, .25), mk(.32, .045, .8, .55), mk(.32, .045, -.8, .55)]).toNonIndexed(); })()];
   mats.fir.userData.fir = 1; mats.fir.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', `vColor = vec4(1.0); vColor.rgb *= color;
 #ifdef USE_INSTANCING_COLOR
@@ -288,7 +288,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
 #endif`); };
   const boughMat = night ? mats.fir : felt ? new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1, sheen: 1, sheenRoughness: .55, sheenColor: C(0xd8ffe6), bumpMap: feltTex, bumpScale: 1.6 }) : new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: .24, flatShading: true, iridescence: .35, iridescenceIOR: 1.4, transparent: true, opacity: .95, emissive: 0x2fb4e0, emissiveIntensity: .05 });
   // The needles of our own fir are closed cones, so one side is enough: half as much to draw. The needles of the other kinds (trees.js) are single triangles.
-  const twigMat = night && !window.OLDFIR ? Object.assign(mats.fir.clone(), { side: 2, onBeforeCompile: mats.fir.onBeforeCompile }) : boughMat;
+  const twigMat = night ? Object.assign(mats.fir.clone(), { side: 2, onBeforeCompile: mats.fir.onBeforeCompile }) : boughMat;
   hero(boughMat, 'bough', night ? .6 : ice ? .92 : .85); if (twigMat !== boughMat) hero(twigMat, 'bough', .6); hero(mats.bark); hero(mats.snow);
   const snowGeo = lump(2, 2, .3); snowGeo.scale(1.15, 1.25, 1.15);
   const kinds = speciesKit({ mat: twigMat, make: night ? 'needles' : ice ? 'ice' : 'felt', shade: !ice, wood: (c) => hero(new THREE.MeshStandardMaterial({ color: c, roughness: ice ? .15 : .95, flatShading: ice })) }), dipOf = (f) => { const s = tree.userData.sp; return s ? s.dip(f) : .2 * f * f; };
@@ -318,7 +318,7 @@ if (instanceColor.r < 0.0) vColor.rgb *= -instanceColor.rgb; else vColor.rgb = i
   const reach = (b, leaf) => Math.max(b.min || .13, T.r(b.u) * b.f / (leaf ? 1 : Math.cos(b.tilt) + .04)), root = (b) => clamp(b.u * T.h - b.len * (Math.sin(b.tilt) - (tree.userData.sp ? tree.userData.sp.dip(1) : .1)), -.12, T.h * .97); // b.u is the height of the tip
   function build(shape, keep, cover) {
     if (tree && !keep) { stage.remove(tree); tree.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); tree.children.forEach((o) => { if (o.isMesh) o.geometry.dispose(); }); } toys.length = 0;
-    HK.U.hBack.value = window.OLDFIR || (cover && cover.d === 0) ? 2 : .4; T = shape; tree = new THREE.Group(); tree.position.x = clamp(T.x, -2.3, 2.3); stage.add(tree);
+    HK.U.hBack.value = cover && cover.d === 0 ? 2 : .4; T = shape; tree = new THREE.Group(); tree.position.x = clamp(T.x, -2.3, 2.3); stage.add(tree);
     const leaf = cover && cover.leaf, sp = leaf ? null : kinds.kindOf(cover && cover.sp), dens = [.42, 1, 1.55][cover ? cover.d : 1], R = rng(31), n = Math.round((leaf ? 250 : night ? 460 : felt ? 210 : 250) * dens * clamp(T.h / 3.8, .5, 1.15)), list = sp ? sp.plant(T, cover.d, reach) : [];
     // more boughs where the drawing is wide
     const cum = []; let s = 0; for (let i = 0; i < 100; i++) { s += (leaf ? .1 : .34) + T.r(i / 100); cum.push(s); }
