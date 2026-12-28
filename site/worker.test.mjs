@@ -345,7 +345,7 @@ test('the built site', async (t) => {
     assert.ok(Array.isArray(routes.include) && routes.include.length && Array.isArray(routes.exclude));
     assert.ok(routes.include.length + routes.exclude.length <= 100);
     assert.equal(b.sitemap.length, 21);
-    for (const p of [...b.sitemap, '/yt', '/ig', '/qr', '/e', '/go/appstore']) assert.ok(inWorker(routes, p), p);
+    for (const p of [...b.sitemap, '/yt', '/yt/', '/ig', '/ig/', '/qr', '/qr/', '/e', '/go/appstore']) assert.ok(inWorker(routes, p), p);
     const assets = new Set(['/robots.txt', '/sitemap.xml', '/licences.txt', '/impressum', '/impressum/', '/legal', '/legal/', '/creature.js', '/doodle.js']);
     for (const p of b.sitemap) {
       const html = b.read(`${p}index.html`);

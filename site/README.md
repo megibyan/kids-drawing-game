@@ -9,7 +9,8 @@ Without scripts, without WebGL or with reduced motion the home page is a plain p
 | `lang.js` | in the head of every page: lets go of focus after a pointer click in header and footer; on `/` only, goes to the stored language, else the browser’s first match (English otherwise); closes and remembers the language menu. Without scripts `/` is English |
 | `boot.js` | in the head: hides the still where the first screen can be drawn on, so it does not flash |
 | `stage.js` | the paper, the line, the creature, and its walk down the page (one canvas; no pointer tracking) |
-| `scenes.js` | scenes that slide over each other with a drawn edge, and the six-point tour. Scrolling is never intercepted; after a wheel or key scroll comes to rest the page glides on to the next scene (not on touch screens) |
+| `scenes.js` | every scene a full-screen sheet: one gesture, one change of scene (wheel, finger, keys, links, the six-point tour); it sends the counter the scenes reached |
+| `fx.js`, `fx-tear.js`, `fx-turn.js`, `fx-draw.js` | how one sheet gives way to the next: one effect per visit (the last one's name is kept in local storage), only its file is fetched; a cross-fade with less motion asked for; `?fx=` with `tear`, `turn`, `draw` or `none` shows a chosen one |
 | `count.js` | on every page: tells the counter what only the browser knows (see “Counting”) |
 | `doodle.js` | the six creatures that draw themselves (random, never the same twice in a row). Look at a new one awake, at both sizes, before adding it |
 | `creature.js` (built) | the game's own line-to-creature code with three.js |
@@ -71,6 +72,8 @@ Once, in the Cloudflare dashboard (the account’s owner): the Pages project →
 `stats.mjs` takes these from the environment only; put none of them in a file here: `CF_ACCOUNT_ID`, `CF_AE_DATASET` (the dataset name), `CF_API_TOKEN` (permission “Account Analytics: Read”).
 
 Tests: `node --test site/worker.test.mjs site/tools/stats.test.mjs`.
+
+**Daily request limit.** Every page view runs the worker. Cloudflare's free plan allows 100,000 worker requests a day, shared by Pages Functions and Workers on the account and reset at midnight UTC; static files are free and unlimited (https://developers.cloudflare.com/pages/functions/pricing/). When the limit is used up, "fail open" means the static files are still served and "fail closed" means an error page is returned instead (https://developers.cloudflare.com/pages/functions/routing/). Anyone can use the limit up, for example by calling `/e`. Before the first upload the account's owner sets **Workers & Pages → the Pages project → Settings → Runtime → Fail open / closed** to **Fail open**. (Read 2026-12-28; the page names no default.)
 
 ## The two store states
 

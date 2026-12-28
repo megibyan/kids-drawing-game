@@ -142,7 +142,11 @@ const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'no
 const PRELOAD = `<link rel="preload" as="font" type="font/woff2" href="${FONT}" crossorigin>`;
 // Structured data, on "/" only (where Google reads a site's name). A data block, not a script: the policy does not
 // apply to it. No app markup: Google requires a price and ratings for it, and there are none yet.
-const WEBSITE_LD = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wakey Doodle', alternateName: ['Malwunder', 'wakeydoodle.com'], url: `${ORIGIN}/` });
+// the site's name for search engines, and the two profiles as the same sender (no person, no address)
+const WEBSITE_LD = JSON.stringify({ '@context': 'https://schema.org', '@graph': [
+  { '@type': 'WebSite', name: 'Wakey Doodle', alternateName: ['Malwunder', 'wakeydoodle.com'], url: `${ORIGIN}/` },
+  { '@type': 'Organization', name: 'Wakey Doodle', alternateName: 'Malwunder', url: `${ORIGIN}/`, logo: `${ORIGIN}/img/icon.png`, sameAs: [YOUTUBE, INSTAGRAM] },
+] });
 // one header for every page, on the same sky ground: the name, the other pages (Home, Help, Privacy; never the one you
 // are on), the language.
 function header(lang, key) {
@@ -201,6 +205,7 @@ ${CSP}
 <meta name="theme-color" content="${read(site, 'style.css').match(/--field:\s*(#[0-9a-f]+)/i)[1]}">${appId ? `\n<meta name="apple-itunes-app" content="app-id=${appId}">` : ''}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
+<meta name="robots" content="max-image-preview:large">
 <link rel="canonical" href="${ORIGIN}${t[key]}">
 ${alternates(key).map(([tag, url]) => `<link rel="alternate" hreflang="${tag}" href="${url}">`).join('\n')}
 <meta property="og:type" content="website">
@@ -218,6 +223,7 @@ ${alternates(key).map(([tag, url]) => `<link rel="alternate" hreflang="${tag}" h
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${ORIGIN}/img/share-${share}.png">
 <link rel="icon" type="image/png" href="/img/icon.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
 ${PRELOAD}
 <link rel="stylesheet" href="${v('style.css')}">
 <link rel="stylesheet" href="${v('chrome.css')}">${assets}${t[key] === '/' ? `\n<script type="application/ld+json">${WEBSITE_LD}</script>` : ''}
@@ -291,7 +297,7 @@ const HOME = {
     closeTitle: 'Somebody is waiting to be drawn.', yours: 'Yours is waiting.',
   },
   de: {
-    title: 'Malwunder: Malen für Kinder, ohne Werbung',
+    title: 'Malwunder: Mal-App, in der Bilder lebendig werden',
     description: 'Dein Kind malt einen krakeligen Umriss, und er wacht als weicher 3D-Freund auf. Für iPhone und iPad, 3 bis 8 Jahre. Weihnachtswelt kostenlos.',
     sr: 'Es lebt! Was dein Kind malt, wird lebendig.', w1: 'Es', w2: 'lebt!',
     line: 'Dein Kind malt einen krakeligen Umriss. Dann wacht er auf und schaut dich an.', fine: 'Eine Mal-App für Kinder von 3 bis 8. iPhone und iPad. Weihnachtswelt kostenlos.',
@@ -379,7 +385,6 @@ const WORLD_WIDTHS = [400, 640, 960, 1440];
 const picture = (name, alt) => `<img src="/img/worlds/${name}-640.webp" srcset="${WORLD_WIDTHS.map((w) => `/img/worlds/${name}-${w}.webp ${w}w`).join(', ')}" sizes="(min-width: 60em) 25vw, 50vw" width="1440" height="1920" alt="${esc(alt)}" loading="lazy" decoding="async">`;
 
 // the hero's own action; with a store address the badge comes first and this one second
-const EDGE = `<svg class="edge" viewBox="0 0 1200 48" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="fill" d="M0 49V30C90 12 170 40 280 27S470 6 590 22s210 26 330 8 200-22 280 2V49Z"/><path class="stroke" vector-effect="non-scaling-stroke" d="M0 30C90 12 170 40 280 27S470 6 590 22s210 26 330 8 200-22 280 2"/></svg>`;
 function act(lang) {
   const btn = `<button id="cta" type="button" hidden>${HOME[lang].cta}</button>`;
   return storeUrl ? store(lang) + btn : btn + store(lang);
@@ -413,7 +418,6 @@ function homeBody(lang) {
 
 <div class="snap" id="places"></div>
 <section class="scene places">
-${EDGE}
 <div class="band">
 <p class="proof">${h.proof}</p>
 <p class="quiet">${h.private}</p>
@@ -431,7 +435,6 @@ ${h.worlds.map(([key, name, line, alt]) => `<li>${picture(key, alt)}<h3>${name}<
 
 <div class="snap" id="price"></div>
 <section class="scene pay" aria-labelledby="pay-h">
-${EDGE}
 <h2 id="pay-h">${h.payTitle}</h2>
 <div>
 ${h.pay.map((p) => `<p>${p}</p>`).join('\n')}
@@ -440,7 +443,6 @@ ${h.pay.map((p) => `<p>${p}</p>`).join('\n')}
 </section>
 
 <section class="scene tour" id="rules" aria-labelledby="rules-h">
-${EDGE}
 <div class="stage">
 <h2 id="rules-h">${h.rulesTitle}</h2>
 <ol class="points">
@@ -451,7 +453,6 @@ ${h.rules.map(([, rest], i) => `<li><button type="button" class="point">${h.labe
 
 <div class="snap" id="ask"></div>
 <section class="scene faq" aria-labelledby="faq-h">
-${EDGE}
 <h2 id="faq-h">${h.faqTitle}</h2>
 <div>
 <ul>
@@ -462,15 +463,13 @@ ${h.faq.map(([q, a]) => `<li><h3>${q}</h3><p>${a}</p></li>`).join('\n')}
 
 <div class="snap" id="get"></div>
 <section class="scene close" aria-labelledby="close-h">
-${EDGE}
 <h2 id="close-h" data-yours="${esc(h.yours)}">${h.closeTitle}</h2>
 <div class="finale">
 <div class="landing" id="spot2" aria-hidden="true"></div>
 ${store(lang)}
 </div>
 </section>
-${/* "#top" names no element on purpose: a browser then goes to the very top. The first scene stays put while the next
-   slides over it, so a link to the scene itself would find it "already here" and not move. */ ''}<nav class="tabs" aria-label="${esc(h.tabsLabel)}">
+${/* "#top" names no element on purpose: scenes.js takes it for the first screen, and without it a browser goes to the top. */ ''}<nav class="tabs" aria-label="${esc(h.tabsLabel)}">
 ${['top', ...SCENES].map((id, i) => `<a href="#${id}"><span>${h.tabs[i]}</span></a>`).join('\n')}
 </nav>`;
 }
@@ -486,7 +485,7 @@ const WEBSITE = {
     count: 'We count page views and taps on our App Store link ourselves, on our own domain: the page, the country, the linking website and whether it was a phone, tablet or computer. Visits through the short addresses in our profiles and printed codes are counted too. We store no IP address and no identifier, so we cannot recognise you.',
     events: 'A script of this site also tells our counter when somebody draws on the home page or reaches one of its parts, taps a link to YouTube or Instagram or chooses a language, and which effect the home page showed. These messages are counted in the same way. The drawing itself is never sent.',
     terms: 'Our hosting provider, named below, processes this for us; the counts are deleted after three months. Legal basis: our legitimate interest in knowing whether the website is found and used (Art. 6 (1) (f) GDPR). You can object; a browser with Global Privacy Control or Do Not Track switched on is not counted.',
-    scripts: 'The home page runs scripts, served from this site only. What you draw there stays in your browser and is not sent anywhere.',
+    scripts: 'The pages of this site run scripts, served from this site only. What you draw on the home page stays in your browser and is not sent anywhere.',
     language: 'If you choose a language in the menu, a script from this site remembers it in your browser’s local storage, on your device only; it stores nothing else there.',
     address: `To deliver a page, our hosting provider processes your IP address. The provider is: <strong>${host}</strong>. The legal basis is our legitimate interest in delivering the website (Art. 6 (1) (f) GDPR).`,
     rights: `For questions about the website, write to ${MAIL}. Your rights under data protection law, including a complaint to a data protection authority, apply here too.`,
@@ -499,7 +498,7 @@ const WEBSITE = {
     count: 'Wir zählen Seitenaufrufe und das Antippen unseres App-Store-Links selbst, auf unserer eigenen Domain: die Seite, das Land, die verweisende Website und ob es ein Handy, Tablet oder Computer war. Auch Besuche über die kurzen Adressen in unseren Profilen und gedruckten Codes werden gezählt. Wir speichern keine IP-Adresse und keine Kennung und können dich nicht wiedererkennen.',
     events: 'Ein Skript dieser Website meldet unserem Zähler außerdem, wenn jemand auf der Startseite malt oder einen ihrer Abschnitte erreicht, einen Link zu YouTube oder Instagram antippt oder eine Sprache wählt, und welchen Effekt die Startseite gezeigt hat. Diese Meldungen werden genauso gezählt. Die Zeichnung selbst wird nie gesendet.',
     terms: 'Unser Hosting-Anbieter, unten genannt, verarbeitet das in unserem Auftrag; die Zählungen werden nach drei Monaten gelöscht. Rechtsgrundlage ist unser berechtigtes Interesse zu wissen, ob die Website gefunden und genutzt wird (Art. 6 Abs. 1 lit. f DSGVO). Du kannst widersprechen; ein Browser mit eingeschaltetem Global Privacy Control oder „Do Not Track“ wird nicht gezählt.',
-    scripts: 'Auf der Startseite laufen Skripte, die nur von dieser Website kommen. Was du dort malst, bleibt in deinem Browser und wird nirgendwohin gesendet.',
+    scripts: 'Auf den Seiten dieser Website laufen Skripte, die nur von dieser Website kommen. Was du auf der Startseite malst, bleibt in deinem Browser und wird nirgendwohin gesendet.',
     language: 'Wählst du im Menü eine Sprache, merkt sich ein Skript dieser Website sie im lokalen Speicher deines Browsers, nur auf deinem Gerät; sonst speichert es dort nichts.',
     address: `Um eine Seite auszuliefern, verarbeitet unser Hosting-Anbieter deine IP-Adresse. Anbieter ist: <strong>${host}</strong>. Rechtsgrundlage ist unser berechtigtes Interesse daran, die Website auszuliefern (Art. 6 Abs. 1 lit. f DSGVO).`,
     rights: `Bei Fragen zur Website schreib an ${MAIL}. Deine Rechte aus dem Datenschutzrecht, auch die Beschwerde bei einer Datenschutzbehörde, gelten auch hier.`,
@@ -512,7 +511,7 @@ const WEBSITE = {
     count: 'Nous comptons nous-mêmes, sur notre propre domaine, les pages vues et les touchers sur notre lien vers l’App Store : la page, le pays, le site d’où vient le lien et s’il s’agissait d’un téléphone, d’une tablette ou d’un ordinateur. Les visites passant par les adresses courtes de nos profils et de nos codes imprimés sont comptées aussi. Nous n’enregistrons ni adresse IP ni identifiant : nous ne pouvons donc pas vous reconnaître.',
     events: 'Un script de ce site signale aussi à notre compteur quand quelqu’un dessine sur la page d’accueil ou atteint l’une de ses parties, touche un lien vers YouTube ou Instagram ou choisit une langue, et quel effet la page d’accueil a montré. Ces messages sont comptés de la même façon. Le dessin lui-même n’est jamais envoyé.',
     terms: 'Notre hébergeur, nommé ci-dessous, traite ces données pour notre compte ; les comptages sont supprimés au bout de trois mois. Base juridique : notre intérêt légitime à savoir si le site est trouvé et utilisé (art. 6, paragraphe 1, point f, du RGPD). Vous pouvez vous y opposer ; un navigateur avec Global Privacy Control ou « Do Not Track » activé n’est pas compté.',
-    scripts: 'La page d’accueil exécute des scripts, fournis uniquement par ce site. Ce que vous y dessinez reste dans votre navigateur et n’est envoyé nulle part.',
+    scripts: 'Les pages de ce site exécutent des scripts, fournis uniquement par ce site. Ce que vous dessinez sur la page d’accueil reste dans votre navigateur et n’est envoyé nulle part.',
     language: 'Si vous choisissez une langue dans le menu, un script de ce site la retient dans le stockage local de votre navigateur, sur votre appareil uniquement ; il n’y enregistre rien d’autre.',
     address: `Pour afficher une page, notre hébergeur traite votre adresse IP. L’hébergeur est : <strong>${host}</strong>. La base juridique est notre intérêt légitime à mettre le site à disposition (art. 6, paragraphe 1, point f, du RGPD).`,
     rights: `Pour toute question sur le site, écrivez à ${MAIL}. Vos droits en matière de protection des données, y compris la réclamation auprès d’une autorité de contrôle, s’appliquent ici aussi.`,
@@ -525,7 +524,7 @@ const WEBSITE = {
     count: 'Contiamo noi stessi, sul nostro dominio, le pagine viste e i tocchi sul nostro link all’App Store: la pagina, il paese, il sito da cui arriva il link e se era un telefono, un tablet o un computer. Contiamo anche le visite dagli indirizzi brevi dei nostri profili e codici stampati. Non salviamo indirizzi IP né identificativi, quindi non possiamo riconoscerti.',
     events: 'Uno script di questo sito comunica inoltre al nostro contatore quando qualcuno disegna nella pagina iniziale o ne raggiunge una delle parti, tocca un link a YouTube o Instagram o sceglie una lingua, e quale effetto ha mostrato la pagina iniziale. Questi messaggi vengono contati allo stesso modo. Il disegno non viene mai inviato.',
     terms: 'Il nostro fornitore di hosting, indicato sotto, tratta questi dati per nostro conto; i conteggi vengono cancellati dopo tre mesi. Base giuridica: il nostro legittimo interesse a sapere se il sito viene trovato e usato (art. 6, par. 1, lett. f, GDPR). Puoi opporti; un browser con Global Privacy Control o «Do Not Track» attivo non viene contato.',
-    scripts: 'La pagina iniziale esegue script forniti solo da questo sito. Ciò che vi disegni resta nel tuo browser e non viene inviato da nessuna parte.',
+    scripts: 'Le pagine di questo sito eseguono script forniti solo da questo sito. Ciò che disegni nella pagina iniziale resta nel tuo browser e non viene inviato da nessuna parte.',
     language: 'Se scegli una lingua nel menu, uno script di questo sito la ricorda nella memoria locale del browser, solo sul tuo dispositivo; non vi salva nient’altro.',
     address: `Per mostrare una pagina, il nostro fornitore di hosting tratta il tuo indirizzo IP. Il fornitore è: <strong>${host}</strong>. La base giuridica è il nostro legittimo interesse a rendere disponibile il sito (art. 6, par. 1, lett. f, GDPR).`,
     rights: `Per domande sul sito, scrivi a ${MAIL}. Anche qui valgono i tuoi diritti in materia di protezione dei dati, compreso il reclamo a un’autorità di controllo.`,
@@ -538,7 +537,7 @@ const WEBSITE = {
     count: 'Contamos nosotros mismos, en nuestro propio dominio, las páginas vistas y los toques en nuestro enlace al App Store: la página, el país, el sitio del que viene el enlace y si era un teléfono, una tableta o un ordenador. También se cuentan las visitas desde las direcciones cortas de nuestros perfiles y códigos impresos. No guardamos direcciones IP ni identificadores, así que no podemos reconocerte.',
     events: 'Un script de este sitio avisa además a nuestro contador cuando alguien dibuja en la página de inicio o llega a una de sus partes, toca un enlace a YouTube o Instagram o elige un idioma, y qué efecto mostró la página de inicio. Estos avisos se cuentan del mismo modo. El dibujo en sí nunca se envía.',
     terms: 'Nuestro proveedor de alojamiento, indicado más abajo, trata estos datos por encargo nuestro; los recuentos se borran a los tres meses. Base jurídica: nuestro interés legítimo en saber si el sitio se encuentra y se usa (art. 6, apartado 1, letra f, del RGPD). Puedes oponerte; un navegador con Global Privacy Control o «Do Not Track» activado no se cuenta.',
-    scripts: 'La página de inicio ejecuta scripts servidos solo por este sitio. Lo que dibujas allí se queda en tu navegador y no se envía a ninguna parte.',
+    scripts: 'Las páginas de este sitio ejecutan scripts servidos solo por este sitio. Lo que dibujas en la página de inicio se queda en tu navegador y no se envía a ninguna parte.',
     language: 'Si eliges un idioma en el menú, un script de este sitio lo recuerda en el almacenamiento local de tu navegador, solo en tu dispositivo; no guarda allí nada más.',
     address: `Para mostrar una página, nuestro proveedor de alojamiento trata tu dirección IP. El proveedor es: <strong>${host}</strong>. La base jurídica es nuestro interés legítimo en ofrecer el sitio (art. 6, apartado 1, letra f, del RGPD).`,
     rights: `Para preguntas sobre el sitio, escribe a ${MAIL}. Aquí también se aplican tus derechos de protección de datos, incluida la reclamación ante una autoridad de control.`,
@@ -551,7 +550,7 @@ const WEBSITE = {
     count: 'Мы сами, на собственном домене, считаем просмотры страниц и нажатия на нашу ссылку на App Store: страницу, страну, сайт, с которого пришла ссылка, и был ли это телефон, планшет или компьютер. Считаются и посещения по коротким адресам из наших профилей и печатных кодов. Мы не сохраняем ни IP-адрес, ни идентификатор и не можем вас узнать.',
     events: 'Кроме того, скрипт этого сайта сообщает нашему счётчику, когда кто-то рисует на главной странице или доходит до одной из её частей, нажимает ссылку на YouTube или Instagram или выбирает язык, и какой эффект показала главная страница. Эти сообщения считаются так же. Сам рисунок никогда не отправляется.',
     terms: 'Наш хостинг-провайдер, названный ниже, обрабатывает эти данные по нашему поручению; подсчёты удаляются через три месяца. Правовое основание: наш законный интерес знать, находят ли сайт и пользуются ли им (ст. 6 (1) (f) GDPR). Вы можете возразить; браузер с включённым Global Privacy Control или «Do Not Track» не учитывается.',
-    scripts: 'На главной странице работают скрипты только с этого сайта. То, что вы там рисуете, остаётся в вашем браузере и никуда не отправляется.',
+    scripts: 'На страницах этого сайта работают скрипты только с этого сайта. То, что вы рисуете на главной странице, остаётся в вашем браузере и никуда не отправляется.',
     language: 'Если вы выберете язык в меню, скрипт этого сайта запомнит его в локальном хранилище браузера, только на вашем устройстве; больше он там ничего не сохраняет.',
     address: `Чтобы показать страницу, наш хостинг-провайдер обрабатывает ваш IP-адрес. Провайдер: <strong>${host}</strong>. Правовое основание — наш законный интерес в том, чтобы сайт был доступен (ст. 6 (1) (f) GDPR).`,
     rights: `С вопросами о сайте пишите на ${MAIL}. Ваши права по законам о защите данных, включая жалобу в надзорный орган, действуют и здесь.`,
@@ -564,7 +563,7 @@ const WEBSITE = {
     count: '我们在自己的域名上自行统计页面浏览量和 App Store 链接的点按次数：页面、国家或地区、来源网站，以及使用的是手机、平板还是电脑。通过我们主页资料和印刷二维码中的短网址进行的访问也会计数。我们不保存 IP 地址，也不保存任何标识符，因此无法认出您。',
     events: '本网站的脚本还会告诉我们的计数器：有人在首页画画或浏览到首页的某个部分、点按 YouTube 或 Instagram 链接、或选择语言，以及首页显示了哪种效果。这些信息按同样方式计数。画作本身绝不会发送。',
     terms: '下文列明的托管服务商代我们处理这些数据；统计数据在三个月后删除。法律依据：我们希望了解网站是否被找到和使用的正当利益（GDPR 第 6 (1) (f) 条）。您可以提出异议；开启了 Global Privacy Control 或“Do Not Track”的浏览器不会被计数。',
-    scripts: '首页运行的脚本仅来自本网站。您在首页画的内容留在您的浏览器中，不会发送到任何地方。',
+    scripts: '本网站各页面运行的脚本仅来自本网站。您在首页画的内容留在您的浏览器中，不会发送到任何地方。',
     language: '如果您在菜单中选择语言，本网站的脚本会将其记在浏览器的本地存储中，仅保存在您的设备上；除此之外不在那里保存任何内容。',
     address: `为了向您提供页面，我们的托管服务商会处理您的 IP 地址。服务商为：<strong>${host}</strong>。法律依据是我们提供网站的正当利益（GDPR 第 6 (1) (f) 条）。`,
     rights: `有关本网站的问题，请写信至 ${MAIL}。您依据数据保护法享有的权利（包括向数据保护机构投诉）在此同样适用。`,
@@ -580,8 +579,9 @@ function website(lang) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js', 'tabs.js']) copyFileSync(join(site, f), join(out, f));
+for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js', 'tabs.js', 'fx.js', 'fx-tear.js', 'fx-turn.js', 'fx-draw.js']) copyFileSync(join(site, f), join(out, f));
 for (const d of ['img', 'fonts', 'vendor']) cpSync(join(site, d), join(out, d), { recursive: true });
+copyFileSync(join(site, 'img', 'favicon.ico'), join(out, 'favicon.ico')); // for clients that ask for it by name (tools/make-images.sh)
 renameSync(join(out, 'fonts', 'bricolage.woff2'), join(out, FONT));
 
 // ---------- the counting ----------
@@ -615,24 +615,31 @@ try {
 // real line breaks left are inside such strings, so "// … end of line" there is a shader comment (URLs keep their ":").
 const creature = join(out, 'creature.js');
 writeFileSync(creature, read(creature).replace(/(?<![:\\/])\/\/[^\n\x60]*(?=\n)/g, ''));
-// fingerprints: first the files nothing else points into, then stage.js, which names three of them and must name them
-// exactly as the page does (the same address is the same module; another address would run scenes.js twice)
+// fingerprints: a module that names others is marked after them, with their names rewritten, and must name them exactly
+// as the page does (the same address is the same module; another address would run scenes.js twice)
 {
   const mark = (f) => { VER[f] = `/${f}?v=${hash(readFileSync(join(out, f))).slice(0, 8)}`; };
-  for (const f of ['chrome.css', 'style.css', 'lang.js', 'boot.js', 'scenes.js', 'doodle.js', 'creature.js', 'tabs.js', ...(events ? ['count.js'] : [])]) mark(f);
-  let stage = read(out, 'stage.js');
-  for (const f of ['doodle.js', 'scenes.js', 'creature.js']) {
-    if (stage.split(`'./${f}'`).length !== 2) fail(`stage.js should name ./${f} exactly once`);
-    stage = stage.replace(`'./${f}'`, `'.${v(f)}'`);
-  }
-  writeFileSync(join(out, 'stage.js'), stage);
-  mark('stage.js');
+  const naming = (file, names) => {
+    let text = read(out, file);
+    for (const f of names) {
+      if (text.split(`'./${f}'`).length !== 2) fail(`${file} should name ./${f} exactly once`);
+      text = text.replace(`'./${f}'`, `'.${v(f)}'`);
+    }
+    writeFileSync(join(out, file), text);
+    mark(file);
+  };
+  const effects = ['fx-tear.js', 'fx-turn.js', 'fx-draw.js'];
+  for (const f of ['chrome.css', 'style.css', 'lang.js', 'boot.js', 'doodle.js', 'creature.js', ...effects, ...(events ? ['count.js'] : [])]) mark(f);
+  naming('fx.js', effects);
+  naming('scenes.js', ['fx.js']);
+  naming('tabs.js', ['scenes.js']);
+  naming('stage.js', ['doodle.js', 'scenes.js', 'creature.js']);
 }
 // the legal notice pages are gone; links to them that are still out in the world (the social profiles) land on the home page
 // /go/appstore and the three short addresses are the worker's (worker.js). The lines for them here only hold if it does
 // not run: then nothing is counted, but no link is dead.
 writeFileSync(join(out, '_redirects'), ['/impressum / 302', '/impressum/ / 302', '/legal / 302', '/legal/ / 302',
-  '/yt / 302', '/ig / 302', '/qr / 302', `/go/appstore ${storeUrl || '/'} 302`, ''].join('\n'));
+  '/yt / 302', '/yt/ / 302', '/ig / 302', '/ig/ / 302', '/qr / 302', '/qr/ / 302', `/go/appstore ${storeUrl || '/'} 302`, ''].join('\n'));
 writeFileSync(join(out, 'licences.txt'), [
   'Third-party material on this website.',
   `three.js, inside creature.js (MIT)\n\n${read(modules, 'three', 'LICENSE')}`,
@@ -892,7 +899,7 @@ const HEADERS = [
 ];
 writeFileSync(join(out, '_headers'), HEADERS.map((r) => `${r.url}\n${[...(r.drop ?? []).map((n) => `  ! ${n}\n`), ...r.set.map(([n, v]) => `  ${n}: ${v}\n`)].join('')}`).join('\n'));
 // The worker (see worker.js) runs for the pages and its own addresses; everything else is served as a plain file.
-const routes = { version: 1, include: [...pages.map((p) => p.path), '/go/*', '/yt', '/ig', '/qr', '/e'], exclude: [] };
+const routes = { version: 1, include: [...pages.map((p) => p.path), '/go/*', '/yt', '/yt/', '/ig', '/ig/', '/qr', '/qr/', '/e'], exclude: [] };
 if (routes.include.length > 100) fail(`_routes.json: ${routes.include.length} rules, Cloudflare allows 100`);
 writeFileSync(join(out, '_routes.json'), `${JSON.stringify(routes, null, 1)}\n`);
 writeFileSync(join(out, '_worker.js'), filled('worker.js', 'CONFIG', {

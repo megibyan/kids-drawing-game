@@ -2,7 +2,7 @@
 // colour, puffs into a knitted creature (creature.js, built from the game's own code) and stands there, alive on its own.
 // Left alone, the dinosaur with three circles draws itself first. Nothing that is drawn leaves the browser.
 import { somebody } from './doodle.js';
-import { guideAt } from './scenes.js';
+import { guideAt, listen, stageScene, walked } from './scenes.js';
 
 const q = (s) => document.querySelector(s);
 const hero = q('.hero'), pad = q('#pad'), ink = q('#ink'), gl = q('#gl'), surface = q('#surface'), invite = q('#invite'), ask = q('#invite .ask'), cta = q('#cta'), own = q('#own'), live = q('#live'), beast = q('.beast');
@@ -373,7 +373,10 @@ async function wakeUp(mine) {
     return;
   }
   const { x0, x1, y0, y1, tone, who } = j;
-  if (!who) colour++;
+  if (!who) {
+    colour++;
+    document.dispatchEvent(new CustomEvent('wd:count', { detail: { name: 'drew' } })); // a visitor's own, not the page's
+  }
   const c = made.creature;
   inner.add(c.object);
   const b = born = { c, demo, turn: who ? 0.62 : 0.45, t: 0, box: made.plan.box, floor: made.floor, next: 3.4, spoke: false, drawn: { cx: (x0 + x1) / 2, size: made.size, x: made.cx, floor: made.floor } };
@@ -488,16 +491,15 @@ function run() { if (!raf && born) raf = requestAnimationFrame(frame); }
 // ---------------------------------------------------------------- it comes along down the page
 // 'hero': on the first screen. Otherwise the canvas leaves it and is one small window that goes where the creature goes:
 // along the bottom edge, one step for every bit of scrolling, and up to its place beside the store button at the end.
-let where = 'hero', trip = null, lastY = scrollY, lead = 0, face = 1;
+let where = 'hero', trip = null, lastY = 0, lead = 0, face = 1;
 let view = { w: innerWidth, h: innerHeight }; // kept, not asked every frame
 addEventListener('resize', () => { view = { w: innerWidth, h: innerHeight }; });
-function visible(el) { // how much of an element is on screen and not under the next scene lying over it
+function visible(el) { // how much of an element is on screen; nothing if its scene is not the one up, or on the way up
+  const scene = el.closest('.scene');
+  if (scene && scene !== stageScene()) return 0;
   const r = el.getBoundingClientRect();
   if (!r.height) return 0;
-  let bottom = Math.min(r.bottom, innerHeight);
-  const next = el.closest('.scene')?.nextElementSibling;
-  if (next) bottom = Math.min(bottom, next.getBoundingClientRect().top);
-  return clamp((bottom - Math.max(r.top, 0)) / r.height);
+  return clamp((Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height);
 }
 const words = [...document.querySelectorAll('main h2, main p, main li label, main li h3, main a, main button, footer a, footer p')].filter((e) => e !== own);
 function onWords(x0, y0, x1, y1) { // would a box on the screen lie on something to read or press?
@@ -505,8 +507,8 @@ function onWords(x0, y0, x1, y1) { // would a box on the screen lie on something
   return words.some((el) => {
     const r = el.getBoundingClientRect();
     if (!r.height || r.right < x0 || r.left > x1 || r.bottom < y0 || r.top > y1) return false;
-    const next = el.closest('.scene')?.nextElementSibling;
-    if (next && next.getBoundingClientRect().top <= r.top) return false; // the next scene lies over it
+    const scene = el.closest('.scene, footer');
+    if (scene && !scene.closest('.leaf.on')) return false; // its sheet is not up
     range.selectNodeContents(el);
     return [...range.getClientRects()].some((q) => q.right > x0 && q.left < x1 && q.bottom > y0 && q.top < y1);
   });
@@ -559,24 +561,21 @@ function leaveHero() {
   trip.ppu = trip.wp / body.h;
   trip.from = heroPlace();
   const sr = spot2.getBoundingClientRect();
-  trip.box = { w: Math.ceil(Math.max((trip.wp * 1.6 * body.w) / body.h, trip.wp * 3, sr.width)), h: Math.ceil(Math.max(trip.wp * 2.2, sr.height)) };
+  const big = trip.from.h * 1.25; // the window holds it at the size it starts from
+  trip.box = { w: Math.ceil(Math.max((trip.wp * 1.6 * body.w) / body.h, trip.wp * 3, sr.width, (big * body.w) / body.h)), h: Math.ceil(Math.max(trip.wp * 2.2, sr.height, big)) };
   document.body.append(gl, hit);
   gl.className = 'walker';
   Object.assign(gl.style, { width: `${trip.box.w}px`, height: `${trip.box.h}px` });
   size3d(trip.box.w, trip.box.h);
-  const gone = visible(hero) < 0.1; // the first screen has left already: it hurries in from the edge
   if (trip.small) { // no flight over the words: it comes up out of its floor
     trip.sunk = 1;
     trip.x = view.w * 0.3;
     trip.from = { x: trip.x, y: view.h - 10, h: trip.wp };
     trip.k = 1;
-  } else {
-    if (gone) { trip.from = { x: -trip.wp, y: innerHeight - 12, h: trip.wp }; trip.k = 1; trip.enter = innerWidth * 0.24; }
-    trip.x = gone ? trip.from.x : clamp(trip.from.x, trip.wp, innerWidth - trip.wp);
-  }
+  } else trip.x = clamp(trip.from.x, trip.wp, innerWidth - trip.wp);
   trip.now = { ...trip.from };
-  c.place(trip.x / trip.ppu, 0, gone ? 0 : 0.35);
-  if (!gone && !trip.small) c.wish('jump', { h: 0.3 }); // down off the poster
+  c.place(trip.x / trip.ppu, 0, 0.35);
+  if (!trip.small) c.wish('jump', { h: 0.3 }); // down off the poster
   face = trip.x > innerWidth * 0.6 ? -1 : 1;
   lead = 0;
   where = 'walk';
@@ -610,14 +609,10 @@ function dock(yes) { // beside the button it scrolls with the page, natively
 const ground = document.createElement('div');
 ground.id = 'floor';
 ground.setAttribute('aria-hidden', 'true');
-ground.append(q('.scene .edge').cloneNode(true));
 document.body.append(ground);
-const layers = [...document.querySelectorAll('main > .scene, footer')];
 function paintGround() {
-  const y = view.h - ground.offsetHeight * 0.45;
-  let under = null;
-  for (const s of layers) { const r = s.getBoundingClientRect(); if (r.top <= y && r.bottom > y) under = s; }
-  if (under) ground.dataset.on = under.matches('.pay, .faq, .hero') ? 'field' : under.matches('.close, footer') ? 'ink' : 'paper';
+  const under = stageScene();
+  ground.dataset.on = under.matches('.pay, .faq, .hero') ? 'field' : under.matches('.close') ? 'ink' : 'paper';
 }
 // Where it stands on the tour: after the words on a wide screen, in the margin on a narrow one; its feet on the line.
 function linePlace(guide) {
@@ -653,9 +648,9 @@ function travel(b, dt) {
   t.sunk = clamp(t.sunk + (ducking ? dt / 0.16 : -dt / 0.28));
   t.k = Math.min(1, t.k + dt / 0.7);
   const x = c.x * t.ppu, floorY = view.h - 10;
-  // the scroll is never the position: it feeds an aim, a critically damped spring follows the aim, the legs follow that
-  const dy = scrollY - lastY;
-  lastY = scrollY;
+  // the walk along the pages is never the position: it feeds an aim, a critically damped spring follows the aim, the legs follow that
+  const dy = walked() - lastY;
+  lastY = walked();
   const m = (t.wp * b.box.w * 0.55) / b.box.h + 8;
   if (t.to === 'lane' && t.enter) { // running in after the visitor
     t.aim = t.enter;
@@ -685,7 +680,7 @@ function travel(b, dt) {
   // the page has been still for a moment: not on top of the words (a phone's floor has none)
   t.idle = dy || t.to !== 'lane' || t.small ? 0 : t.idle + dt;
   if (!t.idle) t.low = 0, t.seen = -1;
-  else if (t.idle > 0.6 && t.k >= 1 && !t.enter && t.seen !== scrollY) { t.seen = scrollY; stepAside(t, b, x, floorY, m); }
+  else if (t.idle > 0.6 && t.k >= 1 && !t.enter && t.seen !== walked()) { t.seen = walked(); stepAside(t, b, x, floorY, m); }
   t.sink = (t.sink || 0) + ((t.low || 0) - (t.sink || 0)) * Math.min(1, dt * 6);
 
   let target;
@@ -715,7 +710,7 @@ function travel(b, dt) {
   const k = inOut(t.k), f = t.from;
   t.now = { x: lerp(f.x, target.x, k), y: lerp(f.y, target.y, k), h: lerp(f.h, target.h, k) };
   // from one place to another off the floor it is a hop, not a slide: an arc, as high as the way is long
-  if (!t.small && t.k < 1) t.now.y -= Math.sin(Math.PI * t.k) * Math.min(t.now.h * 0.6, Math.hypot(target.x - f.x, target.y - f.y) * 0.25);
+  if (t.k < 1 && !(t.small && t.sunk > 0)) t.now.y -= Math.sin(Math.PI * t.k) * Math.min(t.now.h * 0.6, Math.hypot(target.x - f.x, target.y - f.y) * 0.25);
   if (t.k >= 1 && t.to === 'home') return false;
   if (t.k >= 1 && t.to === 'spot') dock(true);
   if (t.to === 'spot' || t.to === 'line') { // round to the viewer
@@ -755,7 +750,18 @@ function move() {
 hit.addEventListener('click', () => born && poke());
 let pending = 0;
 const later = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; move(); }); };
-addEventListener('scroll', () => { stir(); later(); }, { passive: true });
+// the sheets say when they are left, moving and arrived at (scenes.js)
+listen((what) => {
+  stir(); // drawn in every frame while there may be somewhere to travel
+  if (what === 'leaving' && born && R && !calm) {
+    if (trip?.docked) { dock(false); trip.to = 'lane'; trip.k = 1; trip.sunk = 1; }
+    move();
+    if (!trip?.small) born.c.wish('jump', { h: 0.2 });
+  }
+  if (what === 'leaving') onTheWay();
+  if (what === 'arrived') { if (born && R && !calm) move(); else onTheWay(); if (hinting() && !hintRaf) startHint(); }
+  later();
+});
 addEventListener('resize', () => stir());
 
 // ---------------------------------------------------------------- hands
@@ -904,7 +910,7 @@ function selfDraw() {
 }
 // Nobody scrolls alone: with no creature yet, somebody is drawn at once and comes along. A visitor's own line wins.
 function onTheWay() {
-  if (calm || pad.hidden || born || line || scrollY < (pressed ? 80 : 8)) return;
+  if (calm || pad.hidden || born || line || stageScene() === hero) return;
   if (strokes.length && !demo) return; // theirs: waiting to wake, or waking
   if (hurry > 1) return;
   touched = true;
@@ -914,7 +920,6 @@ function onTheWay() {
   selfDraw();
   hurry = h;
 }
-addEventListener('scroll', onTheWay, { passive: true });
 
 // ---------------------------------------------------------------- start
 const can = document.createElement('canvas').getContext('webgl2');
@@ -955,6 +960,4 @@ else {
       }
     });
   }).observe(hero);
-  // the hint starts again when the first screen comes back
-  addEventListener('scroll', () => { if (!hintRaf && where === 'hero' && hinting()) startHint(); }, { passive: true });
 }

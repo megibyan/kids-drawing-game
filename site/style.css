@@ -204,29 +204,13 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media (max-aspect-ratio: 1/1) and (max-width: 23em) { .hero { --copy: 300px; } }
 
-/* ---------- scenes: each a screen of its own, sliding over the one before with a drawn edge ---------- */
-.scene { position: relative; --ground: var(--field); }
+/* ---------- scenes: each a screen of its own ---------- */
+.scene { position: relative; }
 .scene.close { min-height: calc(100svh - var(--foot, 16rem)) !important; }
 .scene:not(.hero, .tour) { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
-.places, .tour { --ground: var(--paper); background: var(--paper); }
-.places { --ground: var(--ink); }
-.close { --ground: var(--ink); }
-.scene.stacks { position: sticky; top: 0; transform-origin: 50% 35%; transform: scale(calc(1 - var(--cover, 0) * .06)); filter: brightness(calc(1 - var(--cover, 0) * .22)); }
-.edge { position: absolute; left: 0; bottom: 100%; width: 100%; height: clamp(22px, 3.4vw, 110px); display: none; margin-bottom: -1px; pointer-events: none; overflow: visible; }
-.scenes .arriving > .edge { display: block; }
-.edge .fill { fill: var(--ground); }
-.edge .stroke { fill: none; stroke: var(--ink); stroke-width: 5px; stroke-linecap: round; }
-.places .edge .stroke, .close .edge .stroke { stroke: var(--field); }
+.places, .tour { background: var(--paper); }
 .snap { height: 0; }
 .company .scene:not(.hero) { padding-bottom: calc(var(--walk) * 1.12); }
-@media (prefers-reduced-motion: no-preference) {
-  .scene.in h2 { animation: settle .38s cubic-bezier(.3, .7, .3, 1) both; }
-  .places.in li { animation: settle .45s cubic-bezier(.3, .7, .3, 1) both; }
-  .places.in li:nth-child(2) { animation-delay: .07s; }
-  .places.in li:nth-child(3) { animation-delay: .14s; }
-  .places.in li:nth-child(4) { animation-delay: .21s; }
-}
-@keyframes settle { 0% { translate: 0 18px; } 70% { translate: 0 -3px; } 100% { translate: 0 0; } }
 .more { position: absolute; z-index: 6; right: clamp(16px, 2.4vw, 72px); bottom: 10px; font-weight: 800; font-size: clamp(14px, calc(var(--u) * 1.2), 40px); color: var(--ink); text-decoration: none; }
 .more::after { content: " ↓"; }
 .moved .more { visibility: hidden; }
@@ -261,8 +245,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
 .point { font: 800 clamp(1.4rem, 2.2vw, 4.6rem)/1.05 Bricolage, sans-serif; letter-spacing: -.015em; color: var(--ink); background: none; border: 0; padding: 4px 0; text-align: left; min-height: 44px; font-variation-settings: "opsz" 96, "wdth" 85; }
 .points p { font-size: clamp(1.05rem, 1.25vw, 2.6rem); line-height: 1.35; max-width: 20em; }
 .points a { color: var(--ink); font-weight: 700; }
-.scenes .tour.tours { height: 300vh; height: 300svh; }
-.tours .stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 4vh var(--pad); }
+.tours .stage { position: relative; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; padding: 4vh var(--pad); }
 .company .scene.tour.tours { padding-bottom: 0; }
 .tours h2 { color: var(--ink); margin: 0 0 clamp(1.4rem, 4.4vh, 6rem); }
 .tours .points { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
@@ -282,7 +265,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
   #floor.up { visibility: visible; translate: 0 0; }
   #floor[data-on="field"] { --ground: var(--field); }
   #floor[data-on="ink"] { --ground: var(--ink); }
-  #floor > .edge { display: none; }
   .company .scene:not(.hero) { padding-bottom: calc(var(--floor) + 26px); }
   .company .scene.tour.tours { padding-bottom: 0; }
   .tours .stage { justify-content: center; padding: 24px 20px; }
@@ -320,7 +302,7 @@ html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; 
 /* ---------- the page's index: one dot per scene, on the right edge ---------- */
 /* A small dark capsule with a dot for every scene; the dot for where you are is a pink bar. A pointer or the keyboard
    brings out a scene's name. First dot: the top; last: the end. Dark on purpose: it must read on sky, paper and ink. */
-.tabs { position: fixed; z-index: 35; right: max(14px, env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: grid; justify-items: center; padding: 7px 0; background: var(--ink); border-radius: 999px; box-shadow: 0 8px 22px rgb(22 35 92 / .24), 0 0 0 1px rgb(255 250 239 / .16); }
+.tabs { position: fixed; z-index: 35; right: max(14px, env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: grid; justify-items: center; padding: 7px 0; background: var(--ink); border-radius: 999px; box-shadow: 0 8px 22px rgb(22 35 92 / .24), 0 0 0 1.5px rgb(255 250 239 / .34); } /* the pale ring keeps it visible on the dark last scene */
 .tabs a { position: relative; display: grid; place-items: center; width: 26px; height: 24px; text-decoration: none; }
 .tabs a::before { content: ""; width: 7px; height: 7px; border-radius: 999px; background: var(--paper); opacity: .5; }
 .tabs a[aria-current]::before { height: 18px; background: var(--pop); opacity: 1; }
@@ -342,3 +324,36 @@ html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; 
   .tabs a::after { inset: 0 -3px 0 -24px; }
   .tabs span { display: none; }
 }
+
+/* ---------- every scene a sheet on a pad (scenes.js, class deck); without it this is an ordinary page ---------- */
+html.deck, html.deck body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.deck { scroll-behavior: auto; }
+.leaf { position: fixed; inset: 0; opacity: 0; pointer-events: none; z-index: 1; background: var(--leaf); }
+.leaf.on { opacity: 1; pointer-events: auto; z-index: 2; }
+.page { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; scrollbar-width: none; }
+.page::-webkit-scrollbar { display: none; }
+.page.still { overflow: hidden; touch-action: pinch-zoom; }
+.deck .page.still .hero { touch-action: pinch-zoom; }
+
+/* the change from one sheet to the next, one of these for a visit (fx.js). Plain cross-fade: */
+.leaf.fading { z-index: 3; }
+/* rip the page (fx-tear.js): above the creature's floor, below the creature */
+#rip { position: fixed; inset: 0; z-index: 26; overflow: hidden; pointer-events: none; }
+.piece { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.cut { position: absolute; inset: -80px; background: var(--leaf); z-index: 1; }
+.cut > .page { inset: 80px; overflow: hidden; }
+.piece > svg, .cut > svg { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.piece > svg { z-index: 0; }
+.cut > svg { z-index: 60; }
+#rip *, #rip *::before, #rip *::after { animation: none !important; transition: none !important; }
+/* page turn (fx-turn.js): the two sheets of a turn, and the painted paper above them */
+.leaf.turn-under { z-index: 3; opacity: 1; }
+.leaf.turn-top { z-index: 4; opacity: 1; }
+#turn-paper { position: fixed; z-index: 27; left: 0; top: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+/* the next scene is drawn in (fx-draw.js): the marker lies over everything but the creature and the dots */
+#draw-cover { position: fixed; z-index: 45; left: 0; top: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+.fx-draw #gl.walker:not(.docked) { z-index: 46; }
+.fx-draw #hit { z-index: 47; }
+.fx-draw .tabs { z-index: 48; }
+.draw-nib { position: fixed; z-index: 45; left: 0; top: 0; width: 26px; height: 100px; pointer-events: none; transform-origin: 13px 100px; overflow: visible; will-change: transform; }
+.draw-frame { position: fixed; z-index: 24; left: 0; top: 0; max-width: none; overflow: visible; pointer-events: none; fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
