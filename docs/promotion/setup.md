@@ -130,12 +130,12 @@ Two facts for later uploads (checked): links in Shorts descriptions and comments
 
 | | Step | Source | Waits on you |
 |---|---|---|---|
-| [ ] | 1. Sign up a new Instagram account with the address of the game's new Google account, linked to no Facebook profile and no private Instagram account (the owner's answer of 2026-12-28) | rule of the project | |
-| [ ] | 2. Create the account with the same handle | not checked | |
-| [ ] | 3. Switch it to a professional account (section 3) | checked that the API needs it; the steps: not checked | |
-| [ ] | 4. Upload `profile.png`; paste name field and bio | not checked | name language |
+| [x] | 1. Sign up a new Instagram account with the address of the game's new Google account, linked to no Facebook profile and no private Instagram account (the owner's answer of 2026-12-28) | rule of the project | |
+| [x] | 2. Create the account with the same handle | not checked | |
+| [x] | 3. Switch it to a professional account (section 3) | checked that the API needs it; the steps: not checked | |
+| [x] | 4. Upload `logo-round.png`; paste name field and bio | not checked | name language |
 | [ ] | 5. Add the App Store link as a profile link (up to five; links in captions are not clickable) | secondary | store page must be public |
-| [ ] | 6. Add the Impressum link | not checked (inferred from the YouTube case) | **Yes: which Impressum page** |
+| [ ] | 6. Add the website and the Impressum link, in the Instagram phone app: the web page refuses with "Editing your links is only available on mobile" (seen 2026-12-28) | seen on the page | the owner, on the phone |
 
 There is no "made for kids" switch for an Instagram post as far as the pages read go; not checked beyond them.
 
@@ -146,5 +146,6 @@ No Google Cloud project and no Meta developer app is needed for uploading by han
 ## 6. Still open
 
 - App Store campaign links (`youtube`, `instagram`).
-- Number of clips: eight planned, the films held two on 2026-12-28.
-- Availability of the handles.
+- The two Instagram profile links (phone app only).
+- YouTube: the phone check for intermediate features, then one of the checks for advanced features.
+- More than two clips need new shots.
