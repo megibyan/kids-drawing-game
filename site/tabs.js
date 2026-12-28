@@ -25,6 +25,8 @@ function arrive(t) {
   if (Math.abs(off) > 2 && tries-- > 0) { if (s) s.scrollIntoView(); else scrollTo(0, 0); since = t; return requestAnimationFrame(arrive); }
   aim = null;
 }
+// while the look is being chosen: ?nav=2 and ?nav=3 show the two other looks (goes when one is picked)
+{ const n = new URLSearchParams(location.search).get('nav'); if (n === '2' || n === '3') document.documentElement.dataset.nav = n; }
 if (tabs.length) {
   addEventListener('scroll', ask, { passive: true });
   addEventListener('resize', ask);

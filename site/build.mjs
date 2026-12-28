@@ -464,7 +464,7 @@ ${store(lang)}
 </section>
 ${/* "#top" names no element on purpose: a browser then goes to the very top. The first scene stays put while the next
    slides over it, so a link to the scene itself would find it "already here" and not move. */ ''}<nav class="tabs" aria-label="${esc(h.tabsLabel)}">
-${['top', 'places', 'price', 'rules', 'ask', 'get'].map((id, i) => `<a href="#${id}">${h.tabs[i]}</a>`).join('\n')}
+${['top', 'places', 'price', 'rules', 'ask', 'get'].map((id, i) => `<a href="#${id}"><span>${h.tabs[i]}</span></a>`).join('\n')}
 </nav>`;
 }
 
