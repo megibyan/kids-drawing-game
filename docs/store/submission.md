@@ -1,14 +1,14 @@
 # App Store Connect: answers and reasons
 
 As of 2026-12-27, build 10. Checked against the code and Apple's live pages of the same day. No lawyer has looked at this.
-Texts for the store: `listing.json`. Privacy: [PRIVACY.md](../../PRIVACY.md). Help: [SUPPORT.md](../../SUPPORT.md).
+Texts for the store: `listing.json`. Privacy: [PRIVACY.md](../../PRIVACY.md), public at `https://wakeydoodle.com/privacy/`. Help: [SUPPORT.md](../../SUPPORT.md), public at `https://wakeydoodle.com/support/`. The site is built from these two files by `site/build.mjs` and uploaded by hand, so a change to either needs a new upload.
 
 ## Before submitting
 
 | | What | Why |
 |---|---|---|
 | **Must** | A link to the privacy policy inside the app | Guideline 5.1.1(i): "in the App Store Connect metadata field and within the app in an easily accessible manner". The app has short sentences behind the gear, no link and no full text. A link out needs a parental gate (1.3) |
-| **Must** | `PRIVACY.md` and `SUPPORT.md` on the public default branch | Their addresses go into App Store Connect. The default branch is `main`; the work is on `prototype/browser` |
+| **Must** | Privacy and help pages on the game's own website | Their addresses go into App Store Connect: `https://wakeydoodle.com/privacy/` and `https://wakeydoodle.com/support/`, live since 2026-12-28 (all pages answered from the Mac). Whether App Store Connect already holds these two addresses was not looked at |
 | **Must** | The build has the seven languages | The texts promise it. In work on 2026-12-27, not in build 10 |
 | **Must** | Screenshot 6 (little tasks) | A caption exists, a picture does not |
 | Should | A harder gate than press and hold | The gear opens after 1.3 to 1.4 s. Apple calls gates "adult-level tasks"; a child can hold a button. Needed at the latest for a link |
@@ -29,7 +29,7 @@ Texts for the store: `listing.json`. Privacy: [PRIVACY.md](../../PRIVACY.md). He
 | Side effect | | With Entertainment the app counts towards Apple's Time Allowance for that category |
 | Content rights | **No third-party content** | Drawings are the child's, sound is made in code (`sound-made.js`), pictures are renderings of the game, fonts are the system's. three.js is code under the MIT licence |
 | Licence agreement | Apple's standard one | Nothing special is needed |
-| Privacy policy address | `PRIVACY.md` on `main` | Required for every app |
+| Privacy policy address | `https://wakeydoodle.com/privacy/` | Required for every app |
 | Trader in the EU (DSA) | **Owner decides** | A legal statement about the owner. A trader's address, phone and e-mail are shown in the store |
 | China mainland | **On** (owner's decision, 2026-12-27) | Both compliance forms are answered with "No": no security assessment needed, and no service that generates content with AI (the mirror measures a face on the device and sets our own drawn doll; the voices that read the tasks were made with AI beforehand and are finished recordings in the app). No ICP number is entered. The app contacts no server of ours. Whether Apple or an authority asks for an ICP or NPPA number is still unverified; if so, only China is held back |
 | Vietnam | **On** | Games there need a licence. The category is Education, but Apple may still ask for one; if so, take Vietnam out |
@@ -99,7 +99,7 @@ Apple: "collect" means "transmitting data off the device in a way that allows yo
 
 | Question | Answer | Reason |
 |---|---|---|
-| Support address | `SUPPORT.md` on `main` | See the contact point above |
+| Support address | `https://wakeydoodle.com/support/` | See the contact point above |
 | Marketing address | empty | Optional |
 | Copyright | **Owner enters it** | Year and name of the rights holder; not written here because this repository is public |
 | What's new | empty | Not available for a first version |

@@ -245,10 +245,15 @@ ${h.sections.map(([name, items]) => `<h2>${name}</h2>\n<ul>${items.map((i) => `<
     : [issues, ['the Security page of this repository', 'the Security page of the project on GitHub'], ['in the history of this file', `in the <a-history>history of the file PRIVACY.md on GitHub</a-history>`]])
     .replace(/&lt;(\/?)a-history&gt;/g, (_, end) => (end ? '</a>' : `<a href="${REPO_URL}/commits/main/PRIVACY.md">`));
   const title = de ? 'Datenschutzerklärung' : 'Privacy policy';
+  // The app's own privacy note names this page in all seven languages, so the five short versions are shown on the English page.
+  const short = [['Français', 'fr'], ['Italiano', 'it'], ['Español', 'es'], ['Русский', 'ru'], ['简体中文', 'zh-Hans']];
+  const others = de ? '' : short.map(([h, code]) => `<section lang="${code}"><h2 id="${code}">${h}</h2>\n${section('PRIVACY.md', h, [issues])}</section>`).join('\n');
+  const jump = de ? '' : `\n<p>${short.map(([h, code]) => `<a href="#${code}" lang="${code}">${h}</a>`).join(' · ')} · <a href="/de/datenschutz/" lang="de">Deutsch</a></p>`;
   page(lang, 'privacy', `${title}: ${T[lang].brand}`, `${title} ${T[lang].brand}`, `<h1>${title}</h1>
-<p>${de ? `Stand: ${D}.${M}.${Y}. Für die App auf iPhone und iPad.` : `Date: ${Y}-${M}-${D}. For the iPhone and iPad app.`}</p>
+<p>${de ? `Stand: ${D}.${M}.${Y}. Für die App auf iPhone und iPad.` : `Date: ${Y}-${M}-${D}. For the iPhone and iPad app.`}</p>${jump}
 ${privacy}
-${WEBSITE[lang]}`);
+${WEBSITE[lang]}
+${others}`);
 
   const help = de ? 'Hilfe' : 'Help';
   page(lang, 'support', `${help}: ${T[lang].brand}`, `${help} ${T[lang].brand}`, `<h1>${help}</h1>

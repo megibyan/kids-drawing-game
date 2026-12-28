@@ -1,4 +1,4 @@
-// The privacy policy, short, to be read in the app itself: no link leads out of a children's app. The same words as in PRIVACY.md; change both together.
+// The privacy policy, short, to be read in the app itself: no link leads out of a children's app. The same words as in PRIVACY.md; change both together. The full text is on the website, built from PRIVACY.md by site/build.mjs.
 // prettier-ignore
 const TEXT = {
  "en": [
@@ -10,7 +10,7 @@ const TEXT = {
   "**Deleting:** delete the app. For iCloud, first switch it off in the app on every device, then open Settings, your name, iCloud, storage, choose the app and delete its data. Saved picture cards are in your photos.",
   "**Purchases:** Apple handles them. We never see your name, payment details or who bought something, only total sales. The device remembers which worlds are open.",
   "**Apple** may show us general statistics and, if you agreed to it in the settings of the device, crash reports.",
-  "**The full text:** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**The full text:** wakeydoodle.com/privacy"
  ],
  "de": [
   "Datenschutzerklärung",
@@ -21,7 +21,7 @@ const TEXT = {
   "**Löschen:** die App löschen. Für iCloud zuerst in der App auf jedem Gerät ausschalten, dann Einstellungen, dein Name, iCloud, Speicher, die App wählen und ihre Daten löschen. Gesicherte Bildkarten liegen in deinen Fotos.",
   "**Käufe:** wickelt Apple ab. Wir sehen weder deinen Namen noch Zahlungsdaten noch, wer etwas gekauft hat, nur die Summe der Verkäufe. Das Gerät merkt sich, welche Welten offen sind.",
   "**Apple** kann uns allgemeine Statistiken zeigen und, wenn du in den Einstellungen des Geräts zugestimmt hast, Absturzberichte.",
-  "**Der ganze Text:** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**Der ganze Text:** wakeydoodle.com/privacy"
  ],
  "fr": [
   "Politique de confidentialité",
@@ -32,7 +32,7 @@ const TEXT = {
   "**Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis ouvrez Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.",
   "**Achats :** Apple s'en charge. Nous ne voyons ni votre nom, ni vos données de paiement, ni qui a acheté quoi, seulement le total des ventes. L'appareil retient quels mondes sont ouverts.",
   "**Apple** peut nous montrer des statistiques générales et, si vous l'avez accepté dans les réglages de l'appareil, des rapports de plantage.",
-  "**Texte complet :** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**Texte complet :** wakeydoodle.com/privacy"
  ],
  "it": [
   "Informativa sulla privacy",
@@ -43,7 +43,7 @@ const TEXT = {
   "**Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi apri Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.",
   "**Acquisti:** li gestisce Apple. Non vediamo il tuo nome, i dati di pagamento o chi ha comprato qualcosa, solo il totale delle vendite. Il dispositivo ricorda quali mondi sono aperti.",
   "**Apple** può mostrarci statistiche generali e, se lo hai accettato nelle impostazioni del dispositivo, rapporti sugli arresti anomali.",
-  "**Testo completo:** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**Testo completo:** wakeydoodle.com/privacy"
  ],
  "es": [
   "Política de privacidad",
@@ -54,7 +54,7 @@ const TEXT = {
   "**Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego abre Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.",
   "**Compras:** las gestiona Apple. No vemos tu nombre, tus datos de pago ni quién ha comprado algo, solo el total de ventas. El dispositivo recuerda qué mundos están abiertos.",
   "**Apple** puede mostrarnos estadísticas generales y, si lo aceptaste en los ajustes del dispositivo, informes de fallos.",
-  "**Texto completo:** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**Texto completo:** wakeydoodle.com/privacy"
  ],
  "ru": [
   "Политика конфиденциальности",
@@ -65,7 +65,7 @@ const TEXT = {
   "**Удаление:** удалите приложение. Для iCloud сначала выключите его в приложении на каждом устройстве, затем откройте Настройки, своё имя, iCloud, хранилище, выберите приложение и удалите его данные. Сохранённые открытки лежат в ваших фото.",
   "**Покупки:** их проводит Apple. Мы не видим ни вашего имени, ни платёжных данных, ни того, кто что купил, — только общую сумму продаж. Устройство помнит, какие миры открыты.",
   "**Apple** может показывать нам общую статистику и, если вы согласились в настройках устройства, отчёты о сбоях.",
-  "**Полный текст:** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**Полный текст:** wakeydoodle.com/privacy"
  ],
  "zh": [
   "隐私政策",
@@ -76,7 +76,7 @@ const TEXT = {
   "**删除：** 删除本应用即可。如需删除 iCloud 中的副本，请先在每台设备的应用内关闭 iCloud，再打开“设置”，轻点你的姓名、iCloud、储存空间，选择本应用并删除数据。已保存的卡片在你的照片中。",
   "**购买：** 由 Apple 处理。我们看不到您的姓名、付款信息，也不知道是谁购买的，只能看到总销量。设备会记住哪些世界已解锁。",
   "**Apple** 可能向我们提供总体统计数据；如果你在设备设置中同意，还会提供崩溃报告。",
-  "**完整内容：** github.com/megibyan/kids-drawing-game, PRIVACY.md"
+  "**完整内容：** wakeydoodle.com/privacy"
  ]
 };
 /** For the grown-ups' page of every world. `state`: a line about the technical state, for a question to the developer; out of the way in here. */
