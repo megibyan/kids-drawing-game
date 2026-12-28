@@ -16,7 +16,7 @@ Rules: `.claude/skills/promoting-to-parents/SKILL.md`. Setup kit: [setup.md](set
 | Review before upload | The owner sees every video and every Short before it is uploaded, each one, not once for a batch (2026-12-28) |
 | YouTube channel | Created on 2026-12-28 on the game's own Google account, by the assistant in the owner's browser with the owner's go: English name and a handle from the setup kit, fitted logo, English banner, English description, keywords, country Germany, links to the website and the Impressum, support address as contact. The audience setting is "review for every video". No video is uploaded. Not done: App Store link; intermediate features (a phone check) and advanced features (intermediate plus a video check, an identity document or channel history, as the Studio page said on 2026-12-28), both the owner's to do |
 | Instagram account | Signed up by the owner; set up on 2026-12-28 by an agent in the owner's browser: name field, English bio, fitted logo, Business account with the category "Video Game", no contact details shown, no Facebook link. The handle is the same as on YouTube. Not done: the two profile links, which Instagram lets you edit only in its phone app |
-| Number of clips | Two for now, in English: the films held two clips without a repeated picture on 2026-12-28 (decided for the owner, who asked for the gaps to be closed; the plan asks for eight). The review package is in `prototype/out/promo/2026-12-28/` (`short1.mp4`, `short2.mp4`, `review.md`); it waits for the owner's look. No trailer: it needs new shots |
+| Number of clips | Two for now, in English: the films held two clips without a repeated picture on 2026-12-28 (decided for the owner, who asked for the gaps to be closed; the plan asks for eight). The review package is in `prototype/out/promo/2026-12-28/` (`short1.mp4`, `short2.mp4`, `review.md`); it waits for the owner's look. No trailer: it needs new shots. The clips are cut from the morning's films of 2026-12-28, made before build 16 |
 
 ## Shape of the first batch
 
@@ -26,6 +26,12 @@ Expected result of 8 Shorts on a new channel: zero to about fifteen installs (in
 
 | Planned | Platform | Clip | Language |
 |---|---|---|---|
+
+## Open around the films
+
+- The label that says what costs money ("One-time purchase", "Free") stood in the top line of buttons and covered the star. Since 2026-12-28 it stands just under that line (`prototype/store/film-tags.mjs`). Seen clear of every button in the two English clips; the fourteen re-joined store films were made from footage of 2026-12-27 that predates the star button, so they do not prove the new place against the present layout, least of all on iPad, where the label touches the tip of the crown.
+- The previews in App Store Connect still show the old place. New previews need a fresh run of `store/film.sh` and the owner's go for the upload.
+- Where the two labels change, they overlap for a few pictures.
 
 ## Open around the site
 

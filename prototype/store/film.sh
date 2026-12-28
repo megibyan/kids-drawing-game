@@ -25,7 +25,7 @@ node store/film-tags.mjs || exit 1; bad=0
 for d in $DEVS; do
   o=$(of $d); size=886x1920; [ $d = ipad ] && size=1200x1600; export FILM_SIZE=$size
   for l in $LANGS; do
-    for k in buy free; do t=out/film/tag-$d-$l-$k; [ -s $t.png ] && [ $t.png -nt store/film-shots.mjs ] || perl -e 'alarm 40; exec @ARGV' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-first-run --allow-file-access-from-files --user-data-dir="$PWD/prof/tag" --hide-scrollbars --default-background-color=00000000 --window-size=${size/x/,} --virtual-time-budget=8000 --screenshot="$PWD/$t.png" "file://$PWD/$t.html" 2>/dev/null; cp $t.png $o/tag-$l-$k.png || { echo "FAIL label $t"; exit 1; }; done
+    for k in buy free; do t=out/film/tag-$d-$l-$k; [ -s $t.png ] && [ $t.png -nt store/film-shots.mjs ] && [ $t.png -nt store/film-tags.mjs ] || perl -e 'alarm 40; exec @ARGV' "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-first-run --allow-file-access-from-files --user-data-dir="$PWD/prof/tag" --hide-scrollbars --default-background-color=00000000 --window-size=${size/x/,} --virtual-time-budget=8000 --screenshot="$PWD/$t.png" "file://$PWD/$t.html" 2>/dev/null; cp $t.png $o/tag-$l-$k.png || { echo "FAIL label $t"; exit 1; }; done
     CUT=$(node -e "import('./store/film-shots.mjs').then((m) => console.log(m.CUT.map(([s, a, b, k]) => [m.SHOTS[s].words ? s + '-$l' : s, a, b, '$l-' + k].join(':')).join(' ')))")
     f="$OUT/$l-$d"; out/film/join $o "$f.mp4" 0.55 1 $CUT && out/film/join check "$f.mp4" > "$o/check-$l.txt" && out/film/join sheet "$f.mp4" "$f.jpg" 15 && echo "ok $l-$d $(grep -h 'seconds\|vide\|soun\|pictures' "$o/check-$l.txt" | tr '\n' ' ')" || { echo "FAIL $f"; bad=1; }
   done
