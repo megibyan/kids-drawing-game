@@ -39,6 +39,11 @@ function layout() {
   W = w; H = h; U = H / 8;
   buttons();
   const upright = matchMedia('(max-aspect-ratio: 1/1)').matches;
+  // upright: the front word stands on the copy, wherever the copy's top is in this language and at this size. The
+  // stylesheet's --copy is a first guess for the moment before this runs; a guess alone let the word run through the
+  // text on an upright tablet, and through longer small print on a phone.
+  if (upright) hero.style.setProperty('--copy', `${Math.ceil(hero.getBoundingClientRect().bottom - q('.pitch').getBoundingClientRect().top) + 8}px`);
+  else hero.style.removeProperty('--copy');
   // the two channels under the copy keep their codes in every language: where the front word is so wide that it would
   // run under them (Russian, Chinese) the word moves left as far as it needs; only if that is not enough do the codes,
   // and last the links, give way (further down)

@@ -62,12 +62,12 @@ body:lang(ru), body:lang(zh-Hans), .langs a:lang(ru), .langs a:lang(zh-Hans) { f
 .ask:lang(zh-Hans) { font-size: clamp(2rem, calc(var(--u) * 3.9), 10rem); max-width: 12em; }
 @media (max-aspect-ratio: 1/1) {
   .word.back:lang(es) { font-size: 46vw; top: 11svh; }
-  .word.back:lang(it) { font-size: 52vw; top: 11svh; }
-  .word.back:lang(ru) { font-size: 52vw; }
+  .word.back:lang(it) { font-size: min(52vw, 28.4svh); top: 11svh; }
+  .word.back:lang(ru) { font-size: min(52vw, 28.4svh); }
   .word.front:lang(ru) { font-size: calc(var(--f) * .66); bottom: calc(var(--copy) + var(--f) * .1); }
   .word.back:lang(zh-Hans) { font-size: 36vw; top: 10svh; }
   .word.front:lang(zh-Hans) { font-size: calc(var(--f) * .72); bottom: var(--copy); }
-  .ask:lang(ru) { font-size: clamp(1.9rem, 8.4vw, 5rem); }
+  .ask:lang(ru) { font-size: clamp(1.9rem, min(8.4vw, 4.6svh), 5rem); }
   .ask:lang(zh-Hans) { font-size: clamp(1.9rem, 8.8vw, 5rem); }
   #invite:lang(ru), #invite:lang(zh-Hans), #invite:lang(fr) { padding-top: 7%; }
 }

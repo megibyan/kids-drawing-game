@@ -164,26 +164,29 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
 @media (max-aspect-ratio: 1/1) {
   :root { --u: 1vw; }
   .hero { min-height: 640px; }
-  .back { left: 46%; translate: -50% 0; top: 9.5svh; font-size: 55vw; }
-  /* the copy under the word takes a fixed room (--copy); the dinosaur gets what is left, so that its feet stay clear */
-  .hero { --f: min(39vw, 17svh); --copy: calc(248px + env(safe-area-inset-bottom)); }
+  /* every size here is held by the height as well as the width: an upright tablet is wide for its height, and type
+     sized by the width alone left no room for the sheet between the two words */
+  .back { left: 46%; translate: -50% 0; top: 9.5svh; font-size: min(55vw, 30svh); }
+  /* the copy under the word takes a fixed room (--copy); the dinosaur gets what is left, so that its feet stay clear.
+     The room counts the small print as two lines: it names the drawing game, the devices and the free world. */
+  .hero { --f: min(39vw, 17svh); --copy: calc(266px + env(safe-area-inset-bottom)); }
   .follow { justify-content: center; gap: 22px; margin-top: 8px; }
   .follow .qr-link { display: none !important; }
-  .follow .name { font-size: clamp(15px, 4.2vw, 30px); min-height: 40px; }
+  .follow .name { font-size: clamp(15px, min(4.2vw, 2.5svh), 30px); min-height: 40px; }
   .beast { --full: calc((92% - var(--copy) - var(--f) * .74) / .92); left: 53%; height: calc(var(--full) * .66); top: calc(8% + var(--full) * .312); translate: -40% 0; }
   .front { top: auto; bottom: var(--copy); font-size: var(--f); }
   .pitch { left: 20px; right: 20px; top: auto; bottom: max(2svh, env(safe-area-inset-bottom)); width: auto; min-width: 0; text-align: center; }
-  .line { font-size: clamp(17px, 4.6vw, 40px); max-width: 20em; margin-inline: auto; }
+  .line { font-size: clamp(17px, min(4.6vw, 2.75svh), 40px); max-width: 20em; margin-inline: auto; }
   .act { margin-top: 12px; flex-flow: column nowrap; justify-content: center; align-items: center; gap: 8px; }
-  #cta, #own { font-size: clamp(16px, 4.4vw, 34px); min-height: 46px; padding-inline: 1.1rem; }
-  #invite { padding-top: 12%; }
-  .ask { font-size: clamp(2.1rem, 11.5vw, 6rem); }
+  #cta, #own { font-size: clamp(16px, min(4.4vw, 2.6svh), 34px); min-height: 46px; padding-inline: 1.1rem; }
+  #invite { padding-top: min(12%, 5.2svh); }
+  .ask { font-size: clamp(2.1rem, min(11.5vw, 6.2svh), 6rem); }
   #invite svg { width: 34px; height: 40px; }
   .hero .store { justify-content: center; }
   .hero .badge img { height: clamp(46px, 12.5vw, 80px); }
-  .hero .coming { font-size: clamp(12.5px, 3.25vw, 26px); margin-inline: auto; padding-inline: .7rem; }
+  .hero .coming { font-size: clamp(12.5px, min(3.25vw, 1.95svh), 26px); margin-inline: auto; padding-inline: .7rem; }
   .hero .note { display: none; } /* a preview keeps its note at the foot of the page: the poster has no room for it */
-  .fine { margin: 10px auto 0; max-width: none; font-size: clamp(13px, 3.4vw, 24px); }
+  .fine { margin: 10px auto 0; max-width: none; font-size: clamp(13px, min(3.4vw, 2svh), 24px); }
 }
 
 /* ---------- narrow screens ---------- */
@@ -199,7 +202,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
   .pay .no { font-size: 1.9rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-@media (max-aspect-ratio: 1/1) and (max-width: 23em) { .hero { --copy: 282px; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 23em) { .hero { --copy: 300px; } }
 
 /* ---------- scenes: each a screen of its own, sliding over the one before with a drawn edge ---------- */
 .scene { position: relative; --ground: var(--field); }
@@ -302,7 +305,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin-top: .4rem; }
   .faq li p { margin-top: .4rem; }
   .faq { padding-block: 56px; }
   .points { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 16px; }
-  .hero { --copy: calc(264px + env(safe-area-inset-bottom)); }
+  /* a first guess at the copy's height, for the moment before stage.js has measured it (layout) */
+  .hero { --copy: calc(min(clamp(282px, 140px + 36.5vw, 460px), 36svh) + env(safe-area-inset-bottom)); }
   .more { bottom: 0; right: 14px; }
 }
 /* the button holds its place before the script shows it: nothing below it moves */
@@ -311,4 +315,4 @@ html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; 
 /* an upright first screen ends with the two channels, so the "More" cue has no place of its own there; a short phone
    (an iPhone SE) has no room for that row: it keeps the paper to draw on, and finds the channels in the footer */
 @media (max-aspect-ratio: 1/1) { .more { display: none; } }
-@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .follow { display: none; } .hero { --copy: calc(218px + env(safe-area-inset-bottom)); } }
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) { .follow { display: none; } .hero { --copy: calc(236px + env(safe-area-inset-bottom)); } }
