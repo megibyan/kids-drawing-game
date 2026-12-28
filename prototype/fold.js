@@ -66,7 +66,7 @@ export function foldRow(row, { room, port, open, tap }) {
   row.more9 = tap;
   return m;
 }
-export const FOLD_CSS = `.xt.new9 [data-act=hint9]{animation:new9 1s ease-in-out 6}@keyframes new9{30%{transform:translateY(-12px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}@media (prefers-reduced-motion:reduce){.xt.new9 [data-act=hint9]{animation:none;box-shadow:0 0 0 6px #ffd257}}.xt .in9{display:none!important}.xt .more9{background:#dfe8ff;box-shadow:inset 0 0 0 4px #fff}.xt .more9.has9{box-shadow:0 0 0 7px #ffd257}.xt .four9{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+export const FOLD_CSS = `.xt.new9 [data-act=hint9]{animation:new9 1s ease-in-out}@keyframes new9{30%{transform:translateY(-12px) rotate(-8deg)}60%{transform:translateY(0) rotate(6deg)}}@media (prefers-reduced-motion:reduce){.xt.new9 [data-act=hint9]{animation:none;box-shadow:0 0 0 6px #ffd257}}.nostar9 .xt [data-act=hint9]{display:none!important}.xt .in9{display:none!important}.xt .more9{background:#dfe8ff;box-shadow:inset 0 0 0 4px #fff}.xt .more9.has9{box-shadow:0 0 0 7px #ffd257}.xt .four9{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .xt .four9 i{width:41px;height:41px;border-radius:13px;overflow:hidden;position:relative;display:block}.xt .t.more9 .four9 i{width:31px;height:31px;border-radius:10px}
 .xt .four9 b{position:absolute;left:50%;top:50%;width:88px;height:88px;margin:-44px 0 0 -44px;display:flex;align-items:center;justify-content:center;transform:scale(.4)}.xt .t.more9 .four9 b{transform:scale(.34)}
 .xt.mini9 .time{height:84px!important}.xt.mini9 .time .knob{top:3px!important}`;

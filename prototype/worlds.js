@@ -22,6 +22,7 @@ import { swallow } from './tap.js';
 import { openShop, shopPart } from './shop-ui.js';
 import { langPart, setLang } from './lang-ui.js';
 import { openHints } from './hints.js';
+import { starOn } from './learn-ui.js';
 
 const LAST = 'world-last',
   HINT = 'hint-seen',
@@ -193,6 +194,7 @@ export function worlds(options) {
     else {
       Object.assign(finishIcons, given);
       turnOf(w);
+      starShown(w);
       here = e;
       go();
     }
@@ -283,6 +285,7 @@ export function worlds(options) {
         spare.delete(w);
         here = e;
         turnOf(w);
+        starShown(w);
         Object.assign(finishIcons, e.icons);
         host.append(e.box);
         hears(w);
@@ -571,9 +574,24 @@ export function worlds(options) {
       putAway();
       ticks.again();
     }
-    set(HINT, '1');
     host.querySelectorAll('.new9').forEach((e) => e.classList.remove('new9'));
-    note = openHints(host, { box: here.box, notch: notch(), ding, sound: soundNow, done: () => (note = null) });
+    note = openHints(host, {
+      box: here.box,
+      notch: notch(),
+      ding,
+      sound: soundNow,
+      done: (told) => {
+        note = null;
+        // a touch by accident is not enough: it goes when it has told about a few buttons
+        const seen = (get(HINT) || '').split(' ').filter(Boolean);
+        if (!here) return;
+        if (told > 2 && !seen.includes(here.id)) set(HINT, [...seen, here.id].join(' '));
+        starShown(here.id);
+      },
+    });
+  }
+  function starShown(w) {
+    document.documentElement.classList.toggle('nostar9', !starOn(w));
   }
   function putAway() {
     const n = note;

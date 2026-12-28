@@ -1,0 +1,20 @@
+// The arrow at the foot of the tree and the helper star are there while they are of use, and then go.   node t_quiet.mjs <size>   (./build.sh first)
+import { open } from './kit_test.mjs';
+const [size = '390x844'] = process.argv.slice(2), z = (ms) => new Promise((r) => setTimeout(r, ms)), [W, H] = size.split('x').map(Number);
+const T = await open({ page: 'play.html', hash: 'room&learn', size, name: 'quiet', wait: false }), { ok, ev, until } = T;
+await until(`!!window.G&&!!G.debug()`, 20000); await z(1500);
+if (await until(`[...document.querySelectorAll('button')].some(b=>/5.6/.test(b.textContent)&&b.offsetWidth)`, 3000)) await T.tap(...(await ev(`(()=>{const r=[...document.querySelectorAll('button')].find(b=>/5.6/.test(b.textContent)).getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`))), await z(900);
+const c = W / 2, w = Math.min(W * 0.35, H * 0.25), P = [[c, H * 0.15], [c - w, H * 0.6], [c + w, H * 0.6], [c, H * 0.15]];
+await T.drag(P.flatMap((p, i) => (i ? Array.from({ length: 10 }, (_, k) => P[i - 1].map((v, j) => v + ((p[j] - v) * (k + 1)) / 10)) : [p]))); await z(700); for (const a of ['ready', 'done']) if (await T.has(a)) await T.act(a), await z(1500);
+await until(`G.debug().stage==='deco'`, 9000); await until(`!!G.debug().tree9.ring`, 3000);
+const ring = () => ev('G.debug().tree9.ring'), seen = () => ev('G.debug().tree9.arrow');
+await z(900); ok('the arrow is there when the tree has grown', (await seen()) > 0.9); await T.pic('arrow');
+await z(5200); ok('after a few seconds it is gone', (await seen()) === 0); await T.pic('gone');
+const r = await ring(), k = await ev('G.debug().K'), x = r.c[0] * k, y = (r.c[1] + r.b) * k, a = await ev('G.debug().tree9.rot');
+await T.drag(Array.from({ length: 12 }, (_, i) => [x - 40 + i * 7, y])); await z(300);
+ok('its place still turns the tree', Math.abs((await ev('G.debug().tree9.rot')) - a) > 0.05); ok('and it shows itself again', (await seen()) > 0); await T.pic('again');
+const g = await ev(`(()=>{const r=document.querySelector('[data-act=grown]').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), m = (type, buttons) => T.s('Input.dispatchMouseEvent', { type, x: g[0], y: g[1], button: 'left', buttons, clickCount: 1 });
+await m('mousePressed', 1); await z(1700); await m('mouseReleased', 0); await z(500); await ev(`document.querySelector('[data-star]').scrollIntoView({block:'center'})`); await z(300); await T.pic('switch');
+ok('the switch is on', await ev(`document.querySelector('[data-star9]').checked`)); await ev(`document.querySelector('[data-star9]').click()`); ok('off: the star goes', (await ev(`getComputedStyle(document.querySelector('[data-act=hint9]')).display`)) === 'none');
+ok('it is kept', (await ev(`localStorage.getItem('play-star')`)) === 'off');
+const e = await ev('window.S'); ok('no error ' + JSON.stringify(e).slice(0, 300), !e.length); await T.end();

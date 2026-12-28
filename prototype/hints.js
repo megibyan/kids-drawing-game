@@ -117,7 +117,7 @@ export function openHints(host, { box, notch = [0, 0, 0, 0], ding = () => {}, so
     window.removeEventListener('resize', again);
     hush();
     root.remove();
-    done();
+    done(told.size);
     if (press && press.isConnected) press.click();
   }
   function again() {

@@ -32,6 +32,7 @@ const KEYS = [
   'Language',
   'All three worlds',
   'The App Store ended this and nothing has changed. If that was not you, please try again.',
+  'Helper star: says what every button does',
 ];
 const SAID = {
   de: [
@@ -67,6 +68,7 @@ const SAID = {
     'Sprache',
     'Alle drei Welten',
     'Der App Store hat das beendet, es hat sich nichts geändert. Wenn du das nicht warst, versuche es bitte noch einmal.',
+    'Hilfe-Stern: sagt, was jeder Knopf macht',
   ],
   fr: [
     'Seul un adulte peut ouvrir ceci',
@@ -101,6 +103,7 @@ const SAID = {
     'Langue',
     'Les trois mondes',
     'L’App Store a mis fin à l’opération et rien n’a changé. Si ce n’était pas vous, veuillez réessayer.',
+    'Étoile d’aide : elle dit à quoi sert chaque bouton',
   ],
   it: [
     'Solo un adulto può aprire questo',
@@ -135,6 +138,7 @@ const SAID = {
     'Lingua',
     'Tutti e tre i mondi',
     'L’App Store ha interrotto l’operazione e non è cambiato nulla. Se non l’hai annullata tu, riprova.',
+    'Stella d’aiuto: dice a cosa serve ogni pulsante',
   ],
   es: [
     'Solo un adulto puede abrir esto',
@@ -169,6 +173,7 @@ const SAID = {
     'Idioma',
     'Los tres mundos',
     'El App Store ha terminado la operación y nada ha cambiado. Si no has sido tú, inténtalo de nuevo.',
+    'Estrella de ayuda: dice para qué sirve cada botón',
   ],
   ru: [
     'Это могут открыть только взрослые',
@@ -203,6 +208,7 @@ const SAID = {
     'Язык',
     'Все три мира',
     'Магазин Apple прервал операцию, ничего не изменилось. Если это сделали не вы, попробуйте ещё раз.',
+    'Звезда-помощница: рассказывает, что делает каждая кнопка',
   ],
   zh: [
     '只有家长可以打开',
@@ -237,6 +243,7 @@ const SAID = {
     '语言',
     '全部三个世界',
     'Apple 商店已结束此操作，没有任何变化。如果不是你取消的，请再试一次。',
+    '帮助星星：告诉你每个按钮的用途',
   ],
 };
 export default Object.fromEntries(Object.entries(SAID).map(([l, s]) => [l, Object.fromEntries(KEYS.map((k, i) => [k, s[i]]))]));

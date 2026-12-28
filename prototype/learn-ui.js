@@ -337,6 +337,16 @@ export function openTask(host, { task, pics = [], notch, ding = () => {}, sound 
   return { close, task, root };
 }
 
+/** The star beside the picture of the place (hints.js): there until it has told about this world, then it goes by itself; the switch behind the gear keeps it or puts it away. */
+export const starOn = (world) => {
+  try {
+    const set = localStorage.getItem('play-star'),
+      seen = (localStorage.getItem('hint-seen') || '').split(' '); // '1' is from builds up to 15: it was used
+    return set ? set === 'on' : !seen.includes('1') && !seen.includes(world);
+  } catch (e) {
+    return true;
+  }
+};
 /** For the grown-ups' page of every world. */
 export function learnPart() {
   const s = getLearn(),
@@ -344,10 +354,21 @@ export function learnPart() {
     pick = (name, v, now, label) => `<label class="chk" style="display:inline-flex;margin-right:14px"><input type="radio" name="${name}" value="${v}" ${v === now ? 'checked' : ''}>${label}</label>`;
   return `<h3>${tr('Little tasks')}</h3><p>${tr('Now and then a friend asks something: counting, shapes, patterns. Playing goes on without an answer.')}</p>
     <div data-learn>${[['a', '3–4'], ['b', '5–6'], ['c', '7–8']].map(([v, l]) => pick('ln-age', v, o.age, l)).join('')}</div>
-    <div data-learn>${[[0, tr('Off')], [5, tr('Every 5 minutes')], [10, tr('Every 10 minutes')]].map(([v, l]) => pick('ln-every', v, o.every, l)).join('')}</div><p>${tr('The voices were made with AI.')}</p>`;
+    <div data-learn>${[[0, tr('Off')], [5, tr('Every 5 minutes')], [10, tr('Every 10 minutes')]].map(([v, l]) => pick('ln-every', v, o.every, l)).join('')}</div><p>${tr('The voices were made with AI.')}</p>
+    <div data-star><label class="chk"><input type="checkbox" data-star9 ${document.documentElement.classList.contains('nostar9') ? '' : 'checked'}>${tr('Helper star: says what every button does')}</label></div>`;
 }
 export function learnWire(card) {
   if (!card) return;
+  const star = card.querySelector('[data-star9]');
+  if (star)
+    star.onchange = () => {
+      try {
+        localStorage.setItem('play-star', star.checked ? 'on' : 'off');
+      } catch (e) {
+        /* nothing can be kept here: for this time only */
+      }
+      document.documentElement.classList.toggle('nostar9', !star.checked);
+    };
   for (const r of card.querySelectorAll('[data-learn] input'))
     r.onchange = () => {
       const o = setLearn(r.name === 'ln-age' ? { age: r.value, asked: true } : { every: +r.value, ...(+r.value && !getLearn().age ? { age: 'b', asked: true } : {}) });
