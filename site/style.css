@@ -66,7 +66,7 @@ footer a { display: inline-block; padding: 10px 0; white-space: nowrap; }
 .line { font-size: clamp(18px, calc(var(--u) * 2.2), 80px); line-height: 1.14; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; }
 /* the two channels, up front on a wide first screen: a code to scan from the sofa, and the name as a link */
 .follow { list-style: none; display: flex; gap: calc(var(--u) * 1.8); margin-top: calc(var(--u) * 2.6); }
-.follow li { display: grid; gap: .5rem; justify-items: start; }
+.follow li { display: grid; gap: .5rem; justify-items: center; } /* the code stands centred over its mark and name */
 .follow .name { font-weight: 800; font-size: clamp(15px, calc(var(--u) * 1.15), 42px); text-decoration: none; }
 .follow .name:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .22em; }
 /* the services' marks: never smaller than their makers allow (YouTube 24px high, Instagram 29px), colours as issued */
