@@ -579,14 +579,14 @@ function website(lang) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js', 'tabs.js', 'fx.js', 'fx-tear.js', 'fx-turn.js', 'fx-draw.js']) copyFileSync(join(site, f), join(out, f));
+for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js', 'tabs.js', 'fx.js', 'fx-tear.js', 'fx-turn.js', 'fx-draw.js', 'fx-slide.js']) copyFileSync(join(site, f), join(out, f));
 for (const d of ['img', 'fonts', 'vendor']) cpSync(join(site, d), join(out, d), { recursive: true });
 copyFileSync(join(site, 'img', 'favicon.ico'), join(out, 'favicon.ico')); // for clients that ask for it by name (tools/make-images.sh)
 renameSync(join(out, 'fonts', 'bricolage.woff2'), join(out, FONT));
 
 // ---------- the counting ----------
 // What count.js may send and worker.js accepts, written here only. An empty list: the event has no value.
-const EVENTS = { drew: [], scene: SCENES, fx: ['tear', 'turn', 'draw', 'none'], social: ['youtube', 'instagram'], lang: LANGS };
+const EVENTS = { drew: [], scene: SCENES, fx: ['tear', 'turn', 'draw', 'slide', 'none'], social: ['youtube', 'instagram'], lang: LANGS };
 // puts a value where a file has its marker: exactly once, or the build stops
 function filled(file, marker, data) {
   const parts = read(site, file).split(`/*@${marker}*/ null`);
@@ -628,7 +628,7 @@ writeFileSync(creature, read(creature).replace(/(?<![:\\/])\/\/[^\n\x60]*(?=\n)/
     writeFileSync(join(out, file), text);
     mark(file);
   };
-  const effects = ['fx-tear.js', 'fx-turn.js', 'fx-draw.js'];
+  const effects = ['fx-tear.js', 'fx-turn.js', 'fx-draw.js', 'fx-slide.js'];
   for (const f of ['chrome.css', 'style.css', 'lang.js', 'boot.js', 'doodle.js', 'creature.js', ...effects, ...(events ? ['count.js'] : [])]) mark(f);
   naming('fx.js', effects);
   naming('scenes.js', ['fx.js']);

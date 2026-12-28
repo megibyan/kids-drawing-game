@@ -23,6 +23,7 @@ const leaves = scenes.map((s) => {
 const pages = leaves.map((l) => l.firstChild);
 pages[0].prepend(document.querySelector('.top'));
 pages.at(-1).append(document.querySelector('footer'));
+pages.at(-1).classList.add('last');
 
 let index = 0, step = 0, T = null, queued = 0;
 const heard = [];
@@ -74,7 +75,7 @@ function show(i) {
 }
 function fits() {
   // a page that does not scroll gets no native panning at all, so that a finger on it is ours from the first pixel
-  pages.forEach((p) => p.classList.toggle('still', p.scrollHeight <= p.clientHeight + 2));
+  pages.forEach((p) => p.classList.toggle('still', p.scrollHeight <= p.clientHeight + 10));
 }
 function measure() {
   if (T) finish();

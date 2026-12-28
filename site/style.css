@@ -333,6 +333,10 @@ html.deck { scroll-behavior: auto; }
 .page { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y pinch-zoom; scrollbar-width: none; }
 .page::-webkit-scrollbar { display: none; }
 .page.still { overflow: hidden; touch-action: pinch-zoom; }
+/* the last sheet: the closing scene takes what the foot leaves, so the sheet only scrolls when it must */
+.page.last { display: flex; flex-direction: column; }
+.page.last > .scene.close { min-height: 0 !important; flex: 1 0 auto; justify-content: center; }
+.page.last > footer { flex: none; }
 .deck .page.still .hero { touch-action: pinch-zoom; }
 
 /* the change from one sheet to the next, one of these for a visit (fx.js). Plain cross-fade: */
@@ -346,6 +350,9 @@ html.deck { scroll-behavior: auto; }
 .piece > svg { z-index: 0; }
 .cut > svg { z-index: 60; }
 #rip *, #rip *::before, #rip *::after { animation: none !important; transition: none !important; }
+/* slide (fx-slide.js): the later sheet travels over the earlier one, and throws a little shade on it */
+.leaf.slide-under { z-index: 3; opacity: 1; }
+.leaf.slide-over { z-index: 4; opacity: 1; box-shadow: 0 -14px 44px rgb(11 18 56 / .26); will-change: transform; }
 /* page turn (fx-turn.js): the two sheets of a turn, and the painted paper above them */
 .leaf.turn-under { z-index: 3; opacity: 1; }
 .leaf.turn-top { z-index: 4; opacity: 1; }

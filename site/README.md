@@ -10,7 +10,7 @@ Without scripts, without WebGL or with reduced motion the home page is a plain p
 | `boot.js` | in the head: hides the still where the first screen can be drawn on, so it does not flash |
 | `stage.js` | the paper, the line, the creature, and its walk down the page (one canvas; no pointer tracking) |
 | `scenes.js` | every scene a full-screen sheet: one gesture, one change of scene (wheel, finger, keys, links, the six-point tour); it sends the counter the scenes reached |
-| `fx.js`, `fx-tear.js`, `fx-turn.js`, `fx-draw.js` | how one sheet gives way to the next: one effect per visit (the last one's name is kept in local storage), only its file is fetched; a cross-fade with less motion asked for; `?fx=` with `tear`, `turn`, `draw` or `none` shows a chosen one |
+| `fx.js`, `fx-tear.js`, `fx-turn.js`, `fx-draw.js`, `fx-slide.js` | how one sheet gives way to the next: one effect per load of the page, picked at random and not remembered; only its file is fetched; a cross-fade with less motion asked for; `?fx=` with `tear`, `turn`, `draw`, `slide` or `none` shows a chosen one |
 | `count.js` | on every page: tells the counter what only the browser knows (see “Counting”) |
 | `doodle.js` | the six creatures that draw themselves (random, never the same twice in a row). Look at a new one awake, at both sizes, before adding it |
 | `creature.js` (built) | the game's own line-to-creature code with three.js |

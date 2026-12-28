@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const site = dirname(fileURLToPath(import.meta.url));
-const EVENTS = { drew: [], scene: ['places', 'price', 'rules', 'ask', 'get'], fx: ['tear', 'turn', 'draw', 'none'], social: ['youtube', 'instagram'], lang: ['en', 'de', 'fr', 'it', 'es', 'ru', 'zh'] };
+const EVENTS = { drew: [], scene: ['places', 'price', 'rules', 'ask', 'get'], fx: ['tear', 'turn', 'draw', 'slide', 'none'], social: ['youtube', 'instagram'], lang: ['en', 'de', 'fr', 'it', 'es', 'ru', 'zh'] };
 const HOST = 'wakeydoodle.com', STORE = 'https://apps.apple.com/app/id1234567890';
 const UA = {
   phone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1',

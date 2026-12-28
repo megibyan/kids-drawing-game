@@ -9,7 +9,7 @@
 //   run(goal)   finish (1) or fall back (0) from wherever it is -> Promise<arrived>; false if another call took over
 //   destroy()   drop everything now; the host then puts `on` on the leaf that was reached
 //   onProgress  the effect reports how much of the change is done (0..1)
-const files = { tear: './fx-tear.js', turn: './fx-turn.js', draw: './fx-draw.js' };
+const files = { tear: './fx-tear.js', turn: './fx-turn.js', draw: './fx-draw.js', slide: './fx-slide.js' };
 const names = Object.keys(files);
 
 // The plain cross-fade: with less motion asked for (`none`), and until the picked effect's file is here (or if it never is).
@@ -43,7 +43,7 @@ const fade = {
   },
 };
 
-// One of the three at random for each load of the page. Nothing is remembered: a memory of the last one would be a note on
+// One of the four at random for each load of the page. Nothing is remembered: a memory of the last one would be a note on
 // the visitor's device that they did not ask for. /?fx=… shows a chosen one.
 function pick() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return 'none';

@@ -75,7 +75,7 @@ export function report(r, days) {
     .reduce((total, e) => total + n(e.n), 0);
   const scenes = ['places', 'price', 'rules', 'ask', 'get'];
   const table = [row('effect', 'loads', 'drew', ...scenes, 'social')];
-  for (const fx of ['tear', 'turn', 'draw', 'none', '']) {
+  for (const fx of ['tear', 'turn', 'draw', 'slide', 'none', '']) {
     table.push(row(fx || '(no effect)', events('fx', null, fx), events('drew', null, fx), ...scenes.map((s) => events('scene', s, fx)), events('social', null, fx)));
   }
   block('Per effect (messages from count.js; "loads" are the page loads that said which effect they showed)', table);
