@@ -66,6 +66,8 @@ You do not create a channel, an account, a Google Cloud project or a Meta develo
 
 The default path: you prepare the package and the owner uploads it by hand. You post by API only after the owner has set up access and has said so in the session. A go for one batch does not cover the next.
 
+**Review before upload** (the owner's words on 2026-12-28: "before you upload any videos, or shorts, let me review them"). The owner watches each finished video and Short before it is uploaded anywhere, also as private or unlisted. Give the file path of each clip with its title, description and audience proposal, and wait. Approval of a plan, a script or a batch is not approval of a file the owner has not seen.
+
 **Money.** Before anything paid:
 > "This costs <amount> for <what>. Do you want it?"
 

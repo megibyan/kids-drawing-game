@@ -114,15 +114,15 @@ The banner sizes come from the `yt-channel-optimizer` skill and were not checked
 
 | | Step | Source | Waits on you |
 |---|---|---|---|
-| [ ] | 1. Create a new Google account used only for the game (the owner's answer of 2026-12-28). Check that this account, and no other, is signed in before the next step | rule of the project | |
-| [ ] | 2. Create the channel, named for the game (section 1) | not checked | name language |
-| [ ] | 3. Set the handle | not checked | |
-| [ ] | 4. Upload `profile.png` and the banner | not checked | |
-| [ ] | 5. Paste description and keywords (section 2) | not checked | |
+| [x] | 1. Create a new Google account used only for the game (the owner's answer of 2026-12-28). Check that this account, and no other, is signed in before the next step | rule of the project | |
+| [x] | 2. Create the channel, named for the game (section 1) | not checked | name language |
+| [x] | 3. Set the handle | not checked | |
+| [x] | 4. Upload `logo-round.png` (the icon fitted to the round crop; `profile.png` is the icon as it is) and the banner | not checked | |
+| [x] | 5. Paste description and keywords (section 2) | not checked | |
 | [ ] | 6. Get "advanced features" for the channel; needed for the Related video link and for links in descriptions | need: checked; how to get it: not checked | |
-| [ ] | 7. Leave the channel-wide audience setting open, so that "made for kids" is chosen for each video | not checked | answered per video, before each upload |
+| [x] | 7. Leave the channel-wide audience setting open, so that "made for kids" is chosen for each video | not checked | answered per video, before each upload |
 | [ ] | 8. Add the App Store link as a profile link (up to 14) | checked | store page must be public |
-| [ ] | 9. Add the Impressum link as a profile link | secondary (a link to the site's Impressum is reported to be enough; no lawyer has looked) | **Yes: which Impressum page** |
+| [x] | 9. Add the Impressum link as a profile link | secondary (a link to the site's Impressum is reported to be enough; no lawyer has looked) | **Yes: which Impressum page** |
 
 Two facts for later uploads (checked): links in Shorts descriptions and comments are not clickable; the path is Short, "Related video", trailer, link in the trailer's description.
 
