@@ -30,8 +30,8 @@
 - Everything on the device: delete the app. Without iCloud or a device backup this cannot be undone.
 - The copy in iCloud: switch iCloud off in the game on every device first. Then Settings, your name, iCloud, Storage (or Manage Account Storage), the game, delete the data.
 
-**Still stuck?** Write on the [issues page](../../issues) (a free GitHub account is needed). Tell us the device, the iOS version and what happened.
-**The page is public: no names, no photos, no addresses, nothing personal, above all not about a child.** Please check pictures of the screen before you post them.
+**Still stuck?** Write to [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Tell us the device, the iOS version and what happened.
+**Please write only what is needed, and nothing about your child.** Please check pictures of the screen before you send them.
 
 ## Deutsch
 
@@ -61,5 +61,5 @@
 - Alles auf dem Gerät: die App löschen. Ohne iCloud oder Backup lässt sich das nicht rückgängig machen.
 - Die Kopie in der iCloud: zuerst iCloud im Spiel auf jedem Gerät ausschalten. Dann „Einstellungen“, dein Name, iCloud, Speicher (oder Accountspeicher verwalten), das Spiel, Daten löschen.
 
-**Klappt es noch nicht?** Schreib auf der [Issues-Seite](../../issues) (dafür braucht man ein kostenloses GitHub-Konto). Nenne das Gerät, die iOS-Version und was passiert ist.
-**Die Seite ist öffentlich: keine Namen, keine Fotos, keine Adressen, nichts Persönliches, vor allem nichts über ein Kind.** Bitte Bildschirmfotos vor dem Hochladen prüfen.
+**Klappt es noch nicht?** Schreib an [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Nenne das Gerät, die iOS-Version und was passiert ist.
+**Bitte schreib nur, was nötig ist, und nichts über dein Kind.** Bitte Bildschirmfotos vor dem Senden prüfen.

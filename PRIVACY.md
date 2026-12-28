@@ -1,6 +1,6 @@
 # Privacy policy: Wakey Doodle / Malwunder
 
-**Date: 2026-12-27.** For the iPhone and iPad app. [English](#english) · [Deutsch](#deutsch) · [Français](#français) · [Italiano](#italiano) · [Español](#español) · [Русский](#русский) · [简体中文](#简体中文)
+**Date: 2026-12-28.** For the iPhone and iPad app. [English](#english) · [Deutsch](#deutsch) · [Français](#français) · [Italiano](#italiano) · [Español](#español) · [Русский](#русский) · [简体中文](#简体中文)
 
 ## English
 
@@ -73,10 +73,9 @@ delete; you control all of it on your device and in your iCloud. You may also co
 
 ### Questions and changes
 
-Write on the [issues page](../../issues). **It is public: please post no names, photos, addresses or other personal data, above all none of a child.** GitHub handles what you
-write there under its own rules. A question that must not be public: use "Report a vulnerability" on the Security page of this repository.
+Write to [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Please write only what is needed, and nothing about your child.
 
-If something changes, this page and its date change first. Earlier versions can be seen in the history of this file.
+If something changes, this page and its date change first. The date at the top shows the version; earlier versions are available on request by e-mail.
 
 ## Deutsch
 
@@ -149,10 +148,9 @@ alles liegt in deiner Hand, auf deinem Gerät und in deiner iCloud. Du kannst di
 
 ### Fragen und Änderungen
 
-Schreib auf der [Issues-Seite](../../issues). **Sie ist öffentlich: Bitte keine Namen, Fotos, Adressen oder anderen persönlichen Daten, vor allem nicht von einem Kind.** Was du dort schreibst,
-verarbeitet GitHub nach eigenen Regeln. Für eine Frage, die nicht öffentlich sein darf: „Report a vulnerability“ auf der Security-Seite dieses Repositorys.
+Schreib an [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Bitte schreib nur, was nötig ist, und nichts über dein Kind.
 
-Ändert sich etwas, ändern sich zuerst diese Seite und ihr Datum. Frühere Fassungen stehen im Verlauf dieser Datei.
+Ändert sich etwas, ändern sich zuerst diese Seite und ihr Datum. Das Datum oben zeigt die Fassung; frühere Fassungen gibt es auf Anfrage per E-Mail.
 
 ## Français
 
@@ -165,7 +163,7 @@ Version courte ; la version anglaise donne tous les détails.
 - **Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis ouvrez Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.
 - **Achats :** Apple s'en charge. Nous ne voyons ni votre nom, ni vos données de paiement, ni qui a acheté quoi, seulement le total des ventes. L'appareil retient quels mondes sont ouverts.
 - **Apple** peut nous montrer des statistiques générales et, si vous l'avez accepté dans les réglages de l'appareil, des rapports de plantage.
-- **Questions :** [page des issues](../../issues). Elle est publique : n'y écrivez aucune donnée personnelle, surtout pas celle d'un enfant.
+- **Questions :** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). N'écrivez que le nécessaire, et rien sur votre enfant.
 
 ## Italiano
 
@@ -178,7 +176,7 @@ Versione breve; quella inglese contiene tutti i dettagli.
 - **Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi apri Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.
 - **Acquisti:** li gestisce Apple. Non vediamo il tuo nome, i dati di pagamento o chi ha comprato qualcosa, solo il totale delle vendite. Il dispositivo ricorda quali mondi sono aperti.
 - **Apple** può mostrarci statistiche generali e, se lo hai accettato nelle impostazioni del dispositivo, rapporti sugli arresti anomali.
-- **Domande:** [pagina delle issue](../../issues). È pubblica: non scrivere dati personali, soprattutto di un bambino.
+- **Domande:** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Scrivi solo il necessario e nulla sul tuo bambino.
 
 ## Español
 
@@ -191,7 +189,7 @@ Versión breve; la inglesa contiene todos los detalles.
 - **Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego abre Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.
 - **Compras:** las gestiona Apple. No vemos tu nombre, tus datos de pago ni quién ha comprado algo, solo el total de ventas. El dispositivo recuerda qué mundos están abiertos.
 - **Apple** puede mostrarnos estadísticas generales y, si lo aceptaste en los ajustes del dispositivo, informes de fallos.
-- **Preguntas:** [página de issues](../../issues). Es pública: no escribas datos personales, sobre todo de un niño.
+- **Preguntas:** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Escribe solo lo necesario y nada sobre tu hijo o hija.
 
 ## Русский
 
@@ -204,7 +202,7 @@ Versión breve; la inglesa contiene todos los detalles.
 - **Удаление:** удалите приложение. Для iCloud сначала выключите его в приложении на каждом устройстве, затем откройте Настройки, своё имя, iCloud, хранилище, выберите приложение и удалите его данные. Сохранённые открытки лежат в ваших фото.
 - **Покупки:** их проводит Apple. Мы не видим ни вашего имени, ни платёжных данных, ни того, кто что купил, — только общую сумму продаж. Устройство помнит, какие миры открыты.
 - **Apple** может показывать нам общую статистику и, если вы согласились в настройках устройства, отчёты о сбоях.
-- **Вопросы:** [страница issues](../../issues). Она открыта для всех: не пишите там личных данных, особенно данных ребёнка.
+- **Вопросы:** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Пишите только необходимое и ничего о вашем ребёнке.
 
 ## 简体中文
 
@@ -217,4 +215,4 @@ Versión breve; la inglesa contiene todos los detalles.
 - **删除：** 删除本应用即可。如需删除 iCloud 中的副本，请先在每台设备的应用内关闭 iCloud，再打开“设置”，轻点您的姓名、iCloud、储存空间，选择本应用并删除数据。已保存的卡片在您的照片中。
 - **购买：** 由 Apple 处理。我们看不到您的姓名、付款信息，也不知道是谁购买的，只能看到总销量。设备会记住哪些世界已解锁。
 - **Apple** 可能向我们提供总体统计数据；如果您在设备设置中同意，还会提供崩溃报告。
-- **问题：** [issues 页面](../../issues)。该页面是公开的：请勿填写个人信息，尤其是孩子的信息。
+- **问题：** [support@wakeydoodle.com](mailto:support@wakeydoodle.com)。请只写必要的内容，不要写任何有关您孩子的信息。

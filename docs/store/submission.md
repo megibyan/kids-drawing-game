@@ -101,7 +101,7 @@ Apple: "collect" means "transmitting data off the device in a way that allows yo
 |---|---|---|
 | Support address | `https://wakeydoodle.com/support/` | See the contact point above |
 | Marketing address | empty | Optional |
-| Copyright | **Owner enters it** | Year and name of the rights holder; not written here because this repository is public |
+| Copyright | **Owner enters it** | Year and name of the rights holder; not written here: personal data stays out of this repository |
 | What's new | empty | Not available for a first version |
 | Sign-in needed | No | No account |
 | Export compliance | **No non-exempt encryption** | `ITSAppUsesNonExemptEncryption` is `false`. No encryption of its own; iCloud uses that of the system |

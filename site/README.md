@@ -18,7 +18,7 @@ The pages use addresses from the root (`/privacy/`), so look at them through a s
 cp site/impressum.example.json site/impressum.local.json
 ```
 
-Fill in your own values. The file is ignored by git and must stay so: this repository is public. The built pages in `site/out` contain these values too.
+Fill in your own values. The file is ignored by git and must stay so: it holds personal details. The built pages in `site/out` contain these values too.
 
 | Key | Meaning | § 5 (1) DDG |
 |---|---|---|
@@ -45,8 +45,12 @@ Without `--release` the same points are warnings and the legal pages show a noti
 - **App Store link** (`appStoreUrl`): while empty, a preview shows a marked placeholder; a release build says only that the game is not on the App Store yet.
 - **Host name** (`host`, shown as `__HOST__`): hosting is not chosen.
 
+## E-mail addresses on Cloudflare
+
+Every page body stands between `<!--email_off-->` and `<!--/email_off-->`. Without them Cloudflare replaces each address with a script, which the pages' `Content-Security-Policy` blocks, so visitors read "[email protected]". After an upload, look at the legal notice and the help page.
+
 ## Where the texts come from
 
-Privacy and help pages are made from `PRIVACY.md` and `SUPPORT.md` at build time. A few words that only make sense inside the repository are swapped in `build.mjs`; if the source wording changes, the build stops and says which. The section "This website" on the privacy pages and the home page text are in `build.mjs`. Pictures come from `docs/images/`.
+Privacy and help pages are made from `PRIVACY.md` and `SUPPORT.md` at build time. Their text is taken as it is, one `## ` section per language; the build stops if a section is missing or holds a relative link. The section "This website" on the privacy pages and the home page text are in `build.mjs`. Pictures come from `docs/images/`.
 
 Deployment, the hosting account and the domain settings are the owner's decisions. Nothing here deploys.

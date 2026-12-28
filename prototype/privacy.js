@@ -82,5 +82,5 @@ const TEXT = {
 /** For the grown-ups' page of every world. `state`: a line about the technical state, for a question to the developer; out of the way in here. */
 export function privacyPart(lang, state = '') {
   const l = TEXT[(lang || 'en').slice(0, 2)] || TEXT.en;
-  return `<details class="pp"><summary style="cursor:pointer;padding:12px 0;min-height:24px;text-decoration:underline">${l[0]}</summary>${l.slice(1).map((p) => `<p>${p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('')}<p style="opacity:.7">2026-12-27<br><span data-raw data-tech>${state}</span></p></details>`;
+  return `<details class="pp"><summary style="cursor:pointer;padding:12px 0;min-height:24px;text-decoration:underline">${l[0]}</summary>${l.slice(1).map((p) => `<p>${p.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}</p>`).join('')}<p style="opacity:.7">2026-12-28<br><span data-raw data-tech>${state}</span></p></details>`;
 }

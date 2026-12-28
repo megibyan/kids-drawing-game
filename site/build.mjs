@@ -7,7 +7,6 @@ const site = dirname(fileURLToPath(import.meta.url));
 const repo = join(site, '..');
 const out = join(site, 'out');
 const release = process.argv.includes('--release');
-const REPO_URL = 'https://github.com/megibyan/kids-drawing-game';
 const read = (...p) => readFileSync(join(...p), 'utf8');
 const fail = (msg) => { console.error(`ERROR: ${msg}`); rmSync(out, { recursive: true, force: true }); process.exit(1); };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -41,7 +40,7 @@ if (release && problems.length) fail(`release build refused:\n  - ${problems.joi
 const inline = (s) => esc(s)
   .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
   .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, t, u) => {
-    if (!/^(https:\/\/|\/)/.test(u)) fail(`a relative link in the source would break on the website: ${u}`);
+    if (!/^(https:\/\/|mailto:|\/)/.test(u)) fail(`a relative link in the source would break on the website: ${u}`);
     return `<a href="${u}">${t}</a>`;
   });
 const cells = (row) => row.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
@@ -81,22 +80,15 @@ function markdown(md) {
   return html.join('\n');
 }
 
-// Takes one language out of a source file. `swaps` turns words that only make sense inside the
-// repository into words for the website; a swap that no longer matches stops the build.
-function section(file, heading, swaps) {
+// Takes one language out of a source file.
+function section(file, heading) {
   const md = read(repo, file);
   const found = md.split(/^## /m).find((p) => p.startsWith(heading + '\n'));
   if (!found) fail(`${file}: no section "## ${heading}"`);
-  let text = found.slice(heading.length + 1);
-  for (const [from, to] of swaps) {
-    if (!text.includes(from)) fail(`${file} (${heading}): expected the words "${from}"; update the swaps in site/build.mjs`);
-    text = text.replaceAll(from, to);
-  }
-  return markdown(text);
+  return markdown(found.slice(heading.length + 1));
 }
 const privacyDate = read(repo, 'PRIVACY.md').match(/\*\*Date: (\d{4})-(\d\d)-(\d\d)\.\*\*/) ?? fail('PRIVACY.md: no date line');
 const [, Y, M, D] = privacyDate;
-const issues = ['(../../issues)', `(${REPO_URL}/issues)`];
 
 // ---------- pages ----------
 const T = {
@@ -112,6 +104,7 @@ const T = {
 
 function page(lang, key, title, description, body) {
   const t = T[lang], o = lang === 'en' ? 'de' : 'en';
+  // email_off: Cloudflare would otherwise hide every address behind a script, which the policy below blocks
   const link = (k) => `<a href="${t[k]}"${k === key ? ' aria-current="page"' : ''}>${t.nav[k]}</a>`;
   const html = `<!DOCTYPE html>
 <html lang="${lang}">
@@ -125,6 +118,7 @@ function page(lang, key, title, description, body) {
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+<!--email_off-->
 <header><div class="wrap">
 <a class="brand" href="${t.home}"><img src="/img/icon.png" alt="" width="40" height="40">${t.brand}</a>
 <nav>${link('home')} ${link('support')} <a href="${T[o][key]}" lang="${o}" hreflang="${o}">${t.other}</a></nav>
@@ -133,6 +127,7 @@ function page(lang, key, title, description, body) {
 ${body}
 </main>
 <footer><div class="wrap">${link('privacy')} ${link('legal')} ${link('support')}</div></footer>
+<!--/email_off-->
 </body>
 </html>
 `;
@@ -185,13 +180,15 @@ const WEBSITE = {
 <p>The website sets no cookies and has no analytics. It loads nothing from other servers.</p>
 <p>To deliver a page, our hosting provider processes your IP address. The provider is: <strong>${host}</strong>. The legal basis is our legitimate interest in delivering the website (Art. 6 (1) (f) GDPR).</p>
 <p>Who is responsible for the website, and how to reach us, is in the <a href="/legal/">legal notice</a>. Your rights under data protection law, including a complaint to a data protection authority, apply here too.</p>
-<p>Some links lead to other websites, for example GitHub or Apple. Their own rules apply there.</p>`,
+<p>If you write to our e-mail address, your message is forwarded by Cloudflare to our mailbox at Google (Gmail). We use it to answer you.</p>
+<p>Some links lead to other websites, for example Apple. Their own rules apply there.</p>`,
   de: `<h2>Diese Website</h2>
 <p>Die Erklärung oben gilt für die App. Dieser Teil gilt für wakeydoodle.com.</p>
 <p>Die Website setzt keine Cookies und hat keine Auswertung. Sie lädt nichts von anderen Servern.</p>
 <p>Um eine Seite auszuliefern, verarbeitet unser Hosting-Anbieter deine IP-Adresse. Anbieter ist: <strong>${host}</strong>. Rechtsgrundlage ist unser berechtigtes Interesse daran, die Website auszuliefern (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <p>Wer für die Website verantwortlich ist und wie du uns erreichst, steht im <a href="/impressum/">Impressum</a>. Deine Rechte aus dem Datenschutzrecht, auch die Beschwerde bei einer Datenschutzbehörde, gelten auch hier.</p>
-<p>Manche Links führen auf andere Websites, zum Beispiel GitHub oder Apple. Dort gelten deren Regeln.</p>`,
+<p>Wenn du an unsere E-Mail-Adresse schreibst, leitet Cloudflare deine Nachricht an unser Postfach bei Google (Gmail) weiter. Wir nutzen sie, um dir zu antworten.</p>
+<p>Manche Links führen auf andere Websites, zum Beispiel Apple. Dort gelten deren Regeln.</p>`,
 };
 
 const LEGAL = {
@@ -240,14 +237,11 @@ ${h.shots.map(([f, w, hh, alt, cap]) => `<figure><img src="/img/${f}" width="${w
 ${h.sections.map(([name, items]) => `<h2>${name}</h2>\n<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>`).join('\n')}
 </div>`);
 
-  const privacy = section('PRIVACY.md', de ? 'Deutsch' : 'English', de
-    ? [issues, ['der Security-Seite dieses Repositorys', 'der Security-Seite des Projekts auf GitHub'], ['im Verlauf dieser Datei', `im <a-history>Verlauf der Datei PRIVACY.md auf GitHub</a-history>`]]
-    : [issues, ['the Security page of this repository', 'the Security page of the project on GitHub'], ['in the history of this file', `in the <a-history>history of the file PRIVACY.md on GitHub</a-history>`]])
-    .replace(/&lt;(\/?)a-history&gt;/g, (_, end) => (end ? '</a>' : `<a href="${REPO_URL}/commits/main/PRIVACY.md">`));
+  const privacy = section('PRIVACY.md', de ? 'Deutsch' : 'English');
   const title = de ? 'Datenschutzerklärung' : 'Privacy policy';
   // The app's own privacy note names this page in all seven languages, so the five short versions are shown on the English page.
   const short = [['Français', 'fr'], ['Italiano', 'it'], ['Español', 'es'], ['Русский', 'ru'], ['简体中文', 'zh-Hans']];
-  const others = de ? '' : short.map(([h, code]) => `<section lang="${code}"><h2 id="${code}">${h}</h2>\n${section('PRIVACY.md', h, [issues])}</section>`).join('\n');
+  const others = de ? '' : short.map(([h, code]) => `<section lang="${code}"><h2 id="${code}">${h}</h2>\n${section('PRIVACY.md', h)}</section>`).join('\n');
   const jump = de ? '' : `\n<p>${short.map(([h, code]) => `<a href="#${code}" lang="${code}">${h}</a>`).join(' · ')} · <a href="/de/datenschutz/" lang="de">Deutsch</a></p>`;
   page(lang, 'privacy', `${title}: ${T[lang].brand}`, `${title} ${T[lang].brand}`, `<h1>${title}</h1>
 <p>${de ? `Stand: ${D}.${M}.${Y}. Für die App auf iPhone und iPad.` : `Date: ${Y}-${M}-${D}. For the iPhone and iPad app.`}</p>${jump}
@@ -257,8 +251,7 @@ ${others}`);
 
   const help = de ? 'Hilfe' : 'Help';
   page(lang, 'support', `${help}: ${T[lang].brand}`, `${help} ${T[lang].brand}`, `<h1>${help}</h1>
-<p>${de ? `Kontakt ohne GitHub: E-Mail-Adresse im <a href="/impressum/">Impressum</a>.` : `Contact without GitHub: the e-mail address is in the <a href="/legal/">legal notice</a>.`}</p>
-${section('SUPPORT.md', de ? 'Deutsch' : 'English', [issues])}`);
+${section('SUPPORT.md', de ? 'Deutsch' : 'English')}`);
 
   page(lang, 'legal', `${LEGAL[lang].title}: ${T[lang].brand}`, LEGAL[lang].title, legalBody(lang));
 }

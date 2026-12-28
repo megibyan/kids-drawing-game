@@ -46,7 +46,7 @@ You keep no memory between calls. Everything lives in files:
 
 If `docs/promotion/` does not exist, create it with `plan.md` and `ledger.md` on your first call, with the columns that `references/measuring.md` of `promoting-to-parents` defines.
 
-The repository is public. Never write personal data, account names, e-mail addresses, tokens or keys into these files or any other file or commit message.
+Treat the repository as public. Never write personal data, account names, e-mail addresses, tokens or keys into these files or any other file or commit message.
 
 ## What needs the owner, every time
 
