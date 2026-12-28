@@ -1,19 +1,5 @@
 {
-  "name": "Erika Mustermann",
-  "street": "Musterstraße 1",
-  "city": "12345 Musterstadt",
-  "country": "Deutschland",
-  "email": "name@example.com",
-  "phone": "+49 000 0000000",
-  "legalForm": "",
-  "representative": "",
-  "capital": "",
-  "supervisoryAuthority": "",
-  "register": "",
-  "registerNumber": "",
-  "vatId": "",
-  "businessId": "",
-  "liquidationNote": "",
   "host": "Example Hosting GmbH (made-up), Musterstadt",
-  "appStoreUrl": ""
+  "appStoreUrl": "",
+  "appStoreId": ""
 }

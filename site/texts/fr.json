@@ -1,0 +1,110 @@
+{
+  "shareAlt": "Ça vit ! Un dinosaure vert en tricot avec trois ronds sur le flanc.",
+  "brand": "Wakey Doodle",
+  "nav": { "home": "Accueil", "support": "Aide", "privacy": "Confidentialité" },
+  "other": "English",
+  "badge": "Télécharger dans l’App Store",
+  "soon": "Bientôt sur l’App Store",
+  "scan": "Scannez avec votre téléphone",
+  "films": "Petits films tirés du jeu",
+  "youtube": "Wakey Doodle sur YouTube",
+  "insta": "Wakey Doodle sur Instagram",
+  "marks": "Apple, le logo Apple, iPhone et iPad sont des marques d’Apple Inc., déposées aux États-Unis et dans d’autres pays. App Store est une marque de service d’Apple Inc.",
+  "title": "Wakey Doodle : le dessin de votre enfant prend vie",
+  "description": "Votre enfant trace un contour tout de travers. Il se réveille en copain 3D tout doux. Sur iPhone et iPad, de 3 à 8 ans. Le monde de Noël est gratuit.",
+  "sr": "Ça vit ! Le dessin de votre enfant prend vie.",
+  "w1": "Il",
+  "w2": "vit !",
+  "line": "Votre enfant trace un contour tout de travers. Il se réveille et lui rend son regard.",
+  "fine": "Monde de Noël gratuit. iPhone et iPad, de 3 à 8 ans.",
+  "dino": "Un dinosaure vert en tricot, au long cou, avec trois taches rondes sur le flanc, qui vous regarde",
+  "start": "Partez d’où vous voulez. Faites tout le tour.",
+  "touch": "avec le doigt",
+  "cta": "Dessiner",
+  "proof": "Chaque rond, chaque rayure, chaque oreille de travers reste là où on l’a dessiné.",
+  "private": "Votre dessin reste dans ce navigateur. Il n’est envoyé nulle part.",
+  "invite": "Dessinez quelqu’un ici.",
+  "canvas": "Dessinez ici une forme avec le doigt ou la souris, et elle prend vie. Appuyez sur Entrée pour en voir une se dessiner.",
+  "say": {
+    "own": "À vous de dessiner",
+    "again": "Encore un",
+    "watch": "Regardez : quelqu’un se dessine, puis se réveille.",
+    "first": "On commence.",
+    "short": "Un peu plus long. Faites le tour et revenez.",
+    "tap": "Il est réveillé. Touchez-le.",
+    "calm": "Réveillé. Votre trait, un nouveau copain.",
+    "asleep": "Celui-là fait la grasse matinée. Essayez-en un autre."
+  },
+  "worldsTitle": "Quatre mondes où se balader",
+  "worldsLead": "Tout ce que votre enfant dessine s’installe et prend ses aises.",
+  "worlds": [
+    ["garden", "Le jardin", "Dessinez un pommier et un lapin. Faites tomber une pomme : tiens, quelqu’un a faim.", "Un jardin avec un chat roux, un caneton, un lapin sur une balançoire et un arbre couvert de pommes"],
+    ["wild", "Dinosaures et licornes", "On peint un œuf, on dessine qui est dedans, et on attend le crac.", "Un dinosaure au long cou, un tricératops et une licorne sous un arc-en-ciel en tricot"],
+    ["dress", "Déguisements", "Une couronne gribouillée devient une couronne à porter. Puis place au spectacle, avec applaudissements.", "Trois poupées déguisées dans un château : une reine avec des ailes, un héros masqué et une sorcière"],
+    ["christmas", "Noël", "Ses boules à lui sur son sapin à lui, et des guirlandes jusqu’à ce que ce soit franchement trop.", "Un sapin de Noël décoré dans la neige, sous la pleine lune"]
+  ],
+  "payTitle": "Noël, c’est cadeau.",
+  "pay": ["Chaque autre monde se paie une seule fois. Ou les trois ensemble, une seule fois.", "D’abord une vérification pour adultes, ensuite le prix."],
+  "payNo": "Sans abonnement. Sans pub.",
+  "rulesTitle": "Votre enfant, vos règles.",
+  "more": "La suite",
+  "labels": ["Sans pub", "Sans compte", "OK en avion", "Questions à votre façon", "Miroir et micro patientent", "Aucune donnée collectée"],
+  "rules": [
+    ["Sans pub.", "Rien ne vient se glisser entre votre enfant et son dessin."],
+    ["Sans compte.", "On ouvre et on dessine."],
+    ["OK en avion.", "Pas besoin d’Internet pour jouer."],
+    ["Petites questions, à votre façon.", "De temps en temps, un peu de calcul ou de formes. Espacez-les, ou coupez tout."],
+    ["Le miroir magique et le micro patientent.", "Les deux restent éteints tant qu’un adulte n’a pas dit oui."],
+    ["Nous ne collectons aucune donnée.", "L’app ne nous envoie rien. <a href=\"/fr/privacy/\">Comment ça marche</a>"]
+  ],
+  "faqTitle": "Les parents demandent",
+  "faq": [
+    ["À partir de quel âge ?", "De 3 à 8 ans. Pas besoin de savoir lire pour jouer."],
+    ["Il faut Internet ?", "Pas pour jouer. Pour acheter un monde, oui, et pour iCloud aussi si vous l’activez."],
+    ["Que deviennent les dessins de mon enfant ?", "Ils restent sur l’appareil. Si vous activez iCloud, une copie va dans votre propre iCloud, que nous ne pouvons pas ouvrir. Nous ne les recevons jamais."]
+  ],
+  "closeTitle": "Quelqu’un attend qu’on le dessine.",
+  "yours": "Le vôtre vous attend.",
+  "fullPolicy": "La politique complète est en anglais.",
+  "langNames": { "en": "English", "de": "Deutsch", "fr": "Français", "it": "Italiano", "es": "Español", "ru": "Русский", "zh-Hans": "简体中文" },
+  "languageLabel": "Langue",
+  "helpTitle": "Aide",
+  "helpTopics": ["S’y retrouver", "Les mondes et les achats", "Quand quelque chose cloche", "Les petites questions", "Appareils et images"],
+  "help": {
+    "blocks": [
+      {
+        "type": "table",
+        "head": ["Question", "Réponse"],
+        "rows": [
+          ["**Où sont les réglages ?**", "Derrière la petite roue dentée. Appuyez dessus environ une seconde et demie. Un appui bref affiche juste un indice."],
+          ["**Changer de langue**", "Derrière la roue dentée, tout en haut. Le choix ne vaut que pour ce jeu."],
+          ["**Il n’y a pas de son**", "Touchez le bouton du haut-parleur. Si l’appareil est en mode silencieux, le jeu démarre sans son ; le bouton l’active quand même. Vérifiez aussi le volume."],
+          ["**Comment aller dans un autre monde ?**", "Touchez le bouton avec l’image, en haut à gauche. Il montre le jardin, les dinosaures et licornes, les déguisements et Noël."],
+          ["**Comment débloquer un monde ?**", "Touchez un monde avec un cadenas. Après un petit calcul pour les adultes, le prix s’affiche. On paie une seule fois, il n’y a pas d’abonnement. Le monde de Noël est gratuit."],
+          ["**J’ai acheté un monde, mais il est fermé**", "Ouvrez la page du cadenas et touchez « Restaurer les achats ». Utilisez le même compte Apple que pour l’achat."],
+          ["**J’ai un code**", "Ouvrez la page du cadenas, touchez « J’ai un code » et saisissez-le."],
+          ["**Quelque chose a disparu**", "Touchez le bouton avec la petite image de la chose et une flèche vers l’arrière. Il ramène la dernière chose enlevée, puis celle d’avant."],
+          ["**J’ai vidé tout un monde par erreur**", "Roue dentée, puis « Récupérer ce qui a été effacé »."],
+          ["**Comment marchent les petites questions ?**", "Choisissez une fois la tranche d’âge. Après quelques minutes de jeu, un ami montre une bulle. Touchez-la pour ouvrir la question, ou laissez-la repartir toute seule."],
+          ["**Couper les petites questions**", "Roue dentée, « Petites questions », « Jamais ». La tranche d’âge et le choix toutes les 5 ou 10 minutes s’y trouvent aussi."],
+          ["**Une question n’est pas lue à voix haute**", "Vérifiez le bouton du son. La voix vient d’enregistrements contenus dans l’app, créés par IA. Quelques phrases sont dites par la voix de l’appareil ; s’il n’en a pas pour votre langue, la question est seulement affichée. Rien n’est envoyé nulle part."],
+          ["**Jouer sur iPhone et iPad**", "Sur chaque appareil : roue dentée, « Continuer à jouer sur d’autres appareils (iCloud) ». Il faut le même compte Apple sur les deux, iCloud et Internet. Patientez un instant, puis rouvrez le jeu. Les enregistrements de voix, la tranche d’âge et les réglages ne suivent pas."],
+          ["**Le miroir magique ou le micro ne marche pas**", "Les deux demandent le oui d’un adulte : roue dentée dans le monde des déguisements. Si iOS a refusé, autorisez-le dans l’app Réglages, sous le nom du jeu."],
+          ["**Enregistrer une image**", "Touchez l’appareil photo, puis maintenez le bouton avec la flèche jusqu’à ce que son anneau soit plein. L’image va dans vos photos."],
+          ["**Les dessins ne ressemblent pas à ce qui a été tracé**", "Roue dentée, « Lissage du dessin ». Poussez le curseur sur « Tel quel »."]
+        ]
+      },
+      { "type": "heading", "text": "Supprimer des données" },
+      {
+        "type": "list",
+        "items": [
+          "Un monde : roue dentée, « Vider cet endroit » (Noël : « Tout effacer »), touchez deux fois.",
+          "Les enregistrements de voix : roue dentée dans le monde des déguisements, désactivez l’enregistrement, « Effacer tous les enregistrements ».",
+          "Tout ce qui est sur l’appareil : supprimez l’app. Sans iCloud ni sauvegarde de l’appareil, c’est irréversible.",
+          "La copie dans iCloud : désactivez d’abord iCloud dans le jeu sur chaque appareil. Puis Réglages, votre nom, iCloud, Stockage (ou Gérer le stockage du compte), le jeu, supprimez les données."
+        ]
+      },
+      { "type": "paragraph", "lines": ["**Toujours coincé ?** Écrivez à [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Indiquez l’appareil, la version d’iOS et ce qui s’est passé.", "**N’écrivez que le nécessaire, et rien sur votre enfant.** Vérifiez vos captures d’écran avant de les envoyer."] }
+    ]
+  }
+}

@@ -56,7 +56,7 @@ crash reports and usage statistics. You can switch that off there. We do not add
 ### Children
 
 The app is made for children, so it is built to need no personal data. We receive none from children, sell none and share none.
-Behind the gear and before camera or microphone are used, a grown-up has to press and hold.
+Behind the gear, and before the magic mirror or a voice recording is used, a grown-up has to press and hold.
 
 ### How to delete
 

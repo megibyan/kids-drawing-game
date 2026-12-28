@@ -11,7 +11,7 @@ node --input-type=module -e '
   import { readFileSync, writeFileSync } from "node:fs";
   const tmp = process.argv[1];
   let i = 0;
-  for (const page of ["site/out/index.html", "site/out/de/index.html"]) {
+  for (const page of ["", "de/", "fr/", "it/", "es/", "ru/", "zh/"].map((c) => `site/out/${c}index.html`)) {
     for (const [, url, svg] of readFileSync(page, "utf8").matchAll(/<a [^>]*href="(https:[^"]+)"[^>]*data-qr[^>]*>[\s\S]*?(<svg class="qr"[\s\S]*?<\/svg>)/g)) {
       writeFileSync(`${tmp}/${i}.svg`, svg.replace("<svg ", "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"420\" height=\"420\" "));
       writeFileSync(`${tmp}/${i}.url`, url.replace(/&amp;/g, "&"));

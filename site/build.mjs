@@ -1,27 +1,33 @@
-// Builds the website into site/out. No dependencies.  node site/build.mjs [--release]
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+// Builds the website into site/out.  node site/build.mjs [--release] [--local=FILE] [--out=DIR]
+// Needs Node, and esbuild and three.js from prototype/node_modules (npm install in prototype/) for the home page's creature.
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qrSvg } from './qr.mjs';
 
 const site = dirname(fileURLToPath(import.meta.url));
 const repo = join(site, '..');
-const out = join(site, 'out');
+const option = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const out = resolve(option('out') ?? join(site, 'out'));
 const release = process.argv.includes('--release');
+if (option('out') && existsSync(out) && !existsSync(join(out, 'index.html')) && readdirSync(out).length) { console.error('ERROR: --out names a folder that is not a built site'); process.exit(1); }
 const read = (...p) => readFileSync(join(...p), 'utf8');
 const fail = (msg) => { console.error(`ERROR: ${msg}`); rmSync(out, { recursive: true, force: true }); process.exit(1); };
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// ---------- the owner's values ----------
-const REQUIRED = ['name', 'street', 'city', 'country', 'email', 'host'];
+// ---------- the local file ----------
 const example = JSON.parse(read(site, 'impressum.example.json'));
-const localFile = join(site, 'impressum.local.json');
+const localFile = resolve(option('local') ?? join(site, 'impressum.local.json')); // another file: to try a state without touching the owner's
 let local = null;
 if (existsSync(localFile)) {
   // the parser's message can quote the file, so it is not printed
   try { local = JSON.parse(read(localFile)); } catch { fail('site/impressum.local.json is not valid JSON'); }
 }
 const value = (k) => String(local?.[k] ?? '').trim();
+// Only the host and the store address are printed. Whatever else an older local file holds (a name, an address) is not
+// used, and the check at the end makes sure that none of it reaches a written file.
+const REQUIRED = ['host'];
 
 const problems = []; // field names only, never values: build logs get pasted around
 if (!local) problems.push('site/impressum.local.json is missing');
@@ -29,11 +35,10 @@ else {
   for (const k of REQUIRED) if (!value(k)) problems.push(`"${k}" is empty`);
   for (const k of Object.keys(example)) {
     const v = value(k);
-    if (v && k !== 'country' && (v === example[k] || /example\.(com|org|net)|muster|made-up|__\w+__/i.test(v))) problems.push(`"${k}" holds an example value or a placeholder`);
+    if (v && (v === example[k] || /example\.(com|org|net)|muster|made-up|__\w+__/i.test(v))) problems.push(`"${k}" holds an example value or a placeholder`);
   }
-  if (value('legalForm') && !value('representative')) problems.push('"legalForm" is set, so "representative" is needed (§ 5 (1) no. 1)');
-  if (!value('register') !== !value('registerNumber')) problems.push('"register" and "registerNumber" go together (§ 5 (1) no. 4)');
   if (value('appStoreUrl') && !value('appStoreUrl').startsWith('https://apps.apple.com/')) problems.push('"appStoreUrl" does not start with https://apps.apple.com/');
+  if (value('appStoreId') && !/^\d+$/.test(value('appStoreId'))) problems.push('"appStoreId" is not a number');
 }
 if (release && problems.length) fail(`release build refused:\n  - ${problems.join('\n  - ')}`);
 
@@ -86,72 +91,107 @@ function section(file, heading) {
   const md = read(repo, file);
   const found = md.split(/^## /m).find((p) => p.startsWith(heading + '\n'));
   if (!found) fail(`${file}: no section "## ${heading}"`);
-  return markdown(found.slice(heading.length + 1));
+  return found.slice(heading.length + 1).trim();
 }
 const privacyDate = read(repo, 'PRIVACY.md').match(/\*\*Date: (\d{4})-(\d\d)-(\d\d)\.\*\*/) ?? fail('PRIVACY.md: no date line');
 const [, Y, M, D] = privacyDate;
 
 // ---------- pages ----------
+const ORIGIN = 'https://wakeydoodle.com'; // absolute addresses in the head tags
 const YOUTUBE = 'https://www.youtube.com/@wakeydoodleapp';
 const INSTAGRAM = 'https://www.instagram.com/wakeydoodleapp/';
-// false until the first film is public on both: until then no button or tile promises films that are not there
+// false until the first film is public on both: until then no text promises films that are not there
 const FILMS_UP = false;
+const storeUrl = value('appStoreUrl');
+const appId = /^\d+$/.test(value('appStoreId')) ? value('appStoreId') : '';
 
 const T = {
   en: {
-    brand: 'Wakey Doodle', home: '/', privacy: '/privacy/', support: '/support/', legal: '/legal/',
-    nav: { home: 'The game', support: 'Help', privacy: 'Privacy', legal: 'Legal notice' }, other: 'Deutsch',
+    shareAlt: 'It’s alive! A knitted green dinosaur with three circles on its side.',
+    brand: 'Wakey Doodle', home: '/', privacy: '/privacy/', support: '/support/',
+    nav: { home: 'Home', support: 'Help', privacy: 'Privacy' }, other: 'Deutsch',
+    badge: 'Download on the App Store', soon: 'Coming to the App Store', scan: 'Scan with your phone',
+    films: 'Short films from the game', youtube: 'Wakey Doodle on YouTube', insta: 'Wakey Doodle on Instagram',
+    marks: 'Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.',
   },
   de: {
-    brand: 'Malwunder', home: '/de/', privacy: '/de/datenschutz/', support: '/de/hilfe/', legal: '/impressum/',
-    nav: { home: 'Das Spiel', support: 'Hilfe', privacy: 'Datenschutz', legal: 'Impressum' }, other: 'English',
+    shareAlt: 'Es lebt! Ein gestrickter grüner Dino mit drei Kringeln an der Seite.',
+    brand: 'Malwunder', home: '/de/', privacy: '/de/datenschutz/', support: '/de/hilfe/',
+    nav: { home: 'Startseite', support: 'Hilfe', privacy: 'Datenschutz' }, other: 'English',
+    badge: 'Laden im App Store', soon: 'Bald im App Store', scan: 'Mit dem Handy scannen',
+    films: 'Kurze Filme aus dem Spiel', youtube: 'Malwunder auf YouTube', insta: 'Malwunder auf Instagram',
+    marks: 'Apple, das Apple-Logo, iPhone und iPad sind Marken der Apple Inc., die in den USA und weiteren Ländern eingetragen sind. App Store ist eine Dienstleistungsmarke der Apple Inc.',
   },
 };
 
-// ---------- pictures: every width that site/tools/make-images.sh writes ----------
-const WIDTHS = [480, 720, 1080, 1320];
-const srcset = (name, widths = WIDTHS) => widths.map((w) => `/img/${name}-${w}.webp ${w}w`).join(', ');
-const HERO_SIZES = '(min-width: 60em) 22vw, 62vw';
-const SHOT_SIZES = '(min-width: 60em) 24vw, 70vw';
-const shot = (name, alt, sizes, lazy = true) =>
-  `<img src="/img/${name}-720.webp" srcset="${srcset(name)}" sizes="${sizes}" width="1320" height="2868" alt="${esc(alt)}"${lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'}>`;
-
-// A phone with thickness, glass and its reflection in the floor.
-const phone = (picture, mirror) => `<div class="phone"><i></i><i></i><i></i><i></i><div class="face">${picture}<span class="sheen"></span></div></div>
-<div class="reflect" aria-hidden="true"><div class="face">${mirror}</div></div>`;
+const HERO = '/img/hero';
+// one header for every page, on the same sky ground: the name, the other pages (Home, Help, Privacy; never the one you
+// are on), the language.
+function header(lang, key) {
+  const t = T[lang];
+  return `<header class="top">
+<a class="brand" href="${t.home}">${t.brand}</a>
+<nav>${['home', 'support', 'privacy'].filter((k) => k !== key).map((k) => `<a href="${t[k]}">${t.nav[k]}</a>`).join('')}</nav>
+${languageMenu(lang, key)}
+</header>`;
+}
 
 function page(lang, key, title, description, body) {
-  const t = T[lang], o = lang === 'en' ? 'de' : 'en', home = key === 'home';
-  // email_off: Cloudflare would otherwise hide every address behind a script, which the policy below blocks
+  const t = T[lang], home = key === 'home';
   const link = (k) => `<a href="${t[k]}"${k === key ? ' aria-current="page"' : ''}>${t.nav[k]}</a>`;
-  const other = `<a href="${T[o][key]}" lang="${o}" hreflang="${o}">${t.other}</a>`;
-  const brand = `<a class="brand" href="${t.home}"><img src="/img/icon.png" alt="" width="256" height="256">${t.brand}</a>`;
-  const preload = home ? `
-<link rel="preload" as="image" type="image/webp" imagesrcset="${srcset('alive')}" imagesizes="${HERO_SIZES}" fetchpriority="high">
-<link rel="preload" as="image" type="image/webp" imagesrcset="${srcset('dino', [520, 1043])}" imagesizes="${HERO_SIZES}">
-<script src="/site.js" defer></script>` : '';
+  const share = existsSync(join(site, 'img', `share-${lang}.png`)) ? lang : 'en';
+  const brand = `<a class="brand" href="${t.home}">${t.brand}</a>`;
+  const assets = home ? `
+<script src="/boot.js"></script>
+<script src="/scenes.js" type="module"></script>
+<script src="/stage.js" type="module"></script>` : '';
+  // email_off: Cloudflare would otherwise hide every address behind a script, which the policy below blocks
   const html = `<!DOCTYPE html>
-<html lang="${lang}">
+<html lang="${LANG[lang].tag}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' data:; script-src 'self'">
-<meta name="theme-color" content="#a81f3c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+<script src="/lang.js"></script>
+<meta name="theme-color" content="${read(site, 'style.css').match(/--field:\s*(#[0-9a-f]+)/i)[1]}">${appId ? `\n<meta name="apple-itunes-app" content="app-id=${appId}">` : ''}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<link rel="icon" href="/img/icon.png">
-<link rel="stylesheet" href="/style.css">${preload}
+<link rel="canonical" href="${ORIGIN}${t[key]}">
+${LANGS.map((c) => `<link rel="alternate" hreflang="${LANG[c].tag}" href="${ORIGIN}${T[c][key]}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="${ORIGIN}${T.en[key]}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${t.brand}">
+<meta property="og:locale" content="${LANG[lang].locale}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${ORIGIN}${t[key]}">
+<meta property="og:image" content="${ORIGIN}/img/share-${share}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(t.shareAlt)}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(description)}">
+<meta name="twitter:image" content="${ORIGIN}/img/share-${share}.png">
+<link rel="icon" type="image/png" href="/img/icon.png">
+<link rel="preload" as="font" type="font/woff2" href="/fonts/bricolage.woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/chrome.css">${assets}
 </head>
 <body class="${home ? 'home' : 'inner'}">
 <!--email_off-->
-<header class="top"><div class="wrap">
-${brand}
-<nav>${link('home')} ${link('support')} ${other}</nav>
-</div></header>
-<main${home ? '' : ' class="reading"'}>
+${header(lang, key)}
+<main${home ? '' : ' class="doc"'}>
 ${body}
 </main>
-<footer><div class="wrap">${brand}<nav>${link('privacy')} ${link('support')} ${link('legal')} ${other}</nav></div></footer>
+<footer>
+<div class="foot">
+<div>${brand}<nav>${link('privacy')} ${link('support')}</nav></div>
+<ul class="social">${[[YOUTUBE, 'YouTube', t.youtube], [INSTAGRAM, 'Instagram', t.insta]].map(([url, name, label]) =>
+    `<li><a href="${url}" rel="noopener" aria-label="${label}">${name}</a><a class="qr-link" href="${url}" rel="noopener" data-qr aria-hidden="true" tabindex="-1">${qrSvg(url)}</a></li>`).join('')}</ul>
+</div>${FILMS_UP ? `\n<p class="films">${t.films}</p>` : ''}
+<p class="marks">${t.marks}</p>
+</footer>
 <!--/email_off-->
 </body>
 </html>
@@ -161,76 +201,235 @@ ${body}
   writeFileSync(join(dir, 'index.html'), html);
 }
 
-// Home. Copy for parents: no order verbs, no urgency (.claude/skills/promoting-to-parents).
+// The one action. With an address: Apple's badge. Without: a release says honestly that it is coming; a preview shows
+// the badge where it will be, with a note.
+function store(lang) {
+  const t = T[lang];
+  const badge = (href, rel = '') => `<a class="badge" href="${esc(href)}"${rel}><img src="/vendor/badge-${lang === 'de' ? 'de' : 'en'}.svg" alt="${t.badge}" width="120" height="40"></a>`;
+  if (storeUrl) return `<div class="store">${badge(storeUrl, ' rel="noopener"')}<a class="store-qr" href="${esc(storeUrl)}" rel="noopener" data-qr>${qrSvg(storeUrl)}<span>${t.scan}</span></a></div>`;
+  if (release) return `<div class="store"><p class="coming">${t.soon}</p></div>`;
+  return `<div class="store">${badge('#get')}<p class="note">PLACEHOLDER __APP_STORE_LINK__ (${lang === 'de' ? 'Veröffentlichung: „Bald im App Store“' : 'a release says “Coming to the App Store”'})</p></div>`;
+}
+
+// Home. Copy for parents: no order verbs towards children, no urgency (.claude/skills/promoting-to-parents).
 const HOME = {
   en: {
-    title: 'Wakey Doodle: a drawing game for children', h1: 'Your child’s drawing comes to life.',
-    lead: 'Wakey Doodle is a drawing game for ages 3 to 8, on iPhone and iPad. What your child draws wakes up in 3D and keeps its own shape: long neck, crooked tail, three legs and all.',
-    soon: 'Wakey Doodle is not on the App Store yet.', onStore: 'Wakey Doodle is on the App Store.', slot: 'the App Store link goes here once the store page is public.',
-    watch: 'Watch the game on YouTube', insta: 'Wakey Doodle on Instagram', watchSoon: 'Wakey Doodle on YouTube',
-    caption: 'A drawn line becomes somebody who looks back.',
-    aliveAlt: 'On a phone: above, a child’s line drawing of an animal on an egg; below, a meadow', dinoAlt: 'The same shape alive: a turquoise dinosaur with yellow dots, stepping out of the phone',
-    worldsTitle: 'Four worlds', free: 'Free', paid: 'One-time purchase',
+    title: 'Wakey Doodle: your child’s drawing comes to life',
+    description: 'Your child draws a wobbly outline. It wakes up as a soft 3D friend. For iPhone and iPad, ages 3 to 8. The Christmas world is free.',
+    sr: 'It’s alive! Your child’s drawing comes to life.', w1: 'It’s', w2: 'alive!',
+    line: 'Your child draws a wobbly outline. It wakes up and looks right back.', fine: 'Christmas world free. iPhone and iPad, ages 3 to 8.',
+    dino: 'A knitted green long-necked dinosaur with three round spots on its side, looking at you',
+    start: 'Start anywhere. Go all the way round.', touch: 'with your finger', cta: 'Draw one now',
+    proof: 'Every circle, stripe and wonky ear ends up where it was drawn.',
+    private: 'Your drawing stays in this browser. It is not sent anywhere.',
+    invite: 'Draw somebody here.',
+    canvas: 'Draw a shape here with a finger or the mouse and it comes to life. Press Enter to watch one being drawn.',
+    say: { own: 'Now draw your own', again: 'Draw another', watch: 'Watch: somebody is drawn, and wakes up.', first: 'We’ll go first.', short: 'A bit longer. Go round and come back.', tap: 'It’s awake. Tap it.', calm: 'Awake. Your line, their friend.', asleep: 'That one stayed asleep. Try another.' },
+    worldsTitle: 'Four places to wander into', worldsLead: 'Whatever they draw moves in and makes itself at home.',
     worlds: [
-      ['garden', 'Garden with animals', 'In the garden, plants grow and animals walk about.', 'Trees, flowers, rabbits, cats, a house, a swing, a boat.', 'A white rabbit and a striped cat in front of a tree with red apples'],
-      ['wild', 'Dinosaurs and unicorns', 'Among dinosaurs and unicorns, eggs hatch.', 'Who is inside the egg is up to the child.', 'A spiked dinosaur and a unicorn in front of an egg and a knitted rainbow'],
-      ['dress', 'Dress-up', 'A drawn dress, cape or crown becomes cloth, ready for a play.', '', 'Two dolls in a castle hall, one in a crown and a dotted dress, one in a mask and a cape'],
-      ['christmas', 'Christmas', 'A tree, its toys, presents and lights.', '', 'A Christmas tree full of baubles and lights in the snow under a full moon'],
+      ['garden', 'The garden', 'Draw an apple tree and a rabbit. Tap an apple down, and somebody’s hungry.', 'A garden with a ginger cat, a duckling, a rabbit on a swing and a tree full of apples'],
+      ['wild', 'Dinos and unicorns', 'Paint an egg, draw who’s inside, and wait for the crack.', 'A long-necked dinosaur, a triceratops and a unicorn under a knitted rainbow'],
+      ['dress', 'Dress-up', 'A scribbled crown becomes a crown to wear. Then comes the play, with applause.', 'Three dressed-up dolls in a castle: a queen with wings, a masked hero and a witch'],
+      ['christmas', 'Christmas', 'Their own baubles on their own tree, and lights until it is frankly too much.', 'A decorated Christmas tree in the snow under a full moon'],
     ],
-    facts: [
-      ['Play and learn', ['Now and then small tasks practise counting, shapes, patterns and first plus and minus, often with the child’s own drawings.', 'A miss costs nothing: first comes a hint, then help.', 'You choose the age group, and how often tasks come, or none at all.']],
-      ['Made for small hands', ['No reading needed to play.', 'Big buttons, simple taps and drags.', 'No countdowns, no streaks, nobody begs your child to stay.']],
+    payTitle: 'Christmas is free.', pay: ['Every other world is paid once. Or all three together, once.', 'A grown-up check comes first, then the price.'], payNo: 'No subscription. No ads.',
+    rulesTitle: 'Your kid, your rules.', more: 'More', labels: ['No ads', 'No account', 'Fine on a plane', 'Puzzles on your terms', 'Mirror and mic wait', 'No data collected'],
+    rules: [
+      ['No ads.', 'Nothing jumps in between your child and the drawing.'],
+      ['No account.', 'Open it and draw.'],
+      ['Fine on a plane.', 'Playing needs no internet.'],
+      ['Little puzzles, on your terms.', 'Now and then a bit of counting or shapes. Make it rarer, or switch it off.'],
+      ['Magic mirror and microphone wait.', 'Both stay off until a grown-up says yes.'],
+      ['We collect no data.', 'The app sends us nothing. <a href="/privacy/">How that works</a>'],
     ],
-    grownTitle: 'For grown-ups: what you pay, and what you don’t',
-    grown: [
-      ['Price', 'The Christmas world is free. Each further world is a one-time purchase behind a check for grown-ups. No subscription.'],
-      ['In the game', 'No ads, no account, no links to other apps or websites in the game.'],
-      ['Offline', 'Works without the internet.'],
-      ['Data', 'We collect no data. <a href="/privacy/">Privacy policy</a>'],
+    faqTitle: 'Parents ask',
+    faq: [
+      ['What ages?', '3 to 8. Nobody needs to read to play.'],
+      ['Does it need the internet?', 'Not for playing. Buying a world does, and so does iCloud if you switch it on.'],
+      ['What happens to my child’s drawings?', 'They stay on the device. If you switch iCloud on, a copy goes to your own iCloud, which we cannot open. We never get them.'],
     ],
-    follow: 'Watch and follow', films: 'Short films from the game', scan: 'Scan with your phone',
-    followSoon: 'Follow Wakey Doodle', channel: 'The game’s channel', profile: 'The game’s profile',
+    closeTitle: 'Somebody is waiting to be drawn.', yours: 'Yours is waiting.',
   },
   de: {
-    title: 'Malwunder: ein Malspiel für Kinder', h1: 'Was dein Kind malt, wird lebendig.',
-    lead: 'Malwunder ist ein Malspiel für 3 bis 8 Jahre, auf iPhone und iPad. Was dein Kind malt, wacht in 3D auf und behält seine eigene Form: langer Hals, krummer Schwanz, drei Beine.',
-    soon: 'Malwunder gibt es noch nicht im App Store.', onStore: 'Malwunder gibt es im App Store.', slot: 'hier steht der App-Store-Link, sobald die Store-Seite öffentlich ist.',
-    watch: 'Das Spiel auf YouTube ansehen', insta: 'Malwunder auf Instagram', watchSoon: 'Malwunder auf YouTube',
-    caption: 'Aus einer Linie wird jemand, der zurückschaut.',
-    aliveAlt: 'Auf einem iPhone: oben die von einem Kind gezeichnete Linie eines Tiers auf einem Ei, unten eine Wiese', dinoAlt: 'Dieselbe Form lebendig: ein türkiser Dino mit gelben Punkten, der aus dem Telefon steigt',
-    worldsTitle: 'Vier Welten', free: 'Kostenlos', paid: 'Einmaliger Kauf',
+    title: 'Malwunder: Was dein Kind malt, wird lebendig',
+    description: 'Dein Kind malt einen krakeligen Umriss. Er wacht als weicher 3D-Freund auf. Für iPhone und iPad, 3 bis 8 Jahre. Die Weihnachtswelt ist kostenlos.',
+    sr: 'Es lebt! Was dein Kind malt, wird lebendig.', w1: 'Es', w2: 'lebt!',
+    line: 'Dein Kind malt einen krakeligen Umriss. Dann wacht er auf und schaut dich an.', fine: 'Weihnachtswelt kostenlos. iPhone und iPad, 3 bis 8 Jahre.',
+    dino: 'Ein gestrickter grüner Langhals-Dino mit drei runden Flecken an der Seite, der dich ansieht',
+    start: 'Fang irgendwo an. Einmal ganz herum.', touch: 'mit dem Finger', cta: 'Jetzt malen',
+    proof: 'Jeder Kringel, jeder Streifen, jedes schiefe Ohr landet da, wo es gemalt wurde.',
+    private: 'Deine Zeichnung bleibt in diesem Browser. Sie wird nirgendwohin gesendet.',
+    invite: 'Mal hier jemanden.',
+    canvas: 'Mal hier mit dem Finger oder der Maus eine Form, und sie wird lebendig. Mit der Eingabetaste siehst du, wie eine gemalt wird.',
+    say: { own: 'Jetzt mal dein eigenes', again: 'Noch eins malen', watch: 'Schau: Jemand wird gemalt und wacht auf.', first: 'Wir fangen an.', short: 'Ein bisschen länger. Einmal herum und zurück.', tap: 'Es ist wach. Tipp es an.', calm: 'Wach. Deine Linie, ein neuer Freund.', asleep: 'Das hier schläft weiter. Versuch ein anderes.' },
+    worldsTitle: 'Vier Welten zum Hineinmalen', worldsLead: 'Was dein Kind malt, zieht ein und macht es sich gemütlich.',
     worlds: [
-      ['garden', 'Garten mit Tieren', 'Im Garten wachsen Pflanzen und laufen Tiere umher.', 'Bäume, Blumen, Hasen, Katzen, ein Haus, eine Schaukel, ein Boot.', 'Ein weißer Hase und eine gestreifte Katze vor einem Baum mit roten Äpfeln'],
-      ['wild', 'Dinos und Einhörner', 'Bei Dinos und Einhörnern schlüpfen Eier.', 'Wer im Ei wohnt, bestimmt das Kind.', 'Ein Dino mit Zacken und ein Einhorn vor einem Ei und einem gestrickten Regenbogen'],
-      ['dress', 'Verkleiden', 'Aus einem gemalten Kleid, Umhang oder einer Krone wird Stoff für ein Theaterstück.', '', 'Zwei Puppen in einem Schlosssaal, eine mit Krone und Punktekleid, eine mit Maske und Umhang'],
-      ['christmas', 'Weihnachten', 'Ein Baum, Anhänger, Geschenke und Lichter.', '', 'Ein Weihnachtsbaum voller Kugeln und Lichter im Schnee unter dem Vollmond'],
+      ['garden', 'Der Garten', 'Mal einen Apfelbaum und einen Hasen. Tipp einen Apfel runter, und jemand hat Hunger.', 'Ein Garten mit einer roten Katze, einem Küken, einem Hasen auf der Schaukel und einem Baum voller Äpfel'],
+      ['wild', 'Dinos und Einhörner', 'Mal ein Ei an, mal hinein, wer drin wohnt, und warte aufs Knacken.', 'Ein Langhals-Dino, ein Triceratops und ein Einhorn unter einem gestrickten Regenbogen'],
+      ['dress', 'Verkleiden', 'Die Krakelkrone kann man wirklich aufsetzen. Dann kommt das Theaterstück, mit Applaus.', 'Drei verkleidete Puppen im Schloss: eine Königin mit Flügeln, ein Held mit Maske und eine Hexe'],
+      ['christmas', 'Weihnachten', 'Selbst gemalter Schmuck am eigenen Baum, und Lichter, bis es wirklich zu viel ist.', 'Ein geschmückter Weihnachtsbaum im Schnee unter dem Vollmond'],
     ],
-    facts: [
-      ['Spielen und lernen', ['Ab und zu üben kleine Aufgaben Zählen, Formen, Muster und erstes Plus und Minus, oft mit den eigenen Bildern des Kindes.', 'Danebentippen kostet nichts: Erst kommt ein Hinweis, dann Hilfe.', 'Du wählst die Altersgruppe und wie oft Aufgaben kommen, oder gar keine.']],
-      ['Für kleine Hände gemacht', ['Zum Spielen muss niemand lesen.', 'Große Knöpfe, einfaches Tippen und Ziehen.', 'Kein Countdown, keine Serien, niemand bettelt dein Kind an zu bleiben.']],
+    payTitle: 'Weihnachten ist gratis.', pay: ['Jede weitere Welt bezahlst du einmal. Oder alle drei zusammen, einmal.', 'Erst eine Rechenaufgabe für Erwachsene, dann der Preis.'], payNo: 'Kein Abo. Keine Werbung.',
+    rulesTitle: 'Dein Kind, deine Regeln.', more: 'Mehr', labels: ['Keine Werbung', 'Kein Konto', 'Geht im Flieger', 'Rätsel, wie du willst', 'Spiegel und Mikro warten', 'Keine Daten'],
+    rules: [
+      ['Keine Werbung.', 'Nichts drängt sich zwischen dein Kind und sein Bild.'],
+      ['Kein Konto.', 'Aufmachen und losmalen.'],
+      ['Geht auch im Flugzeug.', 'Zum Spielen braucht es kein Internet.'],
+      ['Kleine Rätsel, wie du willst.', 'Ab und zu etwas Zählen oder Formen. Du kannst sie seltener kommen lassen oder ganz ausschalten.'],
+      ['Zauberspiegel und Mikrofon warten.', 'Beide bleiben aus, bis ein Erwachsener Ja sagt.'],
+      ['Wir sammeln keine Daten.', 'Die App schickt uns nichts. <a href="/de/datenschutz/">So läuft das</a>'],
     ],
-    grownTitle: 'Für Erwachsene: was du bezahlst und was nicht',
-    grown: [
-      ['Preis', 'Die Weihnachtswelt ist kostenlos. Jede weitere Welt ist ein einmaliger Kauf hinter einer Sperre für Erwachsene. Kein Abo.'],
-      ['Im Spiel', 'Keine Werbung, kein Konto, im Spiel keine Links zu anderen Apps oder Webseiten.'],
-      ['Ohne Netz', 'Läuft ohne Internet.'],
-      ['Daten', 'Wir sammeln keine Daten. <a href="/de/datenschutz/">Datenschutzerklärung</a>'],
+    faqTitle: 'Eltern fragen',
+    faq: [
+      ['Ab welchem Alter?', '3 bis 8. Zum Spielen muss niemand lesen.'],
+      ['Braucht es Internet?', 'Zum Spielen nicht. Zum Kaufen einer Welt schon, und für iCloud, falls du sie einschaltest.'],
+      ['Was passiert mit den Bildern meines Kindes?', 'Sie bleiben auf dem Gerät. Schaltest du iCloud ein, geht eine Kopie in deine eigene iCloud, die wir nicht öffnen können. Wir bekommen sie nie.'],
     ],
-    follow: 'Ansehen und folgen', films: 'Kurze Filme aus dem Spiel', scan: 'Mit dem Handy scannen',
-    followSoon: 'Malwunder folgen', channel: 'Der Kanal zum Spiel', profile: 'Das Profil zum Spiel',
+    yours: 'Deins wartet schon.', closeTitle: 'Da wartet jemand darauf, gemalt&nbsp;zu&nbsp;werden.',
   },
 };
 
-// Own simple glyphs, not the platforms' logos: a play mark and a framed picture.
-const PLAY = '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M7 4.8c0-1.4 1.5-2.2 2.7-1.5l10.6 7.2a1.8 1.8 0 0 1 0 3L9.700 20.700c-1.2.700-2.700-.1-2.700-1.500z"/></svg>';
-const PICTURE = '<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M5 17l5-5 3 3 2.500-2.500L19 16"/></g><circle cx="15.500" cy="8.500" r="1.900" fill="currentColor"/></svg>';
+// ---------- the seven languages ----------
+// English and German are the objects above; the five others are read from site/texts/<code>.json into the same shape.
+const LANG = {
+  en: { name: 'English', tag: 'en', locale: 'en_US' },
+  de: { name: 'Deutsch', tag: 'de', locale: 'de_DE' },
+  fr: { name: 'Français', tag: 'fr', locale: 'fr_FR' },
+  it: { name: 'Italiano', tag: 'it', locale: 'it_IT' },
+  es: { name: 'Español', tag: 'es', locale: 'es_ES' },
+  ru: { name: 'Русский', tag: 'ru', locale: 'ru_RU' },
+  zh: { name: '简体中文', tag: 'zh-Hans', locale: 'zh_CN' },
+};
+const LANGS = Object.keys(LANG);
+const UI = {
+  en: { language: 'Language', privacy: 'Privacy policy', help: 'Help', topics: ['Finding your way', 'Worlds and buying', 'When something goes wrong', 'Little tasks', 'Devices and pictures'] },
+  de: { language: 'Sprache', privacy: 'Datenschutzerklärung', help: 'Hilfe', topics: ['Sich zurechtfinden', 'Welten und Kaufen', 'Wenn etwas nicht klappt', 'Kleine Aufgaben', 'Geräte und Bilder'] },
+};
+// every key the English pages have must be there, in the same shape and not empty
+function complete(like, got, where) {
+  if (typeof like === 'string') {
+    if (typeof got !== 'string' || !got.trim()) fail(`${where} is missing or empty`);
+  } else if (Array.isArray(like)) {
+    if (!Array.isArray(got) || got.length !== like.length) fail(`${where} must be a list of ${like.length}`);
+    like.forEach((v, i) => complete(v, got[i], `${where}.${i}`));
+  } else for (const k of Object.keys(like)) complete(like[k], got?.[k], `${where}.${k}`);
+}
+for (const code of LANGS.filter((c) => !(c in HOME))) {
+  let j;
+  // the shipped font has no narrow no-break space (French, before ! ? :), so the ordinary one stands in
+  try { j = JSON.parse(read(site, 'texts', `${code}.json`).replaceAll('\u202f', '\u00a0')); } catch (e) { fail(`site/texts/${code}.json: ${e.message}`); }
+  const { home, privacy, support, other, ...chrome } = T.en;
+  complete({ ...chrome, ...HOME.en, languageLabel: 'x', helpTitle: 'x', fullPolicy: 'x', helpTopics: ['x', 'x', 'x', 'x', 'x'] }, j, `site/texts/${code}.json: `);
+  if (!j.help?.blocks?.length) fail(`site/texts/${code}.json: help.blocks is missing or empty`);
+  const pick = (like) => Object.fromEntries(Object.keys(like).map((k) => [k, j[k]]));
+  T[code] = { ...pick(chrome), home: `/${code}/`, privacy: `/${code}/privacy/`, support: `/${code}/support/` };
+  HOME[code] = pick(HOME.en);
+  UI[code] = { language: j.languageLabel, privacy: j.nav.privacy, help: j.helpTitle, fullPolicy: j.fullPolicy, topics: j.helpTopics, blocks: j.help.blocks };
+}
 
-// The drawing on the sheet behind the phone, after the drawing in the game.
-const DRAWING = '<svg viewBox="0 420 1170 1060" aria-hidden="true" focusable="false"><path fill="none" stroke="#1c2a5e" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" d="M60 975C150 950 330 905 420 895s100 45 145 40 50-85 45-135-10-160 30-230 140-95 230-92 235 82 240 182-70 140-180 185c-60 20-75 45-75 115 0 120-35 190-35 290 0 80 10 150-60 170s-100-30-100-100-60-110-100-105-75 45-80 115-60 100-120 95-70-75-75-175-65-120-145-190S40 990 60 975z"/><circle cx="915" cy="615" r="34" fill="#1c2a5e"/><path fill="none" stroke="#1c2a5e" stroke-width="22" stroke-linecap="round" d="M955 725q55 30 105-20"/></svg>';
+// the language menu: the same place on every page, plain links; on a narrow screen it holds the header's page links too, (lang.js adds closing and remembering)
+function languageMenu(lang, key) {
+  return `<details class="langs">
+<summary><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="sr">${UI[lang].language}: </span>${LANG[lang].name}</summary>
+<ul>${['home', 'support', 'privacy'].filter((k) => k !== key).map((k) => `<li class="page"><a href="${T[lang][k]}">${T[lang].nav[k]}</a></li>`).join('')}${LANGS.map((c) => `<li><a href="${T[c][key]}" lang="${LANG[c].tag}" hreflang="${LANG[c].tag}" data-lang="${c}"${c === lang ? ' aria-current="true"' : ''}>${LANG[c].name}</a></li>`).join('')}</ul>
+</details>`;
+}
 
-// The crayon line under the headline: the game's navy stroke with its light halo, drawn once.
-const CRAYON_PATH = 'M8 38C70 20 130 46 200 34s110-24 180-8 120 22 176 4c34-11 58-24 52-32s-30 2-20 20 46 26 104 14';
-const CRAYON = `<svg class="crayon" viewBox="0 0 700 68" aria-hidden="true" focusable="false"><path class="halo" pathLength="1" d="${CRAYON_PATH}"/><path class="line" pathLength="1" d="${CRAYON_PATH}"/></svg>`;
+const WORLD_WIDTHS = [400, 640, 960, 1440];
+const picture = (name, alt) => `<img src="/img/worlds/${name}-640.webp" srcset="${WORLD_WIDTHS.map((w) => `/img/worlds/${name}-${w}.webp ${w}w`).join(', ')}" sizes="(min-width: 60em) 25vw, 50vw" width="1440" height="1920" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+
+// the hero's own action; with a store address the badge comes first and this one second
+const EDGE = `<svg class="edge" viewBox="0 0 1200 48" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="fill" d="M0 49V30C90 12 170 40 280 27S470 6 590 22s210 26 330 8 200-22 280 2V49Z"/><path class="stroke" vector-effect="non-scaling-stroke" d="M0 30C90 12 170 40 280 27S470 6 590 22s210 26 330 8 200-22 280 2"/></svg>`;
+function act(lang) {
+  const btn = `<button id="cta" type="button" hidden>${HOME[lang].cta}</button>`;
+  return storeUrl ? store(lang) + btn : btn + store(lang);
+}
+function homeBody(lang) {
+  const h = HOME[lang];
+  const says = Object.entries({ ...h.say, start: h.start, invite: h.invite }).map(([k, v]) => `data-${k}="${esc(v)}"`).join(' ');
+  return `<section class="scene hero" ${says}>
+<h1 class="sr">${h.sr}</h1>
+<p class="word back" aria-hidden="true">${h.w1}</p>
+<div class="beast"><img class="still" src="${HERO}/still-1280.webp" srcset="${HERO}/still-1280.webp 1280w, ${HERO}/still-2560.webp 2560w" sizes="(max-aspect-ratio: 1/1) 100vw, 120.9vh" alt="${esc(h.dino)}" loading="lazy" width="1280" height="1080"></div>
+<div id="surface" hidden></div>
+<canvas id="ink" aria-hidden="true" hidden></canvas>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="pad" tabindex="0" role="img" aria-label="${esc(h.canvas)}" hidden></div>
+<div id="invite" aria-hidden="true" hidden><p class="ask">${h.invite}</p><p class="touch">${h.touch}</p>
+<svg viewBox="0 0 60 70" focusable="false"><path d="M14 4C44 10 52 34 36 62M22 52c5 5 9 9 14 11 2-6 6-12 12-16"/></svg></div>
+<p id="live" class="sr" aria-live="polite"></p>
+<div id="hit" aria-hidden="true" hidden></div>
+<p class="word front" aria-hidden="true">${h.w2}</p>
+<button id="own" type="button" hidden></button>
+<a class="more" href="#places">${h.more}</a>
+<div class="pitch">
+<p class="line">${h.line}</p>
+<div class="act">${act(lang)}</div>
+<p class="fine">${h.fine}</p>
+<ul class="follow">${[[YOUTUBE, 'YouTube', T[lang].youtube], [INSTAGRAM, 'Instagram', T[lang].insta]].map(([url, name, label]) =>
+    `<li><a class="qr-link" href="${url}" rel="noopener" data-qr aria-hidden="true" tabindex="-1">${qrSvg(url)}</a><a class="name" href="${url}" rel="noopener" aria-label="${label}">${name}</a></li>`).join('')}</ul>
+</div>
+</section>
+
+<div class="snap" id="places"></div>
+<section class="scene places">
+${EDGE}
+<div class="band">
+<p class="proof">${h.proof}</p>
+<p class="quiet">${h.private}</p>
+</div>
+
+<section class="worlds" aria-labelledby="worlds-h">
+<header>
+<div><h2 id="worlds-h">${h.worldsTitle}</h2><p>${h.worldsLead}</p></div>
+</header>
+<ul>
+${h.worlds.map(([key, name, line, alt]) => `<li>${picture(key, alt)}<h3>${name}</h3><p>${line}</p></li>`).join('\n')}
+</ul>
+</section>
+</section>
+
+<div class="snap" id="price"></div>
+<section class="scene pay" aria-labelledby="pay-h">
+${EDGE}
+<h2 id="pay-h">${h.payTitle}</h2>
+<div>
+${h.pay.map((p) => `<p>${p}</p>`).join('\n')}
+<p class="no">${h.payNo}</p>
+</div>
+</section>
+
+<section class="scene tour" id="rules" aria-labelledby="rules-h">
+${EDGE}
+<div class="stage">
+<h2 id="rules-h">${h.rulesTitle}</h2>
+<ol class="points">
+${h.rules.map(([, rest], i) => `<li><button type="button" class="point">${h.labels[i]}</button><p>${rest}</p></li>`).join('\n')}
+</ol>
+</div>
+</section>
+
+<div class="snap" id="ask"></div>
+<section class="scene faq" aria-labelledby="faq-h">
+${EDGE}
+<h2 id="faq-h">${h.faqTitle}</h2>
+<div>
+<ul>
+${h.faq.map(([q, a]) => `<li><h3>${q}</h3><p>${a}</p></li>`).join('\n')}
+</ul>
+</div>
+</section>
+
+<div class="snap" id="get"></div>
+<section class="scene close" aria-labelledby="close-h">
+${EDGE}
+<h2 id="close-h" data-yours="${esc(h.yours)}">${h.closeTitle}</h2>
+<div class="finale">
+<div class="landing" id="spot2" aria-hidden="true"></div>
+${store(lang)}
+</div>
+</section>`;
+}
 
 // The part about the website itself. Not from PRIVACY.md, which covers the app only.
 const host = value('host') ? esc(value('host')) : '__HOST__';
@@ -238,147 +437,174 @@ const WEBSITE = {
   en: `<h2>This website</h2>
 <p>The policy above is about the app. This part is about wakeydoodle.com.</p>
 <p>The website sets no cookies and has no analytics. It loads nothing from other servers.</p>
+<p>The home page runs scripts, served from this site only. What you draw there stays in your browser and is not sent anywhere.</p>
+<p>If you choose a language in the menu, a script from this site remembers it in your browser’s local storage, on your device only; it stores nothing else there.</p>
 <p>To deliver a page, our hosting provider processes your IP address. The provider is: <strong>${host}</strong>. The legal basis is our legitimate interest in delivering the website (Art. 6 (1) (f) GDPR).</p>
-<p>Who is responsible for the website, and how to reach us, is in the <a href="/legal/">legal notice</a>. Your rights under data protection law, including a complaint to a data protection authority, apply here too.</p>
+<p>For questions about the website, write to <a href="mailto:support@wakeydoodle.com">support@wakeydoodle.com</a>. Your rights under data protection law, including a complaint to a data protection authority, apply here too.</p>
 <p>If you write to our e-mail address, your message is forwarded by Cloudflare to our mailbox at Google (Gmail). We use it to answer you.</p>
 <p>Some links lead to other websites, for example Apple, YouTube and Instagram. Their own rules apply there.</p>`,
   de: `<h2>Diese Website</h2>
 <p>Die Erklärung oben gilt für die App. Dieser Teil gilt für wakeydoodle.com.</p>
 <p>Die Website setzt keine Cookies und hat keine Auswertung. Sie lädt nichts von anderen Servern.</p>
+<p>Auf der Startseite laufen Skripte, die nur von dieser Website kommen. Was du dort malst, bleibt in deinem Browser und wird nirgendwohin gesendet.</p>
+<p>Wählst du im Menü eine Sprache, merkt sich ein Skript dieser Website sie im lokalen Speicher deines Browsers, nur auf deinem Gerät; sonst speichert es dort nichts.</p>
 <p>Um eine Seite auszuliefern, verarbeitet unser Hosting-Anbieter deine IP-Adresse. Anbieter ist: <strong>${host}</strong>. Rechtsgrundlage ist unser berechtigtes Interesse daran, die Website auszuliefern (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<p>Wer für die Website verantwortlich ist und wie du uns erreichst, steht im <a href="/impressum/">Impressum</a>. Deine Rechte aus dem Datenschutzrecht, auch die Beschwerde bei einer Datenschutzbehörde, gelten auch hier.</p>
+<p>Bei Fragen zur Website schreib an <a href="mailto:support@wakeydoodle.com">support@wakeydoodle.com</a>. Deine Rechte aus dem Datenschutzrecht, auch die Beschwerde bei einer Datenschutzbehörde, gelten auch hier.</p>
 <p>Wenn du an unsere E-Mail-Adresse schreibst, leitet Cloudflare deine Nachricht an unser Postfach bei Google (Gmail) weiter. Wir nutzen sie, um dir zu antworten.</p>
 <p>Manche Links führen auf andere Websites, zum Beispiel Apple, YouTube und Instagram. Dort gelten deren Regeln.</p>`,
 };
 
-const LEGAL = {
-  en: {
-    title: 'Legal notice', intro: 'Information required by § 5 of the German Digital Services Act (DDG).', missing: 'Not filled in. The details of the provider are missing from this build.', sample: 'Example values. This build must not be published.',
-    l: { h_provider: 'Provider', h_contact: 'Contact', l_legalForm: 'Legal form', l_representative: 'Represented by', l_capital: 'Capital', l_email: 'E-mail', l_phone: 'Phone', l_authority: 'Supervisory authority', l_register: 'Register entry', l_registerNumber: 'Register number', l_vatId: 'VAT identification number', l_businessId: 'Business identification number' },
-  },
-  de: {
-    title: 'Impressum', intro: 'Angaben nach § 5 Digitale-Dienste-Gesetz (DDG).', missing: 'Noch nicht ausgefüllt. In diesem Stand fehlen die Angaben zum Anbieter.', sample: 'Beispielwerte. Dieser Stand darf nicht veröffentlicht werden.',
-    l: { h_provider: 'Anbieter', h_contact: 'Kontakt', l_legalForm: 'Rechtsform', l_representative: 'Vertreten durch', l_capital: 'Kapital', l_email: 'E-Mail', l_phone: 'Telefon', l_authority: 'Zuständige Aufsichtsbehörde', l_register: 'Registereintrag', l_registerNumber: 'Registernummer', l_vatId: 'Umsatzsteuer-Identifikationsnummer', l_businessId: 'Wirtschafts-Identifikationsnummer' },
-  },
-};
-
-function legalBody(lang) {
-  const t = LEGAL[lang];
-  const template = read(site, 'templates', 'impressum.html')
-    .replace(/^<!--\n[\s\S]*?\n-->\n/, '')
-    .replace(/<!--if (\w+)-->([\s\S]*?)<!--end-->/g, (_, k, inner) => (value(k) ? inner : ''));
-  const filled = template.replace(/\{\{(\w+)\}\}/g, (_, k) =>
-    t.l[k] ?? (value(k) ? esc(value(k)) : `__${k.toUpperCase()}__`));
-  const note = !local || REQUIRED.some((k) => !value(k)) ? t.missing : problems.length ? t.sample : '';
-  // without the file no half-empty address is shown, only the notice
-  return `<h1>${t.title}</h1>\n${note ? `<p class="note" role="status">${note}</p>\n` : ''}${local ? `<p>${t.intro}</p>\n${filled.replace(/\n{2,}/g, '\n')}` : ''}`;
-}
-
 rmSync(out, { recursive: true, force: true });
-mkdirSync(join(out, 'img'), { recursive: true });
-for (const f of ['style.css', 'site.js']) copyFileSync(join(site, f), join(out, f));
-for (const f of readdirSync(join(site, 'img'))) copyFileSync(join(site, 'img', f), join(out, 'img', f));
+mkdirSync(out, { recursive: true });
+for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js']) copyFileSync(join(site, f), join(out, f));
+for (const d of ['img', 'fonts', 'vendor']) cpSync(join(site, d), join(out, d), { recursive: true });
 
-const storeUrl = value('appStoreUrl');
-function homeBody(lang) {
-  const h = HOME[lang];
-  const out_ = (url, cls, inner) => `<a class="${cls}" href="${esc(url)}" rel="noopener">${inner}</a>`;
-  // one primary action: the store once its address exists, until then the channel
-  const watch = FILMS_UP ? h.watch : h.watchSoon;
-  const primary = storeUrl ? out_(storeUrl, 'btn primary', h.onStore) : out_(YOUTUBE, 'btn primary', `${PLAY}<span>${watch}</span>`);
-  const second = `${storeUrl ? out_(YOUTUBE, 'btn second', `${PLAY}<span>${watch}</span>`) : ''}${out_(INSTAGRAM, 'btn second', `${PICTURE}<span>${h.insta}</span>`)}`;
-  const storeQr = storeUrl ? `\n<a class="store-qr" href="${esc(storeUrl)}" rel="noopener" data-qr>${qrSvg(storeUrl)}<span>${h.scan}</span></a>` : '';
-  const soon = storeUrl ? '' : `\n<p class="store">${h.soon}</p>${release ? '' : `\n<p class="note">PLACEHOLDER __APP_STORE_LINK__: ${h.slot}</p>`}`;
-  const tile = (url, kind, name, glyph, soon) => `<a class="tile ${kind}" href="${url}" rel="noopener" data-qr>
-<span class="about"><span class="badge">${glyph}</span><span class="name">${name}</span><span class="what">${FILMS_UP ? h.films : soon}</span></span>
-<span class="code">${qrSvg(url)}<span>${h.scan}</span></span>
-</a>`;
-
-  return `<section class="hero">
-<div class="wrap">
-<div class="pitch">
-<h1>${h.h1}</h1>
-${CRAYON}
-<p class="lead">${h.lead}</p>
-<div class="actions">${primary}${second}</div>${soon}${storeQr}
-</div>
-<figure class="stage">
-<div class="floor" aria-hidden="true"></div>
-<div class="rig">
-<div class="sheet" aria-hidden="true">${DRAWING}</div>
-<div class="device">
-${phone(shot('alive', h.aliveAlt, HERO_SIZES, false), shot('alive', '', HERO_SIZES, false))}
-<span class="contact" aria-hidden="true"></span>
-<img class="dino" src="/img/dino-520.webp" srcset="${srcset('dino', [520, 1043])}" sizes="${HERO_SIZES}" width="1043" height="1004" alt="${esc(h.dinoAlt)}">
-</div>
-</div>
-<figcaption>${h.caption}</figcaption>
-</figure>
-</div>
-</section>
-
-<section class="worlds" aria-labelledby="worlds">
-<h2 id="worlds">${h.worldsTitle}</h2>
-<div class="track" role="group" aria-labelledby="worlds" tabindex="0">
-${h.worlds.map(([key, name, line, detail, alt]) => `<article class="world ${key}">
-<div class="wrap">
-<div class="words">
-<h3>${name}</h3>
-<p class="line">${line}</p>${detail ? `\n<p class="detail">${detail}</p>` : ''}
-<p class="tag${key === 'christmas' ? ' is-free' : ''}">${key === 'christmas' ? h.free : h.paid}</p>
-</div>
-<div class="plinth">
-<div class="floor" aria-hidden="true"></div>
-<div class="device">
-${phone(shot(key, alt, SHOT_SIZES), shot(key, '', SHOT_SIZES))}
-</div>
-</div>
-</div>
-</article>`).join('\n')}
-</div>
-</section>
-
-<div class="facts"><div class="wrap">
-${h.facts.map(([name, items]) => `<section>\n<h2>${name}</h2>\n${items.map((i) => `<p>${i}</p>`).join('\n')}\n</section>`).join('\n')}
-</div></div>
-
-<section class="grown"><div class="wrap">
-<h2>${h.grownTitle}</h2>
-<dl>
-${h.grown.map(([term, text]) => `<div><dt>${term}</dt><dd>${text}</dd></div>`).join('\n')}
-</dl>
-</div></section>
-
-<section class="follow"><div class="wrap">
-<h2>${FILMS_UP ? h.follow : h.followSoon}</h2>
-${storeUrl ? `<div class="actions">${primary}</div>\n` : ''}<div class="tiles">
-${tile(YOUTUBE, 'youtube', 'YouTube', PLAY, h.channel)}
-${tile(INSTAGRAM, 'instagram', 'Instagram', PICTURE, h.profile)}
-</div>
-</div></section>`;
+// the marker the cursor turns into, in the page's own colours
+{
+  const token = (n) => read(site, 'style.css').match(new RegExp(`--${n}:\\s*(#[0-9a-f]+)`, 'i'))[1];
+  writeFileSync(join(out, 'img', 'marker.svg'), `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40"><path d="M3 37l3.4-11.5 8.1 8.1z" fill="${token('ink')}"/><path d="M6.4 25.5L27 4.9a3 3 0 014.2 0l3.9 3.9a3 3 0 010 4.2L14.5 33.6z" fill="${token('pop')}" stroke="${token('ink')}" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 8l8 8" stroke="${token('ink')}" stroke-width="2.4"/></svg>`);
 }
 
-for (const lang of ['en', 'de']) {
-  const h = HOME[lang], de = lang === 'de';
-  page(lang, 'home', h.title, h.lead, homeBody(lang));
+// the creature: the game's own line-to-creature code and three.js, in one minified file
+const modules = join(repo, 'prototype', 'node_modules');
+const esbuild = join(modules, '.bin', 'esbuild');
+if (!existsSync(esbuild) || !existsSync(join(modules, 'three'))) fail('esbuild and three.js are needed for the home page: run "npm install" in prototype/');
+try {
+  execFileSync(esbuild, [join(site, 'creature', 'wake.js'), '--bundle', '--format=esm', '--minify', '--legal-comments=none',
+    '--banner:js=/*! Includes three.js (MIT): /licences.txt */', `--outfile=${join(out, 'creature.js')}`, '--log-level=error'],
+    { env: { ...process.env, NODE_PATH: modules }, stdio: 'inherit' });
+} catch { fail('esbuild could not build the creature file'); }
+// esbuild drops the JavaScript comments but not those inside the shaders, which are strings. After minifying, the only
+// real line breaks left are inside such strings, so "// … end of line" there is a shader comment (URLs keep their ":").
+const creature = join(out, 'creature.js');
+writeFileSync(creature, read(creature).replace(/(?<![:\\/])\/\/[^\n\x60]*(?=\n)/g, ''));
+// the legal notice pages are gone; links to them that are still out in the world (the social profiles) land on the home page
+writeFileSync(join(out, '_redirects'), ['/impressum / 302', '/impressum/ / 302', '/legal / 302', '/legal/ / 302', ''].join('\n'));
+writeFileSync(join(out, 'licences.txt'), [
+  'Third-party material on this website.',
+  `three.js, inside creature.js (MIT)\n\n${read(modules, 'three', 'LICENSE')}`,
+  `Bricolage Grotesque, fonts/bricolage.woff2 (subset)\n\n${read(site, 'fonts', 'OFL.txt')}`,
+  "The App Store badges are Apple's artwork, used under Apple's App Store marketing guidelines.",
+].join('\n\n----------\n\n'));
 
-  const privacy = section('PRIVACY.md', de ? 'Deutsch' : 'English');
-  const title = de ? 'Datenschutzerklärung' : 'Privacy policy';
-  // The app's own privacy note names this page in all seven languages, so the five short versions are shown on the English page.
-  const short = [['Français', 'fr'], ['Italiano', 'it'], ['Español', 'es'], ['Русский', 'ru'], ['简体中文', 'zh-Hans']];
-  const others = de ? '' : short.map(([h, code]) => `<section lang="${code}"><h2 id="${code}">${h}</h2>\n${section('PRIVACY.md', h)}</section>`).join('\n');
-  const jump = de ? '' : `\n<p class="jump">${short.map(([h, code]) => `<a href="#${code}" lang="${code}">${h}</a>`).join(' ')} <a href="/de/datenschutz/" lang="de">Deutsch</a></p>`;
-  page(lang, 'privacy', `${title}: ${T[lang].brand}`, `${title} ${T[lang].brand}`, `<h1>${title}</h1>
-<p>${de ? `Stand: ${D}.${M}.${Y}. Für die App auf iPhone und iPad.` : `Date: ${Y}-${M}-${D}. For the iPhone and iPad app.`}</p>${jump}
-${privacy}
-${WEBSITE[lang]}
-${others}`);
+// ---------- the reading pages: a band with the title, then the text, each section closed until asked for ----------
+const WAVE = `<svg class="wave" viewBox="0 0 1200 48" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="fill" d="M0 49V30C90 12 170 40 280 27S470 6 590 22s210 26 330 8 200-22 280 2V49Z"/><path class="stroke" vector-effect="non-scaling-stroke" d="M0 30C90 12 170 40 280 27S470 6 590 22s210 26 330 8 200-22 280 2"/></svg>`;
+const doc = (title, summary, body) => `<div class="doc-top"><div class="wrap">
+<h1>${title}</h1>
+${summary}
+</div></div>
+${WAVE}
+<div class="wrap body">
+${body}
+</div>`;
+// closed until asked: the browser's own <details>, so it works by keyboard and without scripts. The id stands inside,
+// so that a link to it opens it (lang.js does so where the browser does not).
+const fold = (id, title, html) => `<details>
+<summary>${title}</summary>
+<div class="a" id="${id}">${html}</div>
+</details>`;
+// two very long title words get a place to break on a phone
+const breakable = (title) => title.replace('Datenschutzerklärung', 'Datenschutz&shy;erklärung').replace('Конфиденциальность', 'Конфиден&shy;циальность');
 
-  const help = de ? 'Hilfe' : 'Help';
-  page(lang, 'support', `${help}: ${T[lang].brand}`, `${help} ${T[lang].brand}`, `<h1>${help}</h1>
-${section('SUPPORT.md', de ? 'Deutsch' : 'English')}`);
+// English and German: the full text. The other five: their own short section as written, and the way to the full one.
+const PRIVACY_HEADING = { en: 'English', de: 'Deutsch', fr: 'Français', it: 'Italiano', es: 'Español', ru: 'Русский', zh: '简体中文' };
+// the sections' addresses (/privacy/#children), the same in every language, in the order of the text
+const SECTIONS = ['kept', 'camera', 'icloud', 'purchases', 'from-others', 'children', 'delete', 'rights', 'questions', 'website'];
+const SHORT_SECTIONS = ['kept', 'camera', 'icloud', 'delete', 'purchases', 'from-others', 'questions'];
+function privacyBody(lang) {
+  const md = section('PRIVACY.md', PRIVACY_HEADING[lang]).replaceAll('\u202f', '\u00a0');
+  const full = lang === 'en' || lang === 'de';
+  let gist, more, lead, ids, sections, after = '';
+  if (full) {
+    // what it comes down to, in the text's own words: the bold sentence and the line of "no …"; both move up into the band
+    const m = md.match(/^\*\*(.+?)\*\* (.*)\n(.*)\n/) ?? fail('PRIVACY.md: the opening paragraph is not in the expected shape');
+    [gist, more] = [m[1], m[3]];
+    const [opening, ...parts] = `${markdown(md.replace(m[0], () => `${m[2]}\n`))}\n${WEBSITE[lang]}`.split(/(?=<h2>)/);
+    lead = opening.trim();
+    ids = SECTIONS;
+    sections = parts.map((part) => {
+      const h = part.match(/^<h2>([\s\S]*?)<\/h2>([\s\S]*)$/);
+      return [h[1], h[2].trim()];
+    });
+  } else {
+    const lines = md.split('\n').filter((l) => l.trim());
+    const items = lines.filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+    if (!items.length || items.length !== lines.length - 1) fail(`PRIVACY.md: "${PRIVACY_HEADING[lang]}" is not one line and a list`);
+    const point = /^\*\*(.+?[.:。：])\*\*\s*(.*)$/;
+    // a point opens with a bold label ("iCloud :"), or with a bold word that belongs to its sentence ("**Apple** peut …"):
+    // that word is then the title, and the sentence stays whole
+    const found = items.map((item) => {
+      const m = item.match(point), word = !m && item.match(/^\*\*(.+?)\*\*/);
+      return m ?? (word ? [item, word[1], item.replace(word[0], () => word[1])] : fail(`PRIVACY.md: "${PRIVACY_HEADING[lang]}": a point does not start in bold`));
+    });
+    const first = found.shift();
+    [gist, more] = [first[1], first[2]];
+    lead = markdown(lines[0]);
+    ids = SHORT_SECTIONS;
+    sections = found.map((m) => [inline(m[1].replace(/\s*[:：]$/, '')), `<p>${inline(m[2])}</p>`]);
+    after = `\n<p class="full"><a href="${T.en.privacy}" hreflang="en">${esc(UI[lang].fullPolicy)}</a></p>`;
+  }
+  if (sections.length !== ids.length) fail(`PRIVACY.md (${lang}): ${sections.length} sections, but ${ids.length} addresses for them`);
+  const date = lang === 'de' ? `Stand: ${D}.${M}.${Y}. Für die App auf iPhone und iPad.` : lang === 'en' ? `Date: ${Y}-${M}-${D}. For the iPhone and iPad app.` : `${Y}-${M}-${D}`;
+  return doc(breakable(UI[lang].privacy), `<p class="contact"><strong>${inline(gist)}</strong>${lang === 'zh' ? '' : ' '}${inline(more)}</p>
+<p class="meta">${date}</p>`, `<div class="lead a">
+${lead}
+</div>
+<div class="folds sections${full ? '' : ' short'}">
+${sections.map(([title, html], i) => fold(ids[i], title, html)).join('\n')}
+</div>${after}`);
+}
 
-  page(lang, 'legal', `${LEGAL[lang].title}: ${T[lang].brand}`, LEGAL[lang].title, legalBody(lang));
+// Help: English and German from SUPPORT.md, the five others from their JSON, written out as the same Markdown.
+function helpSource(lang) {
+  if (lang === 'en' || lang === 'de') return section('SUPPORT.md', lang === 'de' ? 'Deutsch' : 'English');
+  const tr = (cellsOfRow) => {
+    if (cellsOfRow.some((c) => c.includes('|'))) fail(`site/texts/${lang}.json: a table cell holds "|"`);
+    return `| ${cellsOfRow.join(' | ')} |`;
+  };
+  return UI[lang].blocks.map((b) => {
+    if (b.type === 'table') return [tr(b.head), tr(b.head.map(() => '---')), ...b.rows.map(tr)].join('\n');
+    if (b.type === 'heading') return `**${b.text}**`;
+    if (b.type === 'list') return b.items.map((i) => `- ${i}`).join('\n');
+    if (b.type === 'paragraph') return b.lines.join('\n');
+    fail(`site/texts/${lang}.json: unknown help block type "${b.type}"`);
+  }).join('\n\n');
+}
+// Which question of the table (counted from 1) stands under which of the five topic titles. A question added to
+// SUPPORT.md or a JSON file has to be given a place here, or the build stops: none can drop off the page unnoticed.
+const HELP_TOPICS = [[1, 2, 3, 4], [5, 6, 7], [8, 9, 16, 14], [10, 11, 12], [13, 15]];
+const group = (title, folds) => `<div class="group">
+<h2>${title}</h2>
+${folds.join('\n')}
+</div>`;
+function helpBody(lang) {
+  const chunks = helpSource(lang).split(/\n{2,}/);
+  // the last paragraph says whom to write to: it stands in the band
+  const contact = chunks.pop().split('\n');
+  const [table, heading, list, ...rest] = chunks;
+  const deleting = heading?.match(/^\*\*([^*]+)\*\*$/)?.[1];
+  if (!table?.startsWith('|') || !deleting || !list?.startsWith('- ') || rest.length) fail(`help (${lang}): expected a table, a bold heading, a list and a last paragraph`);
+  const qa = table.split('\n').slice(2).map(cells);
+  const placed = HELP_TOPICS.flat().sort((x, y) => x - y);
+  if (placed.length !== qa.length || placed.some((n, i) => n !== i + 1)) fail(`help (${lang}): ${qa.length} questions, but HELP_TOPICS places ${placed.length}; every row needs exactly one topic`);
+  const topics = HELP_TOPICS.map((numbers, i) => group(UI[lang].topics[i], numbers.map((n) => {
+    const [q, a] = qa[n - 1];
+    return fold(`q${n}`, inline(q.replace(/^\*\*(.*)\*\*$/, '$1')), `<p>${inline(a)}</p>`);
+  })));
+  // "what: how" in each point of the list: what is to be deleted is the question, how is the answer
+  topics.push(group(inline(deleting), list.split('\n').map((line, i) => {
+    const m = line.match(/^- (.+?)\s*[:：]\s*(.+)$/) ?? fail(`help (${lang}): a point under "${deleting}" has no colon`);
+    return fold(`delete${i + 1}`, inline(m[1]), `<p>${inline(m[2])}</p>`);
+  })));
+  return doc(UI[lang].help, `<p class="contact">${inline(contact[0])}</p>
+<p class="meta">${inline(contact.slice(1).join(' ')).replace(/<\/?strong>/g, '')}</p>`, `<div class="folds help">\n${topics.join('\n')}\n</div>`);
+}
+
+for (const lang of LANGS) {
+  const h = HOME[lang], brand = T[lang].brand;
+  page(lang, 'home', h.title, h.description, homeBody(lang));
+  page(lang, 'privacy', `${UI[lang].privacy}: ${brand}`, `${UI[lang].privacy} ${brand}`, privacyBody(lang));
+  page(lang, 'support', `${UI[lang].help}: ${brand}`, `${UI[lang].help} ${brand}`, helpBody(lang));
 }
 
 // ---------- every internal link and picture must exist ----------
@@ -387,11 +613,31 @@ const broken = [];
 for (const f of files.filter((f) => f.endsWith('.html'))) {
   const html = read(out, f);
   const sets = [...html.matchAll(/srcset="([^"]+)"/g)].flatMap(([, v]) => v.split(',').map((c) => c.trim().split(' ')[0]));
-  for (const u of [...[...html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)].map((m) => m[1]), ...sets]) {
+  const absolute = [...html.matchAll(/<link rel="(?:canonical|alternate)"[^>]*href="([^"]+)"/g)].map((m) => m[1].slice(ORIGIN.length));
+  for (const u of [...[...html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)].map((m) => m[1]), ...sets, ...absolute]) {
     if (!existsSync(join(out, u.endsWith('/') ? u + 'index.html' : u))) broken.push(`${f} -> ${u}`);
   }
 }
-if (broken.length) fail(`broken internal links:\n  ${broken.join('\n  ')}`);
+for (const lang of ['en', 'de']) if (!existsSync(join(out, 'img', `share-${lang}.png`))) broken.push(`head tags -> img/share-${lang}.png (make it with site/tools/share.mjs)`);
+if (broken.length) fail(`broken internal links:\n  ${broken.slice(0, 20).join('\n  ')}`);
+// nothing that identifies the owner may be in any written file
+if (local) {
+  const needles = [];
+  for (const k of ['name', 'street', 'postcode', 'city']) {
+    const v = value(k);
+    if (!v) continue;
+    needles.push([k, v]);
+    if (k === 'name') needles.push([k, v.split(/\s+/).at(-1)]);
+    if (k === 'city') for (const part of v.split(/\s+/)) needles.push([/\d{4,}/.test(part) ? 'postcode' : k, part]);
+  }
+  const found = new Set();
+  for (const f of readdirSync(out, { recursive: true })) {
+    if (!/\.(html|js|css|txt|svg|json|xml)$/.test(f)) continue;
+    const text = read(out, f).replaceAll(value('email') || '\0', '');
+    for (const [k, v] of needles) if (v.length >= 4 && new RegExp(`(?<![\\p{L}\\d])${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\d])`, 'u').test(text)) found.add(`${f}: "${k}"`);
+  }
+  if (found.size) fail(`owner details in the output (file and field only):\n  ${[...found].join('\n  ')}`);
+}
 
-console.log(`Built ${files.filter((f) => f.endsWith('.html')).length} pages into site/out${release ? ' (release)' : ''}.`);
+console.log(`Built ${files.filter((f) => f.endsWith('.html')).length} pages into ${out === join(site, 'out') ? 'site/out' : out}${release ? ' (release)' : ''}.`);
 if (problems.length) console.warn(`WARNING: not fit to publish:\n  - ${problems.join('\n  - ')}`);

@@ -1,24 +1,25 @@
 #!/bin/sh
-# Makes the website's pictures in site/img from the game's own renders. Run when a render changes.
-# Needs cwebp (Homebrew: webp), and Xcode for the cut-out. The site build needs neither.
+# Makes the website's tracked pictures in site/img from the game's present-style renders. Run when a render changes.
+#   sh site/tools/make-images.sh HERO_RENDERS [WORLD_RENDERS]
+# HERO_RENDERS: the folder hero-render.mjs wrote (see site/README.md). WORLD_RENDERS: ipad-2.png … ipad-5.png.
+# Needs cwebp (Homebrew: webp). The site build itself does not need it.
 set -eu
-cd "$(dirname "$0")/../.."
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-xcrun swiftc -O -o "$tmp/cutout" site/tools/cutout.swift
-"$tmp/cutout" docs/store/iphone-6.9-1-drawing-comes-alive.jpg "$tmp/dino.png" "$tmp/plate.png" 0 1530 1320 1250
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+hero=$(cd "${1:?first argument: the folder with still.png}" && pwd)
+worlds=${2:-$repo/prototype/out/site-study-2026-12-28/store}
+img=$repo/site/img
+rm -rf "$img/hero" "$img/worlds"
+mkdir -p "$img/hero" "$img/worlds"
 
-mkdir -p site/img
-# $1 source, $2 name, then the widths; 0 means the source's own width
-webp() {
-  from=$1; name=$2; shift 2
-  for w in "$@"; do
-    cwebp -quiet -q 84 -alpha_q 100 -m 6 -sharp_yuv -resize "$w" 0 "$from" -o "site/img/$name-$w.webp"
-  done
-}
-for n in 2-garden:garden 3-dinosaurs-unicorns:wild 4-dress-up:dress 5-christmas:christmas; do
-  webp "docs/store/iphone-6.9-${n%:*}.jpg" "${n#*:}" 480 720 1080 1320
+# The renders are squares of 3600 px; the poster's frame is this rectangle of them (32:27).
+for w in 1280:1080 2560:2160; do
+  cwebp -quiet -q 80 -alpha_q 90 -m 6 -sharp_yuv -crop 520 780 2560 2160 -resize ${w%:*} ${w#*:} "$hero/still.png" -o "$img/hero/still-${w%:*}.webp"
 done
-webp "$tmp/plate.png" alive 480 720 1080 1320
-webp "$tmp/dino.png" dino 520 1043
-sips -Z 192 docs/images/icon.png --out site/img/icon.png >/dev/null
+
+for n in 2:garden 3:wild 4:dress 5:christmas; do
+  for w in 400 640 960 1440; do
+    cwebp -quiet -q 80 -m 6 -sharp_yuv -resize $w 0 "$worlds/ipad-${n%:*}.png" -o "$img/worlds/${n#*:}-$w.webp"
+  done
+done
+sips -Z 192 "$repo/docs/images/icon.png" --out "$img/icon.png" >/dev/null
+du -sh "$img"

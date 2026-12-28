@@ -1,0 +1,105 @@
+# Review list
+
+**These translations were written by a language model. No native speaker has read them.**
+
+Also check on every language: the iOS names in the help page (Apple Account, Settings, iCloud Storage / Manage Account Storage) were written from memory, not compared with a device.
+
+## fr
+
+| Key | English | Translation | Look for |
+|---|---|---|---|
+| w1 | It’s | Il | hero word |
+| w2 | alive! | vit ! | hero word |
+| title | Wakey Doodle: your child’s drawing comes to life | Wakey Doodle : le dessin de votre enfant prend vie | page title |
+| line | Your child draws a wobbly outline. It wakes up and looks right back. | Votre enfant trace un contour tout de travers. Il se réveille et lui rend son regard. | main sentence |
+| say.asleep | That one stayed asleep. Try another. | Celui-là fait la grasse matinée. Essayez-en un autre. | joke |
+| payTitle | Christmas is free. | Noël, c’est cadeau. | world name or gift wordplay |
+| worlds.3.2 | Their own baubles on their own tree, and lights until it is frankly too much. | Ses boules à lui sur son sapin à lui, et des guirlandes jusqu’à ce que ce soit franchement trop. | joke |
+| rules.4.0 | Magic mirror and microphone wait. | Le miroir magique et le micro patientent. | app feature names |
+| marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, le logo Apple, iPhone et iPad sont des marques d’Apple Inc., déposées aux États-Unis et dans d’autres pays. App Store est une marque de service d’Apple Inc. | legal: compare with Apple’s published credit line for this language |
+| badge | Download on the App Store | Télécharger dans l’App Store | must match the wording on Apple’s own badge (written from memory) |
+
+## it
+
+| Key | English | Translation | Look for |
+|---|---|---|---|
+| w2 | alive! | vivo! | hero word |
+| line | Your child draws a wobbly outline. It wakes up and looks right back. | Il tuo bimbo traccia un contorno tutto storto. Quello si sveglia e ricambia lo sguardo. | main sentence |
+| say.calm | Awake. Your line, their friend. | Sveglio. La tua linea, un nuovo amico. | "their friend" is ambiguous in English |
+| say.asleep | That one stayed asleep. Try another. | Questo dorme ancora. Provane un altro. | joke |
+| worlds.3.2 | Their own baubles on their own tree, and lights until it is frankly too much. | Le sue palline sul suo albero, e luci finché è francamente troppo. | joke |
+| rulesTitle | Your kid, your rules. | Tuo figlio, le tue regole. | slogan |
+| labels.3 | Puzzles on your terms | Compiti come vuoi tu | short label |
+| pay.1 | A grown-up check comes first, then the price. | Prima un controllo per adulti, poi il prezzo. | purchase line |
+| marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, il logo Apple, iPhone e iPad sono marchi di Apple Inc., registrati negli Stati Uniti e in altri Paesi. App Store è un marchio di servizio di Apple Inc. | legal: compare with Apple’s published credit line for this language |
+| badge | Download on the App Store | Scarica su App Store | must match the wording on Apple’s own badge (written from memory) |
+
+## es
+
+| Key | English | Translation | Look for |
+|---|---|---|---|
+| w1 | It’s | ¡Está | hero word |
+| w2 | alive! | vivo! | hero word |
+| say.asleep | That one stayed asleep. Try another. | A este se le han pegado las sábanas. Prueba con otro. | joke |
+| worlds.3.2 | Their own baubles on their own tree, and lights until it is frankly too much. | Sus propias bolas en su propio árbol, y luces hasta que ya es claramente demasiado. | joke |
+| rulesTitle | Your kid, your rules. | Tu peque, tus normas. | slogan |
+| payTitle | Christmas is free. | Navidad es gratis. | world name or gift wordplay |
+| proof | Every circle, stripe and wonky ear ends up where it was drawn. | Cada círculo, cada raya y cada oreja torcida acaban justo donde se dibujaron. | joke and claim |
+| closeTitle | Somebody is waiting to be drawn. | Alguien está esperando que lo dibujen. | closing line |
+| marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, el logotipo de Apple, iPhone y iPad son marcas comerciales de Apple Inc., registradas en EE. UU. y en otros países. App Store es una marca de servicio de Apple Inc. | legal: compare with Apple’s published credit line for this language |
+| badge | Download on the App Store | Consíguelo en el App Store | must match the wording on Apple’s own badge (written from memory) |
+
+## ru
+
+| Key | English | Translation | Look for |
+|---|---|---|---|
+| w2 | alive! | живой! | hero word |
+| line | Your child draws a wobbly outline. It wakes up and looks right back. | Ребёнок рисует кривоватый контур. Тот просыпается и смотрит в ответ. | main sentence |
+| say.asleep | That one stayed asleep. Try another. | Этот решил ещё поспать. Попробуйте другого. | joke |
+| worlds.3.2 | Their own baubles on their own tree, and lights until it is frankly too much. | Свои игрушки на своей ёлке и гирлянды, пока не станет откровенно чересчур. | joke |
+| payTitle | Christmas is free. | Новый год бесплатно. | world name or gift wordplay |
+| fine | Christmas world free. iPhone and iPad, ages 3 to 8. | Мир «Новый год» бесплатно. iPhone и iPad, от 3 до 8 лет. | world name |
+| yours | Yours is waiting. | Ваш уже заждался. | closing line, grammatical gender |
+| rules.5.0 | We collect no data. | Мы не собираем данные. | privacy claim |
+| marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, логотип Apple, iPhone и iPad являются товарными знаками Apple Inc., зарегистрированными в США и других странах. App Store является знаком обслуживания Apple Inc. | legal: compare with Apple’s published credit line for this language |
+| badge | Download on the App Store | Загрузите в App Store | must match the wording on Apple’s own badge (written from memory) |
+
+## zh
+
+| Key | English | Translation | Look for |
+|---|---|---|---|
+| w2 | alive! | 活了！ | hero word |
+| line | Your child draws a wobbly outline. It wakes up and looks right back. | 孩子画一个歪歪扭扭的轮廓。它醒过来，还直直地看着孩子。 | main sentence |
+| say.asleep | That one stayed asleep. Try another. | 这位还在赖床。换一个试试。 | joke |
+| worlds.3.2 | Their own baubles on their own tree, and lights until it is frankly too much. | 自己做的挂件挂上自己的树，彩灯一直挂到实在太多为止。 | joke |
+| rulesTitle | Your kid, your rules. | 你的娃，你做主。 | slogan |
+| rules.4.0 | Magic mirror and microphone wait. | 魔镜和麦克风先等着。 | app feature names |
+| yours | Yours is waiting. | 你的那位正等着呢。 | closing line, grammatical gender |
+| proof | Every circle, stripe and wonky ear ends up where it was drawn. | 每个圆圈、每道条纹、每只歪耳朵，画在哪儿就长在哪儿。 | joke and claim |
+| marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple、Apple 标志、iPhone 和 iPad 是 Apple Inc. 在美国及其他国家和地区注册的商标。App Store 是 Apple Inc. 的服务标记。 | legal: compare with Apple’s published credit line for this language |
+| badge | Download on the App Store | 在 App Store 下载 | must match the wording on Apple’s own badge (written from memory) |
+
+## Added or changed after the list above (2026-12-28)
+
+| Key | Language | Text | Look for |
+|---|---|---|---|
+| rules.5.1 | fr | L’app ne nous envoie rien. | privacy claim |
+| rules.5.1 | it | L’app non ci invia nulla. | privacy claim |
+| rules.5.1 | es | La app no nos envía nada. | privacy claim |
+| rules.5.1 | ru | Приложение ничего нам не присылает. | privacy claim |
+| rules.5.1 | zh | 本应用不向我们发送任何内容。 | privacy claim |
+| fullPolicy | fr | La politique complète est en anglais. | legal line |
+| fullPolicy | it | L’informativa completa è in inglese. | legal line |
+| fullPolicy | es | La política completa está en inglés. | legal line |
+| fullPolicy | ru | Полная политика — на английском языке. | legal line |
+| fullPolicy | zh | 完整政策为英文版。 | legal line |
+
+## Topic titles of the help page (the sixth topic reuses the existing "Deleting data" heading)
+
+| Key | English | Deutsch | Français | Italiano | Español | Русский | 简体中文 |
+|---|---|---|---|---|---|---|---|
+| helpTopics.0 | Finding your way | Sich zurechtfinden | S’y retrouver | Orientarsi | Para orientarse | Как тут всё найти | 上手指南 |
+| helpTopics.1 | Worlds and buying | Welten und Kaufen | Les mondes et les achats | Mondi e acquisti | Mundos y compras | Миры и покупки | 世界与购买 |
+| helpTopics.2 | When something goes wrong | Wenn etwas nicht klappt | Quand quelque chose cloche | Quando qualcosa non va | Cuando algo falla | Если что-то не так | 遇到问题时 |
+| helpTopics.3 | Little tasks | Kleine Aufgaben | Les petites questions | I piccoli compiti | Las pequeñas tareas | Маленькие задания | 小任务 |
+| helpTopics.4 | Devices and pictures | Geräte und Bilder | Appareils et images | Dispositivi e immagini | Dispositivos e imágenes | Устройства и картинки | 设备与图片 |

@@ -1,73 +1,125 @@
 # Website: wakeydoodle.com
 
-Static pages in English and German: home, privacy, help, legal notice. No cookies, no analytics, no embeds, nothing loaded from another host, no dependencies.
-One small script, `site.js`, turns the home page's exhibit towards a mouse pointer; every page works without it.
+The marketing site in the app’s seven languages (en, de, fr, it, es, ru, zh): home, privacy and help in each. No cookies, no analytics, no embeds, nothing loaded from another host.
+The home page runs scripts, all served from this site. What is drawn stays in the browser. The only thing stored is the language chosen in the menu (`localStorage`, key `lang`). The other pages run `lang.js` alone.
+Without scripts, without WebGL or with reduced motion the home page is a plain page with a still of the dinosaur.
+
+| Script | What it does |
+|---|---|
+| `lang.js` | in the head of every page: lets go of focus after a pointer click in header and footer; on `/` only, goes to the stored language, else the browser’s first match (English otherwise); closes and remembers the language menu. Without scripts `/` is English |
+| `boot.js` | in the head: hides the still where the first screen can be drawn on, so it does not flash |
+| `stage.js` | the paper, the line, the creature, and its walk down the page (one canvas; no pointer tracking) |
+| `scenes.js` | scenes that slide over each other with a drawn edge, and the six-point tour. Scrolling is never intercepted; after a wheel or key scroll comes to rest the page glides on to the next scene (not on touch screens) |
+| `doodle.js` | the six creatures that draw themselves (random, never the same twice in a row). Look at a new one awake, at both sizes, before adding it |
+| `creature.js` (built) | the game's own line-to-creature code with three.js |
 
 ## Build
 
 ```
+(cd prototype && npm install)   # once: esbuild and three.js, for the creature file
 node site/build.mjs             # preview, into site/out (not in git)
 node site/build.mjs --release   # for publishing
-python3 -I -m http.server 8000 --directory site/out   # look at it
+python3 -I -m http.server 8000 --bind 127.0.0.1 --directory site/out   # look at it
 ```
 
 The pages use addresses from the root (`/privacy/`), so look at them through a server, not as files.
+`--local=FILE` reads another local file and `--out=DIR` writes elsewhere: to try a state without touching the real one.
 
-## Pictures, tools and checks
+The build needs Node, and esbuild and three.js from `prototype/node_modules`; without them it stops with a message.
+It bundles `creature/wake.js` with the game's own line-to-creature code from `prototype/` into `out/creature.js`.
+**Anyone can read that file** (the owner accepted this on 2026-12-28). It is minified and its comments are removed, also those in the shaders.
+A change to the game's creature code reaches the website with the next build; draw on the first screen after one.
+
+## Languages
+
+| Code | Address | Texts |
+|---|---|---|
+| en, de | `/`, `/de/` (privacy `/privacy/`, `/de/datenschutz/`; help `/support/`, `/de/hilfe/`) | objects in `build.mjs`, `PRIVACY.md`, `SUPPORT.md` |
+| fr, it, es, ru, zh | `/<code>/`, `/<code>/privacy/`, `/<code>/support/` | `texts/<code>.json` (home and help), the short section of `PRIVACY.md` |
+
+The build stops if a key that the English pages have is missing or empty in any language. `texts/en.reference.json` shows the shape; `texts/REVIEW.md` lists what a native speaker should read (nobody has).
+The shipped font has no Cyrillic and no Chinese: `ru` and `zh` are set in the system’s faces (`chrome.css`), so they differ from one device to another.
+
+The help and privacy pages are one system: a band, then sections closed until asked for (on the privacy pages each has an address, `/privacy/#children`; the names are `SECTIONS` in `build.mjs`, and the build stops if their number and the text’s differ). Below 38em the header’s page links move into the language list. The help page groups its questions under topic titles. A new question needs a place in `HELP_TOPICS` in `build.mjs`, or the build stops. Links to one answer: `/support/#q1` … `#q16`, `#delete1` … `#delete4`.
+
+**To do when the artwork is fetched:** Apple’s localised badge for fr, it, es, ru and zh. Until then those pages show the English badge, unmodified, with a translated alternative text (`store()` in `build.mjs`, `vendor/`).
+
+## The two store states
+
+| `appStoreUrl` | Release build | Preview |
+|---|---|---|
+| empty | "Coming to the App Store" / "Bald im App Store", no badge | Apple's badge with a placeholder note (on narrow screens the note is only at the foot of the page) |
+| set | Apple's badge links to it, with its QR code beside it on wide screens | the same |
+
+`appStoreId` (digits, optional) adds Apple's banner for iPhone visitors (`apple-itunes-app`).
+
+## What is where
 
 | File | What it is | Needs |
 |---|---|---|
-| `img/` | tracked web-sized pictures, made from `docs/store/` and `docs/images/icon.png` | |
-| `tools/make-images.sh` | makes `img/` again; run when a render changes | `cwebp`, Xcode |
-| `tools/cutout.swift` | used by it: the dinosaur as a cut-out, and the render with the dinosaur filled in by meadow | Xcode |
+| `img/hero/still-1280.webp`, `still-2560.webp` | the dinosaur for the first screen without the live one, and for the share pictures | |
+| `img/share-<code>.png` | the 1200×630 pictures of the head tags, one per language (`share-en.png` stands in for a missing one) | |
+| `img/worlds/`, `img/icon.png` | the four worlds in four widths, the icon | |
+| `chrome.css` | the language menu, type for ru and zh, long first-screen words, the reading pages | |
+| `texts/` | the five other languages | |
+| `vendor/` | Apple's two App Store badges (unmodified) | |
+| `fonts/` | Bricolage Grotesque (OFL), cut down to Latin, packed as WOFF2 | |
+| `tools/hero-render.mjs` | renders the still from the game | a copy of `prototype/`, Chrome |
+| `tools/make-images.sh` | makes `img/hero`, `img/worlds` and the icon from the renders | `cwebp` |
+| `tools/share.mjs` | photographs the share pictures from a served build (all seven, or the codes given) | Chrome; system faces for ru and zh |
 | `qr.mjs` | the QR encoder of the build (byte mode, level M, versions 1 to 10) | |
 | `tools/check-qr.sh` | run after a build: decodes every QR code on the home pages and compares it with its link | Chrome, Xcode |
 
-The build itself needs only Node.
+Making the pictures again, from the repository's root:
 
-`FILMS_UP` near the top of `build.mjs` is `false` until the first film is public on YouTube and Instagram. While it is `false`, the buttons and tiles name the channel and the profile and promise no films; set it to `true` with the first upload, build and publish again.
+```
+cp -R prototype /tmp/proto && cp site/tools/hero-render.mjs /tmp/proto/
+(cd /tmp/proto && node hero-render.mjs /tmp/hero)
+sh site/tools/make-images.sh /tmp/hero          # the worlds come from prototype/out/site-study-2026-12-28/store (ipad-2…5.png)
+```
 
-Looked at on the Mac in Chrome only (1440, 3840, 768 and 390 wide). Safari, an iPhone and an iPad have not been tried.
+The world pictures and the hero renders are not in git; only the web-sized files are (about 2 MB).
 
-## The owner's values
+Colours are the tokens at the top of `style.css` (`--field`, `--ink`, `--paper`, `--soft`, `--mist`, `--pop`). Scripts read them, the build writes the marker cursor and the theme colour from them; after a change run `tools/share.mjs` again. The creatures' body colours are in `doodle.js` and `stage.js`.
+
+The head tags' absolute addresses use `ORIGIN` in `build.mjs` (`https://wakeydoodle.com`). The share pictures are photographs of the built page:
+after a change to the first screen, build, serve, run `tools/share.mjs`, build again.
+
+`FILMS_UP` near the top of the pages part of `build.mjs` is `false` until the first film is public on YouTube and Instagram. While it is `false`, no text promises films; set it to `true` with the first upload, build and publish again.
+
+Looked at on the Mac in headless Chrome only (390, 1440 and 3840 wide). Safari, an iPhone and an iPad have not been tried.
+
+## The local file
 
 ```
 cp site/impressum.example.json site/impressum.local.json
 ```
 
-Fill in your own values. The file is ignored by git and must stay so: it holds personal details. The built pages in `site/out` contain these values too.
+The file keeps its old name so that an existing one goes on working. It is ignored by git and must stay so.
 
-| Key | Meaning | § 5 (1) DDG |
-|---|---|---|
-| `name`, `street`, `city`, `country` | name and address of establishment (required) | no. 1 |
-| `legalForm`, `representative`, `capital` | companies only | no. 1 |
-| `email` (required), `phone` (optional) | fast electronic contact and direct communication | no. 2 |
-| `supervisoryAuthority` | only if the activity needs an official permit | no. 3 |
-| `register`, `registerNumber` | only if entered in a register | no. 4 |
-| `vatId`, `businessId` | only if you hold one | no. 6 |
-| `liquidationNote` | AG, KGaA or GmbH being wound up | no. 7 |
-| `host` | hosting provider, named in the privacy pages (required) | |
-| `appStoreUrl` | the public store page; may stay empty | |
+| Key | Meaning |
+|---|---|
+| `host` | hosting provider, named in the privacy pages (required) |
+| `appStoreUrl` | the public store page; may stay empty |
+| `appStoreId` | the app's number in the store; may stay empty |
 
-No. 5 (regulated professions) and no. 8 (audiovisual media services) have no field. Source, read on 2026-12-28: <https://www.gesetze-im-internet.de/ddg/__5.html>. **No lawyer has looked at any of this.** Whether an e-mail address alone meets no. 2 is not checked.
+The site has no legal notice (the owner's decision, 2026-12-28; no lawyer has looked at it, and § 5 DDG asks a commercial site for one). Nothing else in the file is printed. If an older file still holds a name or an address, every build ends by checking that the name, street, postcode and city occur in no written file (it names the file and the field, never the value).
 
 ## What `--release` checks
 
-It stops with exit code 1, writes nothing and removes `site/out` if: the local file is missing or not valid JSON; a required value is empty; a value is the example value or looks like a placeholder; a company lacks `representative`; only one of `register` and `registerNumber` is set; `appStoreUrl` is not an `https://apps.apple.com/` address. It does not check that the values are true.
-
-Without `--release` the same points are warnings and the legal pages show a notice.
+It stops with exit code 1, writes nothing and removes `site/out` if: the local file is missing or not valid JSON; `host` is empty; a value is the example value or looks like a placeholder; `appStoreUrl` is not an `https://apps.apple.com/` address; `appStoreId` is not a number. It does not check that the values are true. Without `--release` the same points are warnings.
 
 ## Still a placeholder
 
-- **App Store link** (`appStoreUrl`): while empty, a preview shows a marked placeholder; a release build says only that the game is not on the App Store yet, and the main button leads to YouTube. With a value, the main button is the App Store and its QR code appears beside it on wide screens.
+- **App Store link** (`appStoreUrl`): see "The two store states".
 - **Host name** (`host`, shown as `__HOST__`): hosting is not chosen.
 
 ## E-mail addresses on Cloudflare
 
-Every page body stands between `<!--email_off-->` and `<!--/email_off-->`. Without them Cloudflare replaces each address with a script, which the pages' `Content-Security-Policy` blocks, so visitors read "[email protected]". After an upload, look at the legal notice and the help page.
+Every page body stands between `<!--email_off-->` and `<!--/email_off-->`. Without them Cloudflare replaces each address with a script, which the pages' `Content-Security-Policy` blocks, so visitors read "[email protected]". After an upload, look at the privacy and help pages.
 
 ## Where the texts come from
 
-Privacy and help pages are made from `PRIVACY.md` and `SUPPORT.md` at build time. Their text is taken as it is, one `## ` section per language; the build stops if a section is missing or holds a relative link. The section "This website" on the privacy pages and the home page text are in `build.mjs`. The YouTube and Instagram addresses are in `build.mjs`.
+The English and German privacy and help pages are made from `PRIVACY.md` and `SUPPORT.md` at build time; the other five privacy pages from their short section of `PRIVACY.md` with one line leading to the English policy, their help pages from `texts/`. Their text is taken as it is, one `## ` section per language; the build stops if a section is missing or holds a relative link. The section "This website" on the privacy pages and the home page text are in `build.mjs`; the drawing sheet's sentences are there too. The YouTube and Instagram addresses are in `build.mjs`.
 
 Deployment, the hosting account and the domain settings are the owner's decisions. Nothing here deploys.

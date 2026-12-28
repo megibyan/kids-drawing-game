@@ -1,0 +1,110 @@
+{
+  "shareAlt": "¡Está vivo! Un dinosaurio verde de punto con tres círculos en el costado.",
+  "brand": "Wakey Doodle",
+  "nav": { "home": "Inicio", "support": "Ayuda", "privacy": "Privacidad" },
+  "other": "English",
+  "badge": "Consíguelo en el App Store",
+  "soon": "Muy pronto en el App Store",
+  "scan": "Escanéalo con el móvil",
+  "films": "Vídeos cortos del juego",
+  "youtube": "Wakey Doodle en YouTube",
+  "insta": "Wakey Doodle en Instagram",
+  "marks": "Apple, el logotipo de Apple, iPhone y iPad son marcas comerciales de Apple Inc., registradas en EE. UU. y en otros países. App Store es una marca de servicio de Apple Inc.",
+  "title": "Wakey Doodle: el dibujo de tu peque cobra vida",
+  "description": "Tu peque dibuja un contorno torcido. Se despierta convertido en un blandito amigo en 3D. Para iPhone y iPad, de 3 a 8 años. El mundo de Navidad es gratis.",
+  "sr": "¡Está vivo! El dibujo de tu peque cobra vida.",
+  "w1": "¡Está",
+  "w2": "vivo!",
+  "line": "Tu peque dibuja un contorno torcido. El garabato se despierta y le devuelve la mirada.",
+  "fine": "Mundo de Navidad gratis. iPhone y iPad, de 3 a 8 años.",
+  "dino": "Un dinosaurio verde de punto, de cuello largo, con tres manchas redondas en el costado, que te mira",
+  "start": "Empieza donde quieras. Da toda la vuelta.",
+  "touch": "con el dedo",
+  "cta": "Dibuja uno",
+  "proof": "Cada círculo, cada raya y cada oreja torcida acaban justo donde se dibujaron.",
+  "private": "Tu dibujo se queda en este navegador. No se envía a ninguna parte.",
+  "invite": "Dibuja a alguien aquí.",
+  "canvas": "Dibuja aquí una forma con el dedo o el ratón y cobrará vida. Pulsa Intro para ver cómo se dibuja una.",
+  "say": {
+    "own": "Ahora dibuja el tuyo",
+    "again": "Dibuja otro",
+    "watch": "Mira: alguien se dibuja y se despierta.",
+    "first": "Empezamos nosotros.",
+    "short": "Un poco más largo. Da la vuelta y regresa.",
+    "tap": "Ya está despierto. Tócalo.",
+    "calm": "Despierto. Tu línea, un nuevo amigo.",
+    "asleep": "A este se le han pegado las sábanas. Prueba con otro."
+  },
+  "worldsTitle": "Cuatro mundos para perderse",
+  "worldsLead": "Todo lo que dibuja se muda allí y se pone cómodo.",
+  "worlds": [
+    ["garden", "El jardín", "Dibuja un manzano y un conejo. Haz caer una manzana y verás: alguien tiene hambre.", "Un jardín con un gato anaranjado, un patito, un conejo en un columpio y un árbol lleno de manzanas"],
+    ["wild", "Dinosaurios y unicornios", "Pinta un huevo, dibuja quién hay dentro y espera el crac.", "Un dinosaurio de cuello largo, un triceratops y un unicornio bajo un arcoíris de punto"],
+    ["dress", "Disfraces", "Una corona garabateada se convierte en una corona de ponerse. Y luego, función con aplausos.", "Tres muñecos disfrazados en un castillo: una reina con alas, un héroe con antifaz y una bruja"],
+    ["christmas", "Navidad", "Sus propias bolas en su propio árbol, y luces hasta que ya es claramente demasiado.", "Un árbol de Navidad decorado en la nieve, bajo la luna llena"]
+  ],
+  "payTitle": "Navidad es gratis.",
+  "pay": ["Cada uno de los otros mundos se paga una sola vez. O los tres juntos, una sola vez.", "Primero un control para adultos y luego el precio."],
+  "payNo": "Sin suscripción. Sin anuncios.",
+  "rulesTitle": "Tu peque, tus normas.",
+  "more": "Más",
+  "labels": ["Sin anuncios", "Sin cuenta", "Vale en el avión", "Tareas a tu manera", "Espejo y micro esperan", "Sin recogida de datos"],
+  "rules": [
+    ["Sin anuncios.", "Nada se cuela entre tu peque y su dibujo."],
+    ["Sin cuenta.", "Abrir y dibujar."],
+    ["Vale en el avión.", "Para jugar no hace falta Internet."],
+    ["Pequeñas tareas, a tu manera.", "De vez en cuando, un poco de contar o de formas. Que salgan menos, o apágalos."],
+    ["El espejo mágico y el micrófono esperan.", "Los dos siguen apagados hasta que un adulto diga que sí."],
+    ["No recopilamos datos.", "La app no nos envía nada. <a href=\"/es/privacy/\">Cómo funciona</a>"]
+  ],
+  "faqTitle": "Los padres preguntan",
+  "faq": [
+    ["¿Para qué edades?", "De 3 a 8 años. No hace falta saber leer para jugar."],
+    ["¿Necesita Internet?", "Para jugar, no. Para comprar un mundo, sí, y también para iCloud si lo activas."],
+    ["¿Qué pasa con los dibujos de mi peque?", "Se quedan en el dispositivo. Si activas iCloud, va una copia a tu propio iCloud, que nosotros no podemos abrir. Nunca nos llegan."]
+  ],
+  "closeTitle": "Alguien está esperando que lo dibujen.",
+  "yours": "El tuyo te espera.",
+  "fullPolicy": "La política completa está en inglés.",
+  "langNames": { "en": "English", "de": "Deutsch", "fr": "Français", "it": "Italiano", "es": "Español", "ru": "Русский", "zh-Hans": "简体中文" },
+  "languageLabel": "Idioma",
+  "helpTitle": "Ayuda",
+  "helpTopics": ["Para orientarse", "Mundos y compras", "Cuando algo falla", "Las pequeñas tareas", "Dispositivos e imágenes"],
+  "help": {
+    "blocks": [
+      {
+        "type": "table",
+        "head": ["Pregunta", "Respuesta"],
+        "rows": [
+          ["**¿Dónde están los ajustes?**", "Detrás del engranaje pequeño. Mantenlo pulsado más o menos un segundo y medio. Un toque corto solo muestra una pista."],
+          ["**Cambiar el idioma**", "Detrás del engranaje, arriba del todo. Vale solo para este juego."],
+          ["**No hay sonido**", "Toca el botón del altavoz. Si el dispositivo está en silencio, el juego empieza sin sonido; el botón lo activa de todos modos. Mira también el volumen."],
+          ["**¿Cómo se va a otro mundo?**", "Toca el botón con el dibujo, arriba a la izquierda. Muestra el jardín, dinosaurios y unicornios, disfraces y Navidad."],
+          ["**¿Cómo se desbloquea un mundo?**", "Toca un mundo con candado. Tras una pequeña cuenta para adultos aparece el precio. Se paga una sola vez, sin suscripción. El mundo de Navidad es gratis."],
+          ["**He comprado un mundo, pero está cerrado**", "Abre la página del candado y toca «Restaurar compras». Usa la misma cuenta de Apple que en la compra."],
+          ["**Tengo un código**", "Abre la página del candado, toca «Tengo un código» y escríbelo."],
+          ["**Algo ha desaparecido**", "Toca el botón con el dibujito de esa cosa y una flecha hacia atrás. Devuelve lo último que se quitó, y después lo anterior."],
+          ["**He vaciado un mundo entero sin querer**", "Engranaje y después «Recuperar lo borrado»."],
+          ["**¿Cómo funcionan las pequeñas tareas?**", "Elige una vez el grupo de edad. Tras unos minutos de juego, un amigo enseña una burbuja. Tócala para abrir la tarea, o deja que se vaya sola."],
+          ["**Apagar las pequeñas tareas**", "Engranaje, «Pequeñas tareas», «Nunca». Ahí están también el grupo de edad y la opción de cada 5 o 10 minutos."],
+          ["**Una tarea no se lee en voz alta**", "Comprueba el botón del sonido. La voz sale de grabaciones incluidas en la app, creadas con IA. Algunas frases las dice la voz del dispositivo; si no tiene una para tu idioma, la pregunta solo se ve. No se envía nada a ninguna parte."],
+          ["**Jugar en iPhone y iPad**", "En cada dispositivo: engranaje, «Seguir jugando en otros dispositivos (iCloud)». Los dos necesitan la misma cuenta de Apple, iCloud e Internet. Espera un momento y vuelve a abrir el juego. Las grabaciones de voz, el grupo de edad y los ajustes no se transfieren."],
+          ["**El espejo mágico o el micrófono no funcionan**", "Los dos necesitan el sí de un adulto: engranaje en el mundo de los disfraces. Si iOS lo ha denegado, permítelo en la app Ajustes, en el nombre del juego."],
+          ["**Guardar una imagen**", "Toca la cámara y mantén pulsado el botón de la flecha hasta que se llene el anillo. La imagen va a tus fotos."],
+          ["**El dibujo se ve distinto de como se hizo**", "Engranaje, «Cuánto se retoca el dibujo». Lleva el control hasta «Tal cual»."]
+        ]
+      },
+      { "type": "heading", "text": "Borrar datos" },
+      {
+        "type": "list",
+        "items": [
+          "Un mundo: engranaje, «Vaciar este lugar» (Navidad: «Borrar todo»), toca dos veces.",
+          "Grabaciones de voz: engranaje en el mundo de los disfraces, desactiva la grabación, «Borrar todas las grabaciones».",
+          "Todo lo del dispositivo: elimina la app. Sin iCloud ni copia de seguridad del dispositivo no se puede deshacer.",
+          "La copia en iCloud: primero desactiva iCloud en el juego en todos los dispositivos. Después, Ajustes, tu nombre, iCloud, Almacenamiento (o Gestionar almacenamiento de la cuenta), el juego, elimina los datos."
+        ]
+      },
+      { "type": "paragraph", "lines": ["**¿Sigue sin funcionar?** Escribe a [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Dinos el dispositivo, la versión de iOS y qué ha pasado.", "**Escribe solo lo necesario, y nada sobre tu peque.** Revisa las capturas de pantalla antes de enviarlas."] }
+    ]
+  }
+}

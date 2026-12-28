@@ -1,0 +1,239 @@
+{
+  "shareAlt": "It’s alive! A knitted green dinosaur with three circles on its side.",
+  "brand": "Wakey Doodle",
+  "nav": {
+    "home": "Home",
+    "support": "Help",
+    "privacy": "Privacy"
+  },
+  "other": "Deutsch",
+  "badge": "Download on the App Store",
+  "soon": "Coming to the App Store",
+  "scan": "Scan with your phone",
+  "films": "Short films from the game",
+  "youtube": "Wakey Doodle on YouTube",
+  "insta": "Wakey Doodle on Instagram",
+  "marks": "Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc.",
+  "title": "Wakey Doodle: your child’s drawing comes to life",
+  "description": "Your child draws a wobbly outline. It wakes up as a soft 3D friend. For iPhone and iPad, ages 3 to 8. The Christmas world is free.",
+  "sr": "It’s alive! Your child’s drawing comes to life.",
+  "w1": "It’s",
+  "w2": "alive!",
+  "line": "Your child draws a wobbly outline. It wakes up and looks right back.",
+  "fine": "Christmas world free. iPhone and iPad, ages 3 to 8.",
+  "dino": "A knitted green long-necked dinosaur with three round spots on its side, looking at you",
+  "start": "Start anywhere. Go all the way round.",
+  "touch": "with your finger",
+  "cta": "Draw one now",
+  "proof": "Every circle, stripe and wonky ear ends up where it was drawn.",
+  "private": "Your drawing stays in this browser. It is not sent anywhere.",
+  "invite": "Draw somebody here.",
+  "canvas": "Draw a shape here with a finger or the mouse and it comes to life. Press Enter to watch one being drawn.",
+  "say": {
+    "own": "Now draw your own",
+    "again": "Draw another",
+    "watch": "Watch: somebody is drawn, and wakes up.",
+    "first": "We’ll go first.",
+    "short": "A bit longer. Go round and come back.",
+    "tap": "It’s awake. Tap it.",
+    "calm": "Awake. Your line, their friend.",
+    "asleep": "That one stayed asleep. Try another."
+  },
+  "worldsTitle": "Four places to wander into",
+  "worldsLead": "Whatever they draw moves in and makes itself at home.",
+  "worlds": [
+    [
+      "garden",
+      "The garden",
+      "Draw an apple tree and a rabbit. Tap an apple down, and somebody’s hungry.",
+      "A garden with a ginger cat, a duckling, a rabbit on a swing and a tree full of apples"
+    ],
+    [
+      "wild",
+      "Dinos and unicorns",
+      "Paint an egg, draw who’s inside, and wait for the crack.",
+      "A long-necked dinosaur, a triceratops and a unicorn under a knitted rainbow"
+    ],
+    [
+      "dress",
+      "Dress-up",
+      "A scribbled crown becomes a crown to wear. Then comes the play, with applause.",
+      "Three dressed-up dolls in a castle: a queen with wings, a masked hero and a witch"
+    ],
+    [
+      "christmas",
+      "Christmas",
+      "Their own baubles on their own tree, and lights until it is frankly too much.",
+      "A decorated Christmas tree in the snow under a full moon"
+    ]
+  ],
+  "payTitle": "Christmas is free.",
+  "pay": [
+    "Every other world is paid once. Or all three together, once.",
+    "A grown-up check comes first, then the price."
+  ],
+  "payNo": "No subscription. No ads.",
+  "rulesTitle": "Your kid, your rules.",
+  "more": "More",
+  "labels": [
+    "No ads",
+    "No account",
+    "Fine on a plane",
+    "Puzzles on your terms",
+    "Mirror and mic wait",
+    "No data collected"
+  ],
+  "rules": [
+    [
+      "No ads.",
+      "Nothing jumps in between your child and the drawing."
+    ],
+    [
+      "No account.",
+      "Open it and draw."
+    ],
+    [
+      "Fine on a plane.",
+      "Playing needs no internet."
+    ],
+    [
+      "Little puzzles, on your terms.",
+      "Now and then a bit of counting or shapes. Make it rarer, or switch it off."
+    ],
+    [
+      "Magic mirror and microphone wait.",
+      "Both stay off until a grown-up says yes."
+    ],
+    [
+      "We collect no data.",
+      "The app sends us nothing. <a href=\"/privacy/\">How that works</a>"
+    ]
+  ],
+  "faqTitle": "Parents ask",
+  "faq": [
+    [
+      "What ages?",
+      "3 to 8. Nobody needs to read to play."
+    ],
+    [
+      "Does it need the internet?",
+      "Not for playing. Buying a world does, and so does iCloud if you switch it on."
+    ],
+    [
+      "What happens to my child’s drawings?",
+      "They stay on the device. If you switch iCloud on, a copy goes to your own iCloud, which we cannot open. We never get them."
+    ]
+  ],
+  "closeTitle": "Somebody is waiting to be drawn.",
+  "yours": "Yours is waiting.",
+  "fullPolicy": "The full policy is in English.",
+  "langNames": {
+    "en": "English",
+    "de": "Deutsch",
+    "fr": "Français",
+    "it": "Italiano",
+    "es": "Español",
+    "ru": "Русский",
+    "zh-Hans": "简体中文"
+  },
+  "languageLabel": "Language",
+  "helpTitle": "Help",
+  "helpTopics": ["Finding your way", "Worlds and buying", "When something goes wrong", "Little tasks", "Devices and pictures"],
+  "help": {
+    "blocks": [
+      {
+        "type": "table",
+        "head": [
+          "Question",
+          "Answer"
+        ],
+        "rows": [
+          [
+            "**Where are the settings?**",
+            "Behind the small gear. Press and hold it for about a second and a half. A short tap only shows a hint."
+          ],
+          [
+            "**Change the language**",
+            "Behind the gear, at the very top. It counts for this game only."
+          ],
+          [
+            "**There is no sound**",
+            "Tap the loudspeaker button. If the device is on silent, the game starts without sound; the button switches it on all the same. Check the volume too."
+          ],
+          [
+            "**How do I get to another world?**",
+            "Tap the picture button at the top left. It shows the garden, dinosaurs and unicorns, dress-up and Christmas."
+          ],
+          [
+            "**How do I unlock a world?**",
+            "Tap a world with a padlock. After a small sum for grown-ups you see the price. It is paid once, there is no subscription. The Christmas world is free."
+          ],
+          [
+            "**I bought a world, but it is locked**",
+            "Open the padlock page and tap \"Restore purchases\". Use the same Apple Account as for the purchase."
+          ],
+          [
+            "**I have a code**",
+            "Open the padlock page, tap \"I have a code\" and type it in."
+          ],
+          [
+            "**Something is gone**",
+            "Tap the button with a little picture of it and a backward arrow. It brings back the last thing that was taken away, then the one before."
+          ],
+          [
+            "**I cleared a whole world by mistake**",
+            "Gear, then \"Bring back what was cleared\"."
+          ],
+          [
+            "**How do little tasks work?**",
+            "Choose the age group once. After some minutes of play a friend shows a bubble. Tap it to open the task, or let it go away by itself."
+          ],
+          [
+            "**Switch little tasks off**",
+            "Gear, \"Little tasks\", \"Off\". Age group and every 5 or 10 minutes are there too."
+          ],
+          [
+            "**A task is not read aloud**",
+            "Check the sound button. The voice comes from recordings inside the app, which were made with AI. A few sentences are spoken by the voice of the device; without one for your language the question is only shown. Nothing is sent anywhere."
+          ],
+          [
+            "**Play on iPhone and iPad**",
+            "On each device: gear, \"Go on playing on other devices (iCloud)\". Both need the same Apple Account, iCloud and the internet. Give it a moment, then open the game again. Voice recordings, the age group and the settings do not travel."
+          ],
+          [
+            "**The magic mirror or the microphone does not work**",
+            "Both need a grown-up's yes: gear in the dress-up world. If iOS refused, allow it in the Settings app under the name of the game."
+          ],
+          [
+            "**Save a picture**",
+            "Tap the camera, then press and hold the button with the arrow until its ring is full. The picture goes to your photos."
+          ],
+          [
+            "**Drawings look different from what was drawn**",
+            "Gear, \"How much we tidy the drawing\". Move the slider to \"Exactly as drawn\"."
+          ]
+        ]
+      },
+      {
+        "type": "heading",
+        "text": "Deleting data"
+      },
+      {
+        "type": "list",
+        "items": [
+          "One world: gear, \"Clear this place\" (Christmas: \"Clear everything\"), tap twice.",
+          "Voice recordings: gear in the dress-up world, switch recording off, \"Delete all recordings\".",
+          "Everything on the device: delete the app. Without iCloud or a device backup this cannot be undone.",
+          "The copy in iCloud: switch iCloud off in the game on every device first. Then Settings, your name, iCloud, Storage (or Manage Account Storage), the game, delete the data."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "lines": [
+          "**Still stuck?** Write to [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Tell us the device, the iOS version and what happened.",
+          "**Please write only what is needed, and nothing about your child.** Please check pictures of the screen before you send them."
+        ]
+      }
+    ]
+  }
+}
