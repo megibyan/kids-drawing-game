@@ -7,6 +7,11 @@ The rest of this repository is not open source, see [LICENSE](LICENSE). The mate
 | [three.js](https://threejs.org) | inside the built game `ios/App/web/game.js` | MIT, text below |
 | [Axiom](docs/licenses/Axiom-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/axiom-games` | MIT |
 | [Kids Game Skills](docs/licenses/Kids-Game-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills`, the craft skills | MIT |
+| [YouTube Skills (sergebulaev)](docs/licenses/YouTube-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/yt-title-optimizer`, `yt-description-writer`, `yt-channel-optimizer`, changed | MIT |
+| [Instagram Agent Skill (Jakeschincariol)](docs/licenses/Instagram-Agent-Skill-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/ig-profile`, `ig-caption`, `ig-audit`, changed | MIT |
+| [YouTube Agent Skill (Jakeschincariol)](docs/licenses/YouTube-Agent-Skill-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/yt-retention`, changed | MIT |
+| [ASO Skills (appeeky)](docs/licenses/ASO-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/app-store-featured`, `app-launch`, `press-and-pr`, `review-management`, changed | MIT |
+| [Marketing Skills (coreyhaines31)](docs/licenses/Marketing-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/aso`, changed | MIT |
 
 The spoken questions and numbers (`ios/App/voices`) were made with AI, once, before the game was built. The game does not contact any speech service.
 
