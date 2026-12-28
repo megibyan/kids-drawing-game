@@ -27,6 +27,8 @@ Expected result of 8 Shorts on a new channel: zero to about fifteen installs (in
 ## Open before the site goes live
 
 - The owner fills `site/impressum.local.json` and reads the new German text (home page, the section about the website, the labels of the legal notice). No lawyer has looked at any of it.
-- The owner creates the Cloudflare account and moves the name servers of the domain.
+- Done on 2026-12-28: the Cloudflare account (free plan) exists, the name servers of the domain point to Cloudflare (seen at the .com registry from the Mac), and mail to the support address of the domain is forwarded to the game's own mailbox. No test mail has been sent yet.
+- Still on the domain: five records copied from the registrar's parking page. They go when the site is attached.
+- The Pages project does not exist yet; it waits for the filled local file.
 - `docs/store/submission.md` still gives the GitHub files as the privacy and support addresses; change them to `/privacy/` and `/support/` once the site answers.
 - `listing.json` says tasks are read by the device voice; `SUPPORT.md` says recordings. One of the two is out of date.
