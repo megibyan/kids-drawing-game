@@ -25,6 +25,7 @@ export default {
   'Recordings stay on this device.': 'Записи остаются на этом устройстве.',
   'Delete all recordings': 'Удалить все записи',
   'The microphone is not allowed. You can change that in the settings of this device.': 'Доступ к микрофону не разрешён. Это можно изменить в настройках устройства.',
+  'Photos are not allowed. You can change that in the settings of this device.': 'Доступ к фотографиям не разрешён. Это можно изменить в настройках устройства.',
   "The child's own voice in the play": 'Голос ребёнка в спектакле',
   'Your child plays a scene with the fingers and speaks for the dolls. Afterwards the dolls speak with the voice of your child.': 'Ребёнок разыгрывает сцену пальцами и говорит за кукол. Потом куклы говорят его голосом.',
   'The microphone listens only after the red button and until the red square, {n} seconds at most. All that time a microphone is seen moving.': 'Микрофон слушает только после нажатия красной кнопки и до красного квадрата, не дольше {n} {1:секунды|секунд}. Всё это время на экране движется микрофон.',

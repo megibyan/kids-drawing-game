@@ -25,6 +25,7 @@ export default {
   'Recordings stay on this device.': 'Le registrazioni restano su questo dispositivo.',
   'Delete all recordings': 'Eliminare tutte le registrazioni',
   'The microphone is not allowed. You can change that in the settings of this device.': 'Il microfono non è autorizzato. Si può cambiare nelle impostazioni di questo dispositivo.',
+  'Photos are not allowed. You can change that in the settings of this device.': 'L’accesso alle foto non è autorizzato. Si può cambiare nelle impostazioni di questo dispositivo.',
   "The child's own voice in the play": 'La voce del bambino nello spettacolo',
   'Your child plays a scene with the fingers and speaks for the dolls. Afterwards the dolls speak with the voice of your child.': 'Il bambino recita una scena con le dita e parla al posto delle bambole. Poi le bambole parlano con la sua voce.',
   'The microphone listens only after the red button and until the red square, {n} seconds at most. All that time a microphone is seen moving.': 'Il microfono ascolta solo dopo il pulsante rosso e fino al quadrato rosso, per {n} {1:secondo|secondi} al massimo. Per tutto il tempo si vede un microfono che si muove.',

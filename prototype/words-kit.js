@@ -13,6 +13,7 @@ export default {
   'Not now': 'Jetzt nicht', 'Press and hold to allow': 'Zum Erlauben gedrückt halten',
   'Record voices for plays': 'Stimmen für Theaterstücke aufnehmen', 'Recordings stay on this device.': 'Aufnahmen bleiben auf diesem Gerät.', 'Delete all recordings': 'Alle Aufnahmen löschen',
   'The microphone is not allowed. You can change that in the settings of this device.': 'Das Mikrofon ist nicht erlaubt. Das lässt sich in den Einstellungen dieses Geräts ändern.',
+  'Photos are not allowed. You can change that in the settings of this device.': 'Fotos sind nicht erlaubt. Das lässt sich in den Einstellungen dieses Geräts ändern.',
   "The child's own voice in the play": 'Die eigene Stimme im Theaterstück',
   'Your child plays a scene with the fingers and speaks for the dolls. Afterwards the dolls speak with the voice of your child.': 'Dein Kind spielt eine Szene mit den Fingern und spricht dabei für die Puppen. Danach sprechen die Puppen mit der Stimme deines Kindes.',
   'The microphone listens only after the red button and until the red square, {n} seconds at most. All that time a microphone is seen moving.': 'Das Mikrofon hört nur zu, wenn der rote Knopf gedrückt wurde, bis zum roten Quadrat und höchstens {n} {1:Sekunde|Sekunden}. Die ganze Zeit ist ein Mikrofon zu sehen, das sich bewegt.',

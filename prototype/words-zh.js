@@ -25,6 +25,7 @@ export default {
   'Recordings stay on this device.': '录音只保存在这台设备上。',
   'Delete all recordings': '删除所有录音',
   'The microphone is not allowed. You can change that in the settings of this device.': '麦克风未获允许。可以在这台设备的设置中更改。',
+  'Photos are not allowed. You can change that in the settings of this device.': '照片未获允许。可以在这台设备的设置中更改。',
   "The child's own voice in the play": '用孩子自己的声音演戏',
   'Your child plays a scene with the fingers and speaks for the dolls. Afterwards the dolls speak with the voice of your child.': '孩子用手指演一幕戏，并替娃娃们说话。之后，娃娃们就会用孩子的声音说话。',
   'The microphone listens only after the red button and until the red square, {n} seconds at most. All that time a microphone is seen moving.': '只有按下红色按钮后麦克风才会收音，到按下红色方块为止，最长{n}秒。收音时，屏幕上会一直有一个会动的麦克风。',
