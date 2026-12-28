@@ -90,6 +90,89 @@ for (const [name, options] of Object.entries(unwanted)) {
   });
 }
 
+// ---------- only a real visit ----------
+const PICTURE = { 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors', 'sec-fetch-dest': 'image', referer: 'https://evil.test/' };
+test('a picture, a frame or a script fetch of an address is answered but not counted', async () => {
+  for (const headers of [PICTURE, { 'sec-fetch-dest': 'iframe', 'sec-fetch-mode': 'navigate' }, { 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors' }, { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'no-cors' }]) {
+    for (const [path, status] of [['/', 200], ['/yt', 302], ['/go/appstore', 302]]) {
+      const { res, points } = await run(path, { headers });
+      assert.equal(res.status, status);
+      assert.equal(points.length, 0, `${path} ${JSON.stringify(headers)}`);
+    }
+  }
+});
+test('a navigation is counted, with these headers or (an older browser) without them', async () => {
+  for (const headers of [{}, { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate', 'sec-fetch-site': 'cross-site' }, { 'sec-fetch-dest': 'document' }])
+    for (const path of ['/', '/yt', '/go/appstore']) assert.equal((await run(path, { headers })).points.length, 1, path);
+});
+
+// ---------- what may be stored of a referrer ----------
+const refOf = async (referer) => (await run('/', { headers: { referer } })).points[0];
+test('only a public host name is stored, lower-cased', async () => {
+  for (const [referer, stored] of [
+    ['https://WWW.Google.COM/search', 'www.google.com'], ['https://xn--80ak6aa92e.xn--p1ai/', 'xn--80ak6aa92e.xn--p1ai'],
+    ['android-app://com.google.android.gm/', 'com.google.android.gm'], ['android-app://Com.Example.App/', 'com.example.app'], [`https://${'a'.repeat(60)}.${'b'.repeat(36)}.de/`, `${'a'.repeat(60)}.${'b'.repeat(36)}.de`],
+    ['http://192.168.1.23:8080/a', ''], ['http://0x7f.1/', ''], ['http://[2001:db8::1]/', ''], ['http://localhost:3000/', ''], ['http://intranet/', ''],
+    ['https://call+49-170-1234567.x/', ''], ['https://some_name.example.org/', ''], [`https://${'a'.repeat(60)}.${'b'.repeat(37)}.de/`, ''],
+    ['not an address', ''],
+  ]) {
+    const point = await refOf(referer);
+    assert.equal(fields(point).refHost, stored, referer);
+    assert.deepEqual(point.doubles, [1, 1], referer);
+  }
+});
+
+// ---------- robots and people ----------
+const agent = (model) => `Mozilla/5.0 (Linux; Android 13; ${model}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36`;
+const bot = (name) => `Mozilla/5.0 (compatible; ${name}; +http://example.org/about)`;
+const PEOPLE = [UA.phone, UA.tablet, UA.android, UA.desktop, agent('CUBOT P80'), agent('CUBOT NOTE 30'), agent('Cubot KingKong 9'), agent('CUBOT_X30'), agent('Pixel 9'),
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 400.0.0.0',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0'];
+const ROBOTS = [...['Googlebot/2.1', 'Google-InspectionTool/1.0', 'GoogleOther', 'GoogleOther-Image/1.0', 'AdsBot-Google', 'Storebot-Google/1.0', 'GPTBot/1.2', 'OAI-SearchBot/1.0', 'ChatGPT-User/1.0',
+  'ClaudeBot/1.0', 'Claude-SearchBot/1.0', 'Claude-User/1.0', 'PerplexityBot/1.0', 'Perplexity-User/1.0', 'Bytespider', 'CCBot/2.0', 'Amazonbot/0.1', 'Applebot/0.1', 'bingbot/2.0',
+  'DuckDuckBot/1.1', 'YandexBot/3.0', 'Baiduspider/2.0', 'AhrefsBot/7.0', 'SomeNewBot/0.1'].map(bot),
+  'Twitterbot/1.0', 'Slackbot-LinkExpanding 1.0', 'TelegramBot (like TwitterBot)', 'facebookexternalhit/1.1', 'WhatsApp/2.23', 'curl/8.7.1', 'Wget/1.21', 'python-requests/2.32', 'Go-http-client/2.0', 'Java/21',
+  agent('Pixel 9').replace('Chrome/', 'HeadlessChrome/'), agent('Nexus 5X') + ' (compatible; Googlebot/2.1)'];
+test('people are counted, robots are not', async () => {
+  for (const [list, expected] of [[PEOPLE, 1], [ROBOTS, 0]])
+    for (const ua of list) assert.equal((await run('/', { headers: { 'user-agent': ua } })).points.length, expected, ua);
+});
+
+// ---------- lengths and limits ----------
+test('a long page address is cut to 96 characters', async () => {
+  const long = `/${'a'.repeat(200)}/`;
+  assert.equal(fields((await run(long, {}, {}, { pages: [long] })).points[0]).path, long.slice(0, 96));
+});
+const streamed = (stream, headers = {}) => {
+  const e = env(), r = new Request(`https://${HOST}/e`, { method: 'POST', body: stream, duplex: 'half', headers: { 'user-agent': UA.phone, ...same, ...headers } });
+  return worker().then((w) => w.fetch(r, e)).then((res) => ({ res, e }));
+};
+test('a body without a stated length is read no further than the limit', async () => {
+  let pulled = 0, cancelled = false;
+  const stream = new ReadableStream({
+    pull(c) { if (++pulled > 1000) return c.close(); c.enqueue(new TextEncoder().encode('x'.repeat(100))); },
+    cancel() { cancelled = true; },
+  });
+  const { res, e } = await streamed(stream);
+  assert.equal(res.status, 204);
+  assert.ok(cancelled && pulled < 10, `pulled ${pulled}`);
+  assert.equal(e.points.length, 0);
+});
+test('a stated length over the limit is refused unread', async () => {
+  const { res, points } = await beacon('drew||', { 'content-length': '201' });
+  assert.equal(res.status, 204);
+  assert.equal(points.length, 0);
+});
+test('a body that breaks off is still answered 204, not handed to the static files', async () => {
+  const { res, e } = await streamed(new ReadableStream({ pull(c) { c.error(new Error('gone')); } }));
+  assert.equal(res.status, 204);
+  assert.equal(e.asked.length, 0);
+});
+test('an event’s page is stored only if it is one of the site’s own', async () => {
+  for (const referer of [`https://${HOST}/anything-a-visitor-typed`, 'https://evil.test/de/', `http://${HOST}/de/`])
+    assert.equal(fields((await beacon('drew||', { referer })).points[0]).path, '', referer);
+});
+
 // ---------- labels and the store ----------
 for (const label of ['yt', 'ig', 'qr']) {
   test(`/${label} goes home and counts`, async () => {
@@ -114,6 +197,16 @@ test('/go/appstore without a store address goes home and counts nothing', async 
   assert.equal(res.headers.get('location'), `https://${HOST}/`);
   assert.equal(points.length, 0);
 });
+
+for (const label of ['yt', 'ig', 'qr']) {
+  test(`/${label}/ behaves like /${label}`, async () => {
+    const { res, points, e } = await run(`/${label}/`, {});
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), `https://${HOST}/`);
+    assert.equal(e.asked.length, 0);
+    assert.deepEqual([fields(points[0]).label, fields(points[0]).path], [label, `/${label}`]);
+  });
+}
 
 // ---------- events ----------
 const same = { origin: `https://${HOST}`, 'sec-fetch-site': 'same-origin', 'content-type': 'text/plain;charset=UTF-8' };
@@ -178,6 +271,55 @@ test('a page gets the headers _headers would have set, only where missing', asyn
   assert.equal((await run('/', {}, {}, { headers })).res.headers.get('x-robots-tag'), null);
 });
 
+// ---------- the client, from its source ----------
+const CLIENT = readFileSync(join(site, 'count.js'), 'utf8').replace('/*@EVENTS*/ null', () => JSON.stringify(EVENTS));
+function client(navigator = {}) {
+  const sent = [], on = {};
+  const document = { addEventListener: (type, f) => (on[type] ??= []).push(f) };
+  new Function('navigator', 'document', CLIENT)({ sendBeacon: (u, body) => sent.push(`${u} ${body}`), ...navigator }, document);
+  const emit = (type, event) => (on[type] ?? []).forEach((f) => f(event));
+  const count = (name, value) => emit('wd:count', { detail: { name, value } });
+  const link = (href, lang) => ({ closest: () => ({ href, dataset: lang ? { lang } : {} }) });
+  // what a browser fires for a press of each button: the main one "click", the others "auxclick"
+  const press = (button, href = 'https://www.youtube.com/@wakeydoodleapp', lang) => emit(button === 0 ? 'click' : 'auxclick', { button, target: link(href, lang) });
+  return { sent, count, press, emit };
+}
+test('count.js: one message per click of the main or middle button, none for the right one', () => {
+  for (const [button, messages] of [[0, 1], [1, 1], [2, 0]]) {
+    const c = client();
+    c.press(button);
+    assert.equal(c.sent.length, messages, `button ${button}`);
+  }
+  const c = client();
+  c.press(0); c.press(0);
+  assert.equal(c.sent.length, 2, 'every click counts');
+});
+test('count.js: a click beside every link, or on another link, says nothing', () => {
+  const c = client();
+  c.emit('click', { button: 0, target: { closest: () => null } });
+  c.press(0, 'https://wakeydoodle.com/support/');
+  c.press(0, 'https://evil.test/https://www.youtube.com/');
+  assert.deepEqual(c.sent, []);
+});
+test('count.js: drew, fx and each scene once', () => {
+  const c = client();
+  for (let i = 0; i < 3; i++) { c.count('drew'); c.count('fx', 'turn'); c.count('scene', 'price'); c.count('scene', 'ask'); }
+  assert.deepEqual(c.sent, ['/e drew||', '/e fx|turn|turn', '/e scene|price|turn', '/e scene|ask|turn']);
+});
+test('count.js: GPC and DNT send nothing', () => {
+  for (const off of [{ globalPrivacyControl: true }, { doNotTrack: '1' }]) {
+    const c = client(off);
+    c.count('drew'); c.count('fx', 'tear'); c.press(0); c.press(1); c.press(0, 'https://wakeydoodle.com/de/', 'de');
+    assert.deepEqual(c.sent, []);
+  }
+});
+test('count.js: a sendBeacon that throws or is missing does not reach the page', () => {
+  for (const sendBeacon of [() => { throw new Error('refused'); }, undefined]) {
+    const c = client({ sendBeacon });
+    assert.doesNotThrow(() => { c.count('drew'); c.press(0); c.press(1); });
+  }
+});
+
 // ---------- the build ----------
 const LANGS = ['en', 'de', 'fr', 'it', 'es', 'ru', 'zh'];
 function build(t, { store = STORE, args = [] } = {}) {
@@ -233,10 +375,21 @@ test('the built site', async (t) => {
     assert.match(home, /href="https:\/\/wakeydoodle\.com\/go\/appstore"[^>]*data-qr/);
     assert.ok(!home.includes(STORE));
   });
-  await t.test('robots.txt shuts out /go/ and /e without shutting out /es/', () => {
-    const robots = b.read('robots.txt');
-    assert.match(robots, /^Disallow: \/go\/$/m);
-    assert.match(robots, /^Disallow: \/e\$$/m);
+  await t.test('robots.txt shuts out /go/ and /e and nothing of the site', () => {
+    // as Google and RFC 9309 read it: the longest rule that matches decides, "*" is anything, "$" the end
+    const rules = [...b.read('robots.txt').matchAll(/^(Allow|Disallow): *(\S+)$/gm)].map(([, kind, rule]) => ({ allow: kind === 'Allow', rule,
+      re: new RegExp(`^${rule.replace(/\$$/, '').replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}${rule.endsWith('$') ? '$' : ''}`) }));
+    const allowed = (path) => rules.filter((r) => r.re.test(path)).sort((x, y) => y.rule.length - x.rule.length || y.allow - x.allow)[0]?.allow ?? true;
+    for (const p of ['/go/appstore', '/e']) assert.ok(!allowed(p), p);
+    const own = new Set([...b.sitemap, '/sitemap.xml']);
+    for (const p of b.sitemap) for (const [, u] of b.read(`${p}index.html`).matchAll(/(?:src|href)="(\/[^"#?]*)/g)) if (!u.startsWith('/go/')) own.add(u);
+    for (const p of own) assert.ok(allowed(p), p);
+  });
+  await t.test('the built worker has the rules of _headers', async () => {
+    assert.match(b.read('_headers'), /pages\.dev\/\*\n  X-Robots-Tag: noindex/);
+    const built = (await importText(b.read('_worker.js'))).default;
+    for (const host of ['wakey.pages.dev', 'abc.wakey.pages.dev'])
+      assert.equal((await built.fetch(request('/', { host }), env())).headers.get('x-robots-tag'), 'noindex', host);
   });
   await t.test('fallbacks in _redirects, _headers as before', () => {
     assert.match(b.read('_redirects'), new RegExp(`^/go/appstore ${STORE} 302$`, 'm'));

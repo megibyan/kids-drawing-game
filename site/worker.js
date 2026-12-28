@@ -8,19 +8,28 @@
 //   doubles: [1, entry ? 1 : 0]
 //     kind    'view' a page | 'source' /yt /ig /qr | 'tap' the store link | 'event' sent by count.js
 //     path    the address asked for; for an event, the page it came from (only one of the site's own pages, else '')
-//     refHost the linking site's host name only; '' if there is none or it is this site
+//     refHost the linking site's host name only, lower-case; '' if there is none, it is this site, or it is not a public
+//             name (an IP address, a single word, odd characters, over 100). A forged referrer can still write a
+//             well-formed name here: accepted, it is what every server log holds
 //     device  'phone' | 'tablet' | 'desktop'
 //     label   source: 'yt' 'ig' 'qr'; tap: 'appstore'; event: its name
 //     detail  event: its value
 //     fx      event: the page's effect, '' if not known
 //     entry   view, source, tap: 1 if the request did not come from a page of this site
 //
+// A view, a source and a tap are counted only for a navigation: another site's <img>, frame or script is answered, not counted.
+//
 // Nothing here may break the site: whatever goes wrong, the static files answer. The body of a page is never changed.
 
 const CONFIG = /*@CONFIG*/ null; // { host, store, events: { name: [values] } | null, pages: [paths], headers: [[pattern, [[name, value]]]] }
 
 const LABELS = ['yt', 'ig', 'qr'];
-const ROBOT = /bot|crawl|spider|slurp|preview|curl|wget|python|httpclient|headless|lighthouse|facebookexternalhit|whatsapp|monitor|scrapy|go-http|okhttp|node-fetch|axios|^java\//i;
+// "bot" at the end of a word (Googlebot/2.1, GPTBot, AdsBot-Google), but not the phones of the maker CUBOT; then the
+// robots and tools whose names say it otherwise
+const ROBOT = new RegExp([String.raw`(?<!\bcu)bot\b`, 'google-inspectiontool', 'googleother', 'chatgpt-user', 'claude-user', 'perplexity-user',
+  'crawl', 'spider', 'slurp', 'preview', 'curl', 'wget', 'python', 'httpclient', 'headless', 'lighthouse', 'facebookexternalhit', 'whatsapp',
+  'monitor', 'scrapy', 'go-http', 'okhttp', 'node-fetch', 'axios', '^java/'].join('|'), 'i');
+const PUBLIC_NAME = /^(?:[a-z0-9-]+\.)+[a-z0-9-]*[a-z][a-z0-9-]*$/; // dots, and a last part that is not a number
 const MOST = 200; // bytes an event may have
 
 const hostOf = (url) => { try { return new URL(url).hostname; } catch { return ''; } };
@@ -35,6 +44,12 @@ function counted(request, url) {
     && ua !== '' && !ROBOT.test(ua);
 }
 
+// A browser that says what a request is for must say "a page"; one too old to say anything is believed.
+function navigation(request) {
+  const dest = request.headers.get('sec-fetch-dest'), mode = request.headers.get('sec-fetch-mode');
+  return (dest === null || dest === 'document') && (mode === null || mode === 'navigate');
+}
+
 function device(ua) {
   if (/iPad|Tablet|Silk|PlayBook/i.test(ua) || (/Android/.test(ua) && !/Mobi/.test(ua))) return 'tablet';
   return /Mobi|iPhone|iPod/.test(ua) ? 'phone' : 'desktop';
@@ -44,7 +59,8 @@ function count(env, request, kind, { path, label = '', detail = '', fx = '' }) {
   try {
     const from = kind === 'event' ? '' : hostOf(request.headers.get('referer'));
     const own = from !== '' && bare(from) === bare(CONFIG.host);
-    const refHost = own ? '' : from.slice(0, 100);
+    const name = from.toLowerCase();
+    const refHost = !own && name.length <= 100 && PUBLIC_NAME.test(name) ? name : '';
     env.STATS?.writeDataPoint({
       indexes: [kind],
       blobs: [kind, path.slice(0, 96), String(request.cf?.country || ''), refHost, device(request.headers.get('user-agent') || ''), label, detail, fx],
@@ -111,9 +127,10 @@ async function answer(request, env) {
     return new Response(null, { status: 204 });
   }
   if (get || request.method === 'HEAD') {
-    const person = get && counted(request, url);
-    if (LABELS.includes(path.slice(1))) {
-      if (person) count(env, request, 'source', { path, label: path.slice(1) });
+    const person = get && navigation(request) && counted(request, url);
+    const label = path.replace(/^\/|\/$/g, '');
+    if (LABELS.includes(label)) {
+      if (person) count(env, request, 'source', { path: `/${label}`, label });
       return redirect(`${url.origin}/`);
     }
     if (path === '/go/appstore') {
@@ -125,7 +142,7 @@ async function answer(request, env) {
   // 304: a returning browser asking whether the page it holds is still the one. It shows the page, so it is a view.
   const page = CONFIG.pages.includes(path) && (response.status === 304
     || (response.status === 200 && (response.headers.get('content-type') || '').startsWith('text/html')));
-  if (get && page && counted(request, url)) count(env, request, 'view', { path });
+  if (get && page && navigation(request) && counted(request, url)) count(env, request, 'view', { path });
   return withHeaders(response, url);
 }
 

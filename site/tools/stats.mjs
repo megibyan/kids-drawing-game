@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 export function settings(env) {
   const missing = ['CF_ACCOUNT_ID', 'CF_AE_DATASET', 'CF_API_TOKEN'].filter((k) => !env[k]);
   if (missing.length) throw new Error(`not set in the environment: ${missing.join(', ')}`);
+  // only the variable is named: a value, the token above all, must never reach the screen
   if (!/^[0-9a-f]{32}$/i.test(env.CF_ACCOUNT_ID)) throw new Error('CF_ACCOUNT_ID is not an account id (32 hex digits)');
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(env.CF_AE_DATASET)) throw new Error('CF_AE_DATASET is not a dataset name (letters, digits and "_")');
+  if (!/^[\x21-\x7e]+$/.test(env.CF_API_TOKEN)) throw new Error('CF_API_TOKEN holds a space, a line break or another character a token cannot have (a wrapped paste?)');
   return { account: env.CF_ACCOUNT_ID, dataset: env.CF_AE_DATASET, token: env.CF_API_TOKEN };
 }
 
@@ -33,10 +36,17 @@ export function queries(dataset, days) {
 export async function fetchAll({ account, dataset, token }, days, fetcher = fetch) {
   const out = {};
   for (const [name, sql] of Object.entries(queries(dataset, days))) {
-    const res = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`,
-      { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: sql });
-    if (!res.ok) throw new Error(`query "${name}" was refused: ${res.status} ${(await res.text()).slice(0, 300)}`);
-    out[name] = (await res.json()).data ?? [];
+    // No error of the request itself is passed on: its message can quote the header, and with it the token.
+    let res, text;
+    try {
+      res = await fetcher(`https://api.cloudflare.com/client/v4/accounts/${account}/analytics_engine/sql`,
+        { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: sql });
+      text = await res.text();
+    } catch {
+      throw new Error(`query "${name}" could not be sent or its answer read (network? token pasted whole?)`);
+    }
+    if (!res.ok) throw new Error(`query "${name}" was refused: ${res.status} ${text.replaceAll(token, '…').slice(0, 200)}`);
+    try { out[name] = JSON.parse(text).data ?? []; } catch { throw new Error(`query "${name}": the answer is not JSON`); }
   }
   return out;
 }
@@ -52,6 +62,7 @@ export function report(r, days) {
   block('Views and entries per day (UTC; an entry is a view that did not come from a page of the site)',
     [row('day', 'views', 'entries'), ...r.days.map((d) => row(String(d.day).slice(0, 10), n(d.views), n(d.entries))), row('total', sum('views'), sum('entries'))]);
   list('Top pages (views)', r.paths, '(unknown)');
+  lines.push('  “/” includes visitors who are then sent on to their language’s page (they count there too)');
   list('Countries (views)', r.countries, '(unknown)');
   list('Where entries came from (referring host)', r.referrers, '(none)');
   list('Devices (views)', r.devices, '(unknown)');
