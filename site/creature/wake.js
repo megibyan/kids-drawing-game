@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { bodyFromStrokes, tidyShape } from '../../prototype/lab.js';
 import { readInside, inkRelief } from '../../prototype/relief.js';
-import { readCreature, makeCreature } from '../../prototype/creatures.js';
+import { readCreature, animalOf, isAnimal, makeCreature } from '../../prototype/creatures.js';
 
 export { THREE };
 const FILLS = ['#ffd23d', '#ff9a3c', '#ffe066', '#ff8fb0'];
@@ -14,9 +14,11 @@ const bounds = (s) => {
   return { x0, x1, y0, y1, big: Math.max(x1 - x0, y1 - y0) };
 };
 
-/** strokes: [[[x,y],...]] in world units, y up. -> { creature, floor, cx, size, plan } */
-export function wake(strokes, { color = '#1fc59f', kind = 'dino', calm = false, want = null, ink: INK = '#000' } = {}) {
+/** strokes: [[[x,y],...]] in world units, y up. -> { creature, floor, cx, size, plan }
+ *  In steps: it yields between the heavy parts, so that the page can let a picture through in between. */
+export function* waking(strokes, { color = '#1fc59f', kind = 'dino', calm = false, want = null, ink: INK = '#000' } = {}) {
   const B = bodyFromStrokes(strokes.map((s) => s.map(([x, y]) => [x * 300, y * 300])), 0);
+  yield;
   const f = B.fit, q = 1 / (f.k * 300), at = { x: -f.x * q, y: -f.y * q, s: q };
   const points = tidyShape(B.points, 0.1);
   // the sheet's own demonstration (want) keeps its three circles as plain circles: no raised relief over them
@@ -47,7 +49,12 @@ export function wake(strokes, { color = '#1fc59f', kind = 'dino', calm = false, 
     const b = bounds(s);
     return b.big < 0.2 && (b.y0 + b.y1) / 2 > body.y0 + (body.y1 - body.y0) * 0.55;
   });
-  const plan = readCreature(points, eyes ? relief : null, tex, { want });
+  yield;
+  // the drawing first (side on for an animal), then the animal made of it: the same plan as readCreature(..., { want })
+  const animal = !!want && isAnimal(want);
+  let plan = readCreature(points, eyes ? relief : null, tex, { view: animal ? 'side' : null });
+  yield;
+  if (animal) { plan = animalOf(plan, want); yield; }
   const creature = makeCreature(plan, { kind, size: at.s, texture: tex, calm, want, look: want ? undefined : { coat: 2 } });
   return { creature, size: at.s, cx: at.x + creature.ox * at.s, floor: at.y + plan.box.y0 * at.s, plan };
 }

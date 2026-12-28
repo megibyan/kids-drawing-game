@@ -162,7 +162,16 @@ function stopHint() { cancelAnimationFrame(hintRaf); hintRaf = 0; hintT = null; 
 // ---------------------------------------------------------------- the creature
 // World: U css px of the hero are one unit; x = 0 is its middle, y = 0 its top, y up. The plane z = 0 lies on the page.
 let E = null, R = null, T, scene, camera, sun, floorShadow, holder, inner, born = null, world = null, engine = null;
-const load = () => engine || (engine = import('./creature.js').then((m) => { E = m; setup(); return m; }).catch(() => { fail(); return null; }));
+const load = () => engine || (engine = import('./creature.js').then(async (m) => {
+  E = m;
+  await frameGap(); // running the file and opening the graphics are two pieces of work, not one
+  setup();
+  warmUp().catch(() => {}); // only a head start: a real build shows its own failure
+  return m;
+}).catch(() => { fail(); return null; }));
+// heavy work comes in pieces: after a picture has gone to the screen, or when there is nothing else to do
+const frameGap = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+const spare = () => new Promise((done) => (window.requestIdleCallback ? requestIdleCallback(() => done(), { timeout: 500 }) : setTimeout(done, 50)));
 const toWorld = (x, y) => [(x - W / 2) / U, -y / U];
 let eye = { x: 0, y: -4 };
 
@@ -190,18 +199,48 @@ function setup() {
   scene.add(floorShadow, holder);
   camera = new T.PerspectiveCamera();
   size3d();
-  // the shaders are built before anybody has drawn, so that waking up does not stutter
-  const d = E.wake([[[-0.5, -0.5], [0.5, -0.5], [0.4, 0.5], [-0.5, 0.4], [-0.5, -0.5]]], {});
-  scene.add(d.creature.object);
-  d.creature.update(1 / 60);
+}
+// The shaders and the creature code are warmed up before anybody has drawn, piece by piece in spare time. A drawing
+// that is finished sooner does not wait: its own build (prepare) does the same work, and this stops.
+async function warmUp() {
+  const steps = E.waking([[[-0.5, -0.5], [0.5, -0.5], [0.4, 0.5], [-0.5, 0.4], [-0.5, -0.5]]], {});
+  for (let step = { done: false }; !step.done;) {
+    await spare();
+    if (job || born) return;
+    if (line || state === 'drawing') continue; // not under a moving pen
+    step = steps.next();
+    if (step.done) await compile(step.value.creature); // kept alive: every later creature uses its shader programs
+  }
+}
+// Draws a new creature once where nobody sees it, so that its shaders and buffers are not made in its first visible
+// picture. The canvas is wiped in the same task, before the screen gets it.
+async function compile(c) {
+  const all = [];
+  c.object.traverse((o) => all.push([o, o.frustumCulled]));
+  inner.add(c.object);
   look(0);
-  R.compile(scene, camera);
-  d.creature.object.removeFromParent(); // kept alive: every later creature uses its shader programs
+  const ready = R.compileAsync(scene, camera);
+  c.object.removeFromParent();
+  await ready;
+  if (born) return; // somebody is on the canvas by now
+  await frameGap();
+  if (born) return;
+  inner.add(c.object);
+  look(0);
+  const shadow = floorShadow.visible;
+  floorShadow.visible = true;
+  for (const [o] of all) o.frustumCulled = false;
+  R.render(scene, camera);
+  R.clear();
+  for (const [o, was] of all) o.frustumCulled = was;
+  floorShadow.visible = shadow;
+  c.object.removeFromParent();
 }
 function size3d(w = W, h = H) {
   if (!R) return;
   R.setPixelRatio(Math.min(devicePixelRatio || 1, 2, Math.sqrt(5e6 / (w * h))));
   R.setSize(w, h, false);
+  fresh = true; // a new size wipes the canvas: it is drawn again at once
 }
 // a camera whose window on the plane z = 0 is exactly this rectangle, seen from (ex, ey)
 function frustum(x0, x1, y0, y1, ex, ey) {
@@ -283,23 +322,58 @@ function placePad() {
   Object.assign(pad.style, { left: `${r.x0}px`, top: `${r.y0}px`, width: `${r.x1 - r.x0}px`, height: `${r.y1 - r.y0}px` });
 }
 
-async function wakeUp(mine) {
-  state = 'waking';
-  const m = await load();
-  if (!m || !R || mine !== turn) return;
+// The creature for the line on the paper is built during the pause before it wakes, while nothing on the screen moves.
+let job = null;
+function drop() { // a line was added, or the paper cleared: what was being built is not wanted
+  const j = job;
+  job = null;
+  j?.made.then((m) => m?.creature?.dispose());
+}
+function prepare() {
+  drop();
+  const j = job = { turn, who: demo };
   const all = strokes.flat();
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
   for (const [x, y] of all) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const lines = strokes.map((s) => s.map(([x, y]) => toWorld(x, y)));
-  const who = demo;
-  const tone = who ? who.color : COLORS[colour++ % COLORS.length];
-  let made;
-  try { made = E.wake(lines, { color: tone, ink: token('ink'), calm, want: who ? who.want : null }); } catch {
+  Object.assign(j, { x0, x1, y0, y1, tone: j.who ? j.who.color : COLORS[colour % COLORS.length] });
+  const drawn = strokes.map((s) => s.slice());
+  j.made = (async () => {
+    if (!await load() || job !== j || !R) return null;
+    const steps = E.waking(drawn.map((s) => s.map(([x, y]) => toWorld(x, y))), { color: j.tone, ink: token('ink'), calm, want: j.who ? j.who.want : null });
+    let made;
+    try {
+      for (;;) {
+        await frameGap();
+        if (job !== j) return null;
+        const step = steps.next();
+        if (step.done) { made = step.value; break; }
+      }
+    } catch { return { failed: true }; }
+    try { await compile(made.creature); } catch { /* it is compiled when it is first drawn */ }
+    return made;
+  })();
+}
+function wakeSoon(ms) {
+  const mine = turn;
+  prepare();
+  timer = setTimeout(() => wakeUp(mine), ms);
+}
+
+async function wakeUp(mine) {
+  const j = job;
+  if (!j || mine !== turn) return;
+  j.due = true; // its time has come: it only waits for the build
+  const made = await j.made;
+  if (!made || !R || mine !== turn || job !== j) return;
+  job = null;
+  if (made.failed) {
     clear();
     note(text.asleep);
     announce(text.asleep);
     return;
   }
+  const { x0, x1, y0, y1, tone, who } = j;
+  if (!who) colour++;
   const c = made.creature;
   inner.add(c.object);
   const b = born = { c, demo, turn: who ? 0.62 : 0.45, t: 0, box: made.plan.box, floor: made.floor, next: 3.4, spoke: false, drawn: { cx: (x0 + x1) / 2, size: made.size, x: made.cx, floor: made.floor } };
@@ -325,6 +399,7 @@ async function wakeUp(mine) {
   placePad();
   layout();
   floorShadow.visible = true;
+  stir();
   run();
   later();
 }
@@ -349,9 +424,21 @@ function life(b) { // what it does by itself: soft, one thing at a time, never a
   b.next = b.t + rand(2.2, 4.2);
 }
 
+// Breathing, blinking and a turned head are slow: when nothing else moves, they are drawn thirty times a second.
+// Anything that travels, jumps or answers a hand, and the second or so after, is drawn in every frame.
+let stirred = 0, fresh = true, seen = true;
+function stir(ms = 1500) { stirred = Math.max(stirred, performance.now() + ms); }
+function quiet(b, now) {
+  const c = b.c, t = trip;
+  if (fresh || now < stirred || b.t < 2.6 || c.act || c.go || c.air || c.speed > 0.05) return false;
+  return !t || (t.k >= 1 && !(t.walking > 0) && !t.enter && !t.sunk && Math.abs((t.low || 0) - t.sink) < 0.01);
+}
+new IntersectionObserver((list) => { seen = list[list.length - 1].isIntersecting; if (seen) { fresh = true; run(); } }).observe(gl);
+
 function frame(now) {
   raf = 0;
   if (!born || !R) return;
+  if (!calm && now - last < 30 && quiet(born, now)) return run();
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   const b = born, c = b.c, before = b.t;
@@ -393,7 +480,7 @@ function frame(now) {
   sun.target.position.set(c.x, b.floor, 0);
   Object.assign(sun.shadow.camera, { left: -reach * 1.4, right: reach * 1.4, top: reach * 1.4, bottom: -reach * 1.4, near: 0.1, far: reach * 8 });
   sun.shadow.camera.updateProjectionMatrix();
-  R.render(scene, camera);
+  if (seen && !(trip && trip.sunk > 0.98)) { R.render(scene, camera); fresh = false; } // not where nobody can see it
   if (!calm) run();
 }
 function run() { if (!raf && born) raf = requestAnimationFrame(frame); }
@@ -668,11 +755,13 @@ function move() {
 hit.addEventListener('click', () => born && poke());
 let pending = 0;
 const later = () => { if (!pending) pending = requestAnimationFrame(() => { pending = 0; move(); }); };
-addEventListener('scroll', later, { passive: true });
+addEventListener('scroll', () => { stir(); later(); }, { passive: true });
+addEventListener('resize', () => stir());
 
 // ---------------------------------------------------------------- hands
 function clear() {
   turn++;
+  drop();
   clearTimeout(timer);
   cancelAnimationFrame(demoRaf);
   demo = null;
@@ -725,9 +814,11 @@ function poke() { // the one thing that answers the visitor
   const [name, o] = TRICKS[trick++ % TRICKS.length];
   born.c.wish(name, o && trip?.small ? { h: 0.12 } : o); // on a phone's floor it jumps lower
   born.next = born.t + rand(3, 4);
+  stir();
   run();
 }
 function begin(p, id) {
+  drop();
   strokes.push([p]);
   line = { id, s: strokes[strokes.length - 1] };
   state = 'drawing';
@@ -740,7 +831,8 @@ pad.addEventListener('pointerdown', (e) => {
   touched = true;
   load();
   if (born) { if (onCreature(e)) poke(); return; }
-  if (demo || state === 'waking') clear(); // the visitor's own line comes first
+  if (R && job?.due && !job.who) return; // theirs is just getting up: a touch now does not undo it
+  if (demo) clear(); // the visitor's own line comes first
   clearTimeout(timer);
   pad.setPointerCapture(e.pointerId);
   begin(at(e), e.pointerId);
@@ -761,8 +853,7 @@ function lift(e) {
   const length = strokes.flat().reduce((a, p, i, l) => a + (i ? Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) : 0), 0);
   if (length < 60) { clear(); note(text.short); announce(text.short); return; }
   state = 'waiting';
-  const mine = turn;
-  timer = setTimeout(() => wakeUp(mine), 900); // time for a spot or a tail
+  wakeSoon(900); // time for a spot or a tail
 }
 pad.addEventListener('pointerup', lift);
 pad.addEventListener('pointercancel', lift);
@@ -797,7 +888,7 @@ function selfDraw() {
   let i = 0, t = 0, then = 0;
   const mine = turn;
   state = 'drawing';
-  if (calm) { strokes = todo; paint(); timer = setTimeout(() => wakeUp(mine), 600); return; }
+  if (calm) { strokes = todo; paint(); wakeSoon(600); return; }
   const step = (now) => {
     if (mine !== turn) return;
     t += (Math.min(0.05, (now - (then || now)) / 1000) * hurry) / took[i];
@@ -807,7 +898,7 @@ function selfDraw() {
     paint();
     if (t >= 1) { i++; t = 0; }
     if (i < todo.length) demoRaf = requestAnimationFrame(step);
-    else timer = setTimeout(() => wakeUp(mine), 250 / hurry);
+    else wakeSoon(250 / hurry);
   };
   demoRaf = requestAnimationFrame(step);
 }
