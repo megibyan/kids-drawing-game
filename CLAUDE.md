@@ -17,6 +17,8 @@ A children's game for iPhone and iPad. Status: four worlds in TestFlight from bu
 | Any change beyond one small file | `dev-pipeline` |
 | Commit, sync, conflicts | `git-sync` |
 | Before merging something risky | `adversarial-change-review` |
+| Promoting the game on YouTube and Instagram (rules, plan, posting, measuring) | `promoting-to-parents`; the clips come from `promo-clips`; the agent `social-channel-manager` runs both |
+| App Store page audit, featuring nomination, launch list, press kit, review replies | `aso`, `app-store-featured`, `app-launch`, `press-and-pr`, `review-management` (each defers to `promoting-to-parents`) |
 
 **Project choices that override the skills**
 - Owner's registries: use `docs/games-made.md` and `docs/styles-used.md`, not `~/.kids-game-skills/`.
