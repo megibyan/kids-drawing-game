@@ -35,3 +35,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Testing purchases without paying](testing-purchases.md): which store answers, and why no answer is not a no
 - [A recorded voice from a speech service](recorded-voice-from-a-speech-service.md): listen to every number, cut at breaths, one open licence question
 - [Fewer buttons on a phone, and a star that says what they do](fewer-buttons-and-a-helper.md): the folder, the names, what tests must leave out
+- [A website page is not one file, and a test is not a visitor's hand](a-website-page-is-not-one-file.md): fingerprinted files, trackpad momentum, measured room, a page that grows

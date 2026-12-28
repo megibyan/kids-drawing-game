@@ -1,5 +1,5 @@
-// The home page as scenes: each slides over the one before with a drawn edge, while that one sinks back. Scrolling is
-// the browser's own and is never held back; after a wheel or a key has come to rest the page glides on to the next scene
+// The home page as scenes: each slides over the one before with a drawn edge, while that one sinks back. A wheel or
+// trackpad gesture glides to the next scene, one for each gesture; after a key has come to rest the page does the same
 // (no CSS snapping: a wheel could not leave a scene with it). Without this file (or with less motion asked for) it is a page.
 const root = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -80,13 +80,14 @@ addEventListener('focusin', (e) => {
   }
 });
 // ---------------------------------------------------------------- the settle
-// Scrolling is the browser's own, never held back or moved while the visitor scrolls. Once it has come to rest after a
-// wheel or a key, and only then, the page glides on to the next scene in that direction. A finger is left alone: a swipe
-// is already a flick with its own momentum. Scenes taller than the screen are read freely.
+// Keys and the scrollbar scroll the browser's own way; once that has come to rest after a key, the page glides on to the
+// next scene in that direction. The wheel is taken over (below): a trackpad's momentum would otherwise carry the page
+// past a scene, and settling from there would send it on to the one after. A finger is left alone: a swipe is already a
+// flick with its own momentum. Scenes taller than the screen are read freely.
 const coarse = matchMedia('(pointer: coarse)');
 const QUIET = 200; // ms without a wheel tick or a key before the page may move: longer than the gap between two ticks
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
-let base = scrollY, input = null, inputAt = 0, down = false, going = null, glidedTo = 0, wait = 0, idle = 0;
+let base = scrollY, input = null, inputAt = 0, down = false, going = null, goal = 0, glidedTo = 0, gesture = null, wait = 0, idle = 0;
 function places() { // the stops, and the stretches that scroll freely
   const stops = [], free = [], h = innerHeight, max = root.scrollHeight - h;
   let y = scenes[0].parentElement.offsetTop;
@@ -123,6 +124,7 @@ function settle() {
 // The glide is stepped here, not handed to scrollTo({behavior: 'smooth'}): Chrome swallowed a wheel tick that arrived
 // during one (measured), and the visitor's own scroll has to win from the first tick.
 function glide(to) {
+  goal = to;
   const from = glidedTo = scrollY, ms = clamp(260 + Math.abs(to - from) * 0.45, 300, 720);
   let t0 = 0;
   const step = (now) => {
@@ -146,9 +148,57 @@ function took(how) { // the visitor's hand: a glide under way is given up at onc
     going = null;
     base = glidedTo; // not scrollY: the tick that took over may have moved the page already
   }
-  if (how === 'wheel' || how === 'key') input = how;
+  if (how === 'wheel' || how === 'key') input = how; // 'wheel': one that was left to the browser
 }
-addEventListener('wheel', (e) => { if (!e.ctrlKey && e.deltaY) took('wheel'); }, { passive: true });
+// One gesture is one run of wheel events: a notch, or a swipe with all the momentum that follows it. It moves the page
+// by one stop, and the rest of the run is swallowed. A new one begins after a pause, on turning round, on a fresh push
+// while the momentum of the last is dying away, or when a wheel simply keeps turning. Every event is held back from the
+// first: a browser may not let a later one of a run be cancelled if the first was not.
+function wheel(e) {
+  if (e.ctrlKey || !e.deltaY) return; // a pinch, or sideways
+  if (calm || coarse.matches || !e.cancelable || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || e.target.closest?.('.langs ul')) { took('wheel'); return; }
+  e.preventDefault();
+  const now = e.timeStamp, dir = Math.sign(e.deltaY), g = gesture; // when it happened, not when the page got to it
+  const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1); // lines, pages: in px
+  // a push is three rises running (one event that the browser made of two is not), once the momentum is below half
+  const rises = g && size > g.last ? g.rises + 1 : 0, from = g && (g.rises ? g.from : g.last);
+  const again = g && g.stepped !== null && now - g.stepped >= 250 &&
+    ((g.faded && rises >= 3 && size >= Math.max(12, 2 * from)) || (now - g.stepped >= 900 && size >= 60 && size >= 0.9 * g.peak));
+  if (!g || now - g.at >= QUIET || dir !== g.dir || again) gesture = { dir, peak: size, faded: false, rises: 0, from: size, sum: 0, stepped: null };
+  else {
+    g.peak = Math.max(g.peak, size);
+    g.faded ||= size < g.peak / 2 && size < g.last;
+    g.rises = rises;
+    g.from = from;
+  }
+  const it = gesture;
+  it.at = now;
+  it.last = size;
+  input = null; // nothing is left for the settle to do
+  clearTimeout(wait);
+  if (it.stepped !== null) return;
+  const { stops, free } = places();
+  // a swipe on top of a glide the same way counts on from where that one is going
+  const y = going !== null && Math.sign(goal - scrollY) === dir ? goal : scrollY;
+  const read = free.find(([a, b]) => (dir > 0 ? y >= a - 2 && y < b - 2 : y <= b + 2 && y > a + 2));
+  let to;
+  if (read) { // inside a scene taller than the screen: it follows the wheel, and stops at the scene's end
+    const end = dir > 0 ? read[1] : read[0];
+    to = dir > 0 ? Math.min(end, y + size) : Math.max(end, y - size);
+    if (to === end) it.stepped = now;
+  } else {
+    it.sum += size;
+    if (it.sum < innerHeight * 0.06) return; // a touch is not a swipe
+    it.stepped = now;
+    to = dir > 0 ? stops.find((s) => s > y + 2) : stops.findLast((s) => s < y - 2);
+    if (to === undefined) return;
+  }
+  if (going !== null) { cancelAnimationFrame(going); going = null; }
+  base = to;
+  if (read) scrollTo({ top: to, behavior: 'instant' });
+  else glide(to);
+}
+addEventListener('wheel', wheel, { passive: false });
 addEventListener('keydown', (e) => {
   if (!SCROLL_KEYS.has(e.key) || e.altKey || e.ctrlKey || e.metaKey || (e.key === ' ' && e.target.closest?.('button, #pad'))) return;
   took('key');
