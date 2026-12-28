@@ -9,7 +9,8 @@ Rules: `.claude/skills/promoting-to-parents/SKILL.md`. Setup kit: [setup.md](set
 | Dedicated YouTube channel and Instagram account | Wanted; the owner signs up by hand |
 | Which Google account | A new one, used only for the game (2026-12-28) |
 | Which Instagram account | A new one, signed up with the address of that Google account, linked to nothing private (2026-12-28) |
-| Language of the first batch | Not answered |
+| Name of the channel and the account | Wakey Doodle, handle candidates as in the setup kit (2026-12-28) |
+| Language of the first batch | English follows from the name; the owner was asked about the name, not about the clips |
 | Number of clips | Not answered (the films held two clips without a repeated picture on 2026-12-28; the plan asks for eight) |
 
 ## Shape of the first batch

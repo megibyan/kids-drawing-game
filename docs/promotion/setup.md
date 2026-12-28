@@ -6,7 +6,7 @@ Marks in the checklist: **checked** = a primary page was read for the fact; **se
 
 ## 1. Names and handles
 
-One language must be picked for the name before sign-up. It follows the open question "language of the first batch".
+The owner chose the English name on 2026-12-28: use the first row. The German row is kept for the German text and clips.
 
 | Answer | Channel and account name | Handle, in order of preference |
 |---|---|---|
@@ -145,7 +145,6 @@ No Google Cloud project and no Meta developer app is needed for uploading by han
 
 ## 6. Still open
 
-- Language of the first batch: English or German.
 - Impressum page.
 - App Store campaign links (`youtube`, `instagram`).
 - Number of clips: eight planned, the films held two on 2026-12-28.
