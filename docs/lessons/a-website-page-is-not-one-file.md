@@ -18,6 +18,9 @@ Four faults on wakeydoodle.com on 2026-12-28 that every check of mine had passed
 - **The page grows after the first scroll.** Once a creature comes along the tour gets its length, so a link from the top to a
   later scene is aimed at where the scene was and stops short. `tabs.js` looks again when the travelling has stopped. A scene that
   stays put while the next slides over it cannot be a link's target either: it is "already here"; "#top" names no element on purpose.
+- **A robots rule is a prefix.** `Disallow: /e` would have shut search engines out of all of `/es/`; the counter's address is `/e$`.
+- **Cloudflare does not apply `_headers` or `_redirects` to what a worker returns** (its documents; not yet seen on the live site).
+  `_routes.json` keeps the worker to the pages, and `build.mjs` hands it the `_headers` rules from the same list.
 
 **Why:** all four were found by the owner or by looking at a size nobody had opened, after "42 page views without errors".
 Chromium on a Mac with synthetic notches is one hand on one screen with an empty cache.

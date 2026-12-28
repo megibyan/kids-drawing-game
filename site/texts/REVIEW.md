@@ -103,3 +103,15 @@ Also check on every language: the iOS names in the help page (Apple Account, Set
 | helpTopics.2 | When something goes wrong | Wenn etwas nicht klappt | Quand quelque chose cloche | Quando qualcosa non va | Cuando algo falla | Если что-то не так | 遇到问题时 |
 | helpTopics.3 | Little tasks | Kleine Aufgaben | Les petites questions | I piccoli compiti | Las pequeñas tareas | Маленькие задания | 小任务 |
 | helpTopics.4 | Devices and pictures | Geräte und Bilder | Appareils et images | Dispositivi e immagini | Dispositivos e imágenes | Устройства и картинки | 设备与图片 |
+
+## Privacy pages: new text (2026-12-28), machine-made and unreviewed
+
+No native speaker and no lawyer has read any of it. It was translated from the English text by a language model.
+
+| Where | Languages | What | Look for |
+|---|---|---|---|
+| `PRIVACY.md`, the points "Children" and "Your rights" | fr, it, es, ru, zh | translations of the English sections of the same names | legal wording; the names of the laws |
+| `build.mjs`, `WEBSITE` | fr, it, es, ru, zh | the whole section "This website" | legal basis, "three months", what is counted, "Global Privacy Control" and "Do Not Track" |
+| `build.mjs`, `WEBSITE` | en, de | the new sentences about counting (`nocookie`, `count`, `events`, `terms`) | whether they say exactly what `worker.js` and `count.js` do |
+
+The app's own short policy (`prototype/privacy.js`) was not changed: it has no "Children" or "Your rights" point.

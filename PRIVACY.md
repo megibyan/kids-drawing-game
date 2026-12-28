@@ -160,9 +160,11 @@ Version courte ; la version anglaise donne tous les détails.
 - **Sur l'appareil :** dessins, photos posées sur un dessin, cartes, pièces de théâtre, compteurs de jeu, tranche d'âge et réglages. Les enregistrements de la voix ne quittent jamais l'appareil.
 - **Miroir magique :** seulement avec l'accord d'un adulte. L'appareil analyse lui-même les images de la caméra ; elles ne sont ni gardées ni envoyées. Il reste l'apparence de la poupée (couleurs, coiffure, quelques nombres pour la forme du visage). Personne n'est identifié.
 - **iCloud :** désactivé au départ. Si vous l'activez, une copie des créations va dans la base privée de votre propre iCloud. Nous n'y avons pas accès. Les sauvegardes de votre appareil contiennent aussi les données de l'app, sauf la voix.
-- **Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis ouvrez Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.
 - **Achats :** Apple s'en charge. Nous ne voyons ni votre nom, ni vos données de paiement, ni qui a acheté quoi, seulement le total des ventes. L'appareil retient quels mondes sont ouverts.
 - **Apple** peut nous montrer des statistiques générales et, si vous l'avez accepté dans les réglages de l'appareil, des rapports de plantage.
+- **Enfants :** l’app est faite pour les enfants et conçue pour n’avoir besoin d’aucune donnée personnelle. Nous n’en recevons aucune d’eux, n’en vendons aucune et n’en partageons aucune. Derrière la roue dentée, et avant le miroir magique ou un enregistrement de voix, un adulte doit appuyer longuement.
+- **Supprimer :** supprimez l'app. Pour iCloud, désactivez-le d'abord dans l'app sur chaque appareil, puis ouvrez Réglages, votre nom, iCloud, stockage, choisissez l'app et supprimez ses données. Les cartes enregistrées sont dans vos photos.
+- **Vos droits :** des lois comme le RGPD et le COPPA vous donnent des droits, par exemple consulter et supprimer des données. Nous n’avons aucune donnée sur vous ou votre enfant : nous n’avons donc rien à montrer, corriger ou effacer ; tout est entre vos mains, sur votre appareil et dans votre iCloud. Vous pouvez aussi saisir votre autorité de protection des données.
 - **Questions :** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). N'écrivez que le nécessaire, et rien sur votre enfant.
 
 ## Italiano
@@ -173,9 +175,11 @@ Versione breve; quella inglese contiene tutti i dettagli.
 - **Sul dispositivo:** disegni, foto messe su un disegno, cartoline, spettacoli, contatori di gioco, fascia d'età e impostazioni. Le registrazioni della voce non lasciano mai il dispositivo.
 - **Specchio magico:** solo con il permesso di un adulto. È il dispositivo stesso ad analizzare le immagini della fotocamera; non vengono conservate né inviate. Resta l'aspetto della bambola (colori, capelli, alcuni numeri per la forma del viso). Nessuno viene identificato.
 - **iCloud:** disattivato all'inizio. Se lo attivi, una copia delle creazioni va nel database privato del tuo iCloud. Noi non vi abbiamo accesso. Anche i backup del dispositivo contengono i dati dell'app, tranne la voce.
-- **Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi apri Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.
 - **Acquisti:** li gestisce Apple. Non vediamo il tuo nome, i dati di pagamento o chi ha comprato qualcosa, solo il totale delle vendite. Il dispositivo ricorda quali mondi sono aperti.
 - **Apple** può mostrarci statistiche generali e, se lo hai accettato nelle impostazioni del dispositivo, rapporti sugli arresti anomali.
+- **Bambini:** l’app è fatta per i bambini ed è costruita per non avere bisogno di dati personali. Non ne riceviamo da loro, non ne vendiamo e non ne condividiamo. Dietro l’ingranaggio, e prima dello specchio magico o di una registrazione della voce, un adulto deve tenere premuto.
+- **Eliminare:** elimina l'app. Per iCloud, disattivalo prima nell'app su ogni dispositivo, poi apri Impostazioni, il tuo nome, iCloud, spazio, scegli l'app ed elimina i dati. Le cartoline salvate sono nelle tue foto.
+- **I tuoi diritti:** leggi come il GDPR e il COPPA ti danno dei diritti, per esempio vedere e cancellare i dati. Non abbiamo dati su di te o sul tuo bambino, quindi non c’è nulla che possiamo mostrare, correggere o cancellare: controlli tutto tu, sul tuo dispositivo e nel tuo iCloud. Puoi anche presentare reclamo all’autorità per la protezione dei dati.
 - **Domande:** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Scrivi solo il necessario e nulla sul tuo bambino.
 
 ## Español
@@ -186,9 +190,11 @@ Versión breve; la inglesa contiene todos los detalles.
 - **En el dispositivo:** dibujos, fotos puestas en un dibujo, tarjetas, obras de teatro, contadores de juego, grupo de edad y ajustes. Las grabaciones de voz nunca salen del dispositivo.
 - **Espejo mágico:** solo con permiso de un adulto. El propio dispositivo analiza las imágenes de la cámara; no se guardan ni se envían. Queda el aspecto del muñeco (colores, peinado, algunos números sobre la forma de la cara). No se identifica a nadie.
 - **iCloud:** desactivado al principio. Si lo activas, una copia de las creaciones va a la base de datos privada de tu propio iCloud. No tenemos acceso. Las copias de seguridad del dispositivo también incluyen los datos de la app, salvo la voz.
-- **Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego abre Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.
 - **Compras:** las gestiona Apple. No vemos tu nombre, tus datos de pago ni quién ha comprado algo, solo el total de ventas. El dispositivo recuerda qué mundos están abiertos.
 - **Apple** puede mostrarnos estadísticas generales y, si lo aceptaste en los ajustes del dispositivo, informes de fallos.
+- **Niños:** la app está hecha para niños y diseñada para no necesitar datos personales. No recibimos ninguno de ellos, no vendemos ni compartimos ninguno. Detrás del engranaje, y antes de usar el espejo mágico o grabar la voz, un adulto tiene que mantener pulsado.
+- **Eliminar:** elimina la app. Para iCloud, desactívalo antes en la app en cada dispositivo; luego abre Ajustes, tu nombre, iCloud, almacenamiento, elige la app y elimina sus datos. Las tarjetas guardadas están en tus fotos.
+- **Tus derechos:** leyes como el RGPD y la COPPA te dan derechos, por ejemplo ver y borrar datos. No tenemos datos sobre ti ni sobre tu hijo o hija, así que no hay nada que podamos mostrar, corregir o borrar; tú controlas todo en tu dispositivo y en tu iCloud. También puedes reclamar ante tu autoridad de protección de datos.
 - **Preguntas:** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Escribe solo lo necesario y nada sobre tu hijo o hija.
 
 ## Русский
@@ -199,9 +205,11 @@ Versión breve; la inglesa contiene todos los detalles.
 - **На устройстве:** рисунки, фото на рисунках, открытки, спектакли, счётчики игры, возрастная группа и настройки. Записи голоса никогда не покидают устройство.
 - **Волшебное зеркало:** только с разрешения взрослого. Изображения с камеры анализирует само устройство; они не сохраняются и не отправляются. Остаётся вид куклы (цвета, причёска, несколько чисел о форме лица). Личность не определяется.
 - **iCloud:** изначально выключен. Если вы его включите, копия созданного хранится в закрытой базе вашего собственного iCloud. У нас нет к ней доступа. Резервные копии устройства тоже содержат данные приложения, кроме голоса.
-- **Удаление:** удалите приложение. Для iCloud сначала выключите его в приложении на каждом устройстве, затем откройте Настройки, своё имя, iCloud, хранилище, выберите приложение и удалите его данные. Сохранённые открытки лежат в ваших фото.
 - **Покупки:** их проводит Apple. Мы не видим ни вашего имени, ни платёжных данных, ни того, кто что купил, — только общую сумму продаж. Устройство помнит, какие миры открыты.
 - **Apple** может показывать нам общую статистику и, если вы согласились в настройках устройства, отчёты о сбоях.
+- **Дети:** приложение сделано для детей и устроено так, что ему не нужны персональные данные. Мы не получаем их от детей, не продаём и никому не передаём. Чтобы открыть настройки за шестерёнкой и перед использованием волшебного зеркала или записи голоса взрослый должен нажать и удерживать.
+- **Удаление:** удалите приложение. Для iCloud сначала выключите его в приложении на каждом устройстве, затем откройте Настройки, своё имя, iCloud, хранилище, выберите приложение и удалите его данные. Сохранённые открытки лежат в ваших фото.
+- **Ваши права:** такие законы, как GDPR и COPPA, дают вам права, например видеть и удалять данные. У нас нет данных о вас или вашем ребёнке, поэтому нам нечего показывать, исправлять или удалять: всем управляете вы — на своём устройстве и в своём iCloud. Вы также можете подать жалобу в орган по защите данных.
 - **Вопросы:** [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Пишите только необходимое и ничего о вашем ребёнке.
 
 ## 简体中文
@@ -212,7 +220,9 @@ Versión breve; la inglesa contiene todos los detalles.
 - **保存在设备上：** 图画、放在图画上的照片、卡片、小剧、游戏计数、年龄段和设置。录音绝不会离开设备。
 - **魔镜：** 只有在家长许可后才能使用。相机画面由设备自己分析，不保存，也不发送。留下的只是娃娃的样子（颜色、发型和几个描述脸形的数字）。不会识别任何人的身份。
 - **iCloud：** 默认关闭。开启后，作品的副本会保存在您自己 iCloud 的私有数据库中，我们无法访问。设备备份也会包含本应用的数据，但不含录音。
-- **删除：** 删除本应用即可。如需删除 iCloud 中的副本，请先在每台设备的应用内关闭 iCloud，再打开“设置”，轻点您的姓名、iCloud、储存空间，选择本应用并删除数据。已保存的卡片在您的照片中。
 - **购买：** 由 Apple 处理。我们看不到您的姓名、付款信息，也不知道是谁购买的，只能看到总销量。设备会记住哪些世界已解锁。
 - **Apple** 可能向我们提供总体统计数据；如果您在设备设置中同意，还会提供崩溃报告。
+- **儿童：** 本应用是为儿童制作的，设计上不需要任何个人数据。我们不从儿童处接收任何数据，也不出售或分享任何数据。进入齿轮后面的设置，以及使用魔镜或录音之前，需要由成年人长按。
+- **删除：** 删除本应用即可。如需删除 iCloud 中的副本，请先在每台设备的应用内关闭 iCloud，再打开“设置”，轻点您的姓名、iCloud、储存空间，选择本应用并删除数据。已保存的卡片在您的照片中。
+- **您的权利：** GDPR、COPPA 等法律赋予您一些权利，例如查看和删除数据。我们没有关于您或您孩子的任何数据，因此没有可展示、更正或删除的内容；一切都由您在自己的设备和 iCloud 中掌控。您也可以向数据保护机构投诉。
 - **问题：** [support@wakeydoodle.com](mailto:support@wakeydoodle.com)。请只写必要的内容，不要写任何有关您孩子的信息。

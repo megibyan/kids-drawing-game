@@ -1,7 +1,7 @@
 # Website: wakeydoodle.com
 
-The marketing site in the app’s seven languages (en, de, fr, it, es, ru, zh): home, privacy and help in each. No cookies, no analytics, no embeds, nothing loaded from another host.
-The home page runs scripts, all served from this site. What is drawn stays in the browser. The only thing stored is the language chosen in the menu (`localStorage`, key `lang`). The other pages run `lang.js` alone.
+The marketing site in the app’s seven languages (en, de, fr, it, es, ru, zh): home, privacy and help in each. No cookies, no third-party analytics, no embeds, nothing loaded from another host. The site counts visits itself (see “Counting”).
+The home page runs scripts, all served from this site. What is drawn stays in the browser. The only thing stored is the language chosen in the menu (`localStorage`, key `lang`). The other pages run `lang.js` and `count.js`.
 Without scripts, without WebGL or with reduced motion the home page is a plain page with a still of the dinosaur.
 
 | Script | What it does |
@@ -10,6 +10,7 @@ Without scripts, without WebGL or with reduced motion the home page is a plain p
 | `boot.js` | in the head: hides the still where the first screen can be drawn on, so it does not flash |
 | `stage.js` | the paper, the line, the creature, and its walk down the page (one canvas; no pointer tracking) |
 | `scenes.js` | scenes that slide over each other with a drawn edge, and the six-point tour. Scrolling is never intercepted; after a wheel or key scroll comes to rest the page glides on to the next scene (not on touch screens) |
+| `count.js` | on every page: tells the counter what only the browser knows (see “Counting”) |
 | `doodle.js` | the six creatures that draw themselves (random, never the same twice in a row). Look at a new one awake, at both sizes, before adding it |
 | `creature.js` (built) | the game's own line-to-creature code with three.js |
 
@@ -24,6 +25,7 @@ python3 -I -m http.server 8000 --bind 127.0.0.1 --directory site/out   # look at
 
 The pages use addresses from the root (`/privacy/`), so look at them through a server, not as files.
 `--local=FILE` reads another local file and `--out=DIR` writes elsewhere: to try a state without touching the real one.
+`--no-events` leaves out `count.js`, its permission in the pages’ policy and its sentence on the privacy pages.
 
 The build needs Node, and esbuild and three.js from `prototype/node_modules`; without them it stops with a message.
 It bundles `creature/wake.js` with the game's own line-to-creature code from `prototype/` into `out/creature.js`.
@@ -46,10 +48,33 @@ The help and privacy pages are one system: a band, then sections closed until as
 
 ## For search engines
 
-The build writes `sitemap.xml`, `robots.txt`, `404.html` and `_headers`, and structured data (`WebSite`) into `/`.
+The build writes `sitemap.xml`, `robots.txt` (shuts out `/go/` and `/e$`), `404.html` and `_headers`, and structured data (`WebSite`) into `/`.
 `site/lastmod.json` (in git) holds a fingerprint and a day per page, for the sitemap's `lastmod`: a release build from the owner's own local file moves the day when a page's words change. Commit it with the change.
 
+## Counting
+
+No third party, no cookie, no identifier, no stored IP address or User-Agent. Data points go to Cloudflare Workers Analytics Engine (kept three months).
+**Not yet run on Cloudflare**: everything here is tested on the Mac with a made-up counter only.
+
+| Part | What it does |
+|---|---|
+| `worker.js` → `out/_worker.js` | counts page views, `/yt` `/ig` `/qr` (profile bios and printed codes; all lead to `/`) and taps through `/go/appstore` (the badge and its QR code point there). Takes `count.js`’s messages at `POST /e`. The data layout is at the top of the file |
+| `count.js` | says `drew`, `scene`, `fx`, `social`, `lang`. Social and language taps it sees itself; the rest of the site says the others with `document.dispatchEvent(new CustomEvent('wd:count', { detail: { name, value } }))`. The allowed values are `EVENTS` in `build.mjs` |
+| `_routes.json` | the worker runs for the pages, `/go/*`, `/yt`, `/ig`, `/qr`, `/e`; all else is a plain file |
+| `tools/stats.mjs` | prints the numbers: `node site/tools/stats.mjs 30` |
+
+Not counted: Global Privacy Control, Do Not Track, prefetches, robots, `HEAD`, any host but `wakeydoodle.com` (so no `*.pages.dev` preview).
+iPads that present themselves as Macs are counted as computers.
+
+Once, in the Cloudflare dashboard (the account’s owner): the Pages project → Settings → Bindings → add **Analytics Engine**, variable `STATS`, a dataset name; then upload again. Without the binding the site works and nothing is counted.
+
+`stats.mjs` takes these from the environment only; put none of them in a file here: `CF_ACCOUNT_ID`, `CF_AE_DATASET` (the dataset name), `CF_API_TOKEN` (permission “Account Analytics: Read”).
+
+Tests: `node --test site/worker.test.mjs site/tools/stats.test.mjs`.
+
 ## The two store states
+
+With an address, the badge and its QR code lead to `/go/appstore`, which the worker forwards (a plain local server answers 404 there).
 
 | `appStoreUrl` | Release build | Preview |
 |---|---|---|
