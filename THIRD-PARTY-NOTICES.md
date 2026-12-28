@@ -12,6 +12,14 @@ The rest of this repository is not open source, see [LICENSE](LICENSE). The mate
 | [YouTube Agent Skill (Jakeschincariol)](docs/licenses/YouTube-Agent-Skill-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/yt-retention`, changed | MIT |
 | [ASO Skills (appeeky)](docs/licenses/ASO-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/app-store-featured`, `app-launch`, `press-and-pr`, `review-management`, changed | MIT |
 | [Marketing Skills (coreyhaines31)](docs/licenses/Marketing-Skills-LICENSE.txt) (developer guidance, not in the app) | `.claude/skills/aso`, changed | MIT |
+| [Impeccable (pbakaus)](.claude/skills/web-art-direction/LICENSE), [notice](.claude/skills/web-art-direction/NOTICE.md) (developer guidance, not in the app) | `.claude/skills/web-art-direction`, changed | Apache-2.0 |
+| [GSAP Skills (greensock)](.claude/skills/web-gsap/LICENSE) (developer guidance, not in the app) | `.claude/skills/web-gsap`, changed | MIT |
+| [Lenis skill (darkroom.engineering)](.claude/skills/web-smooth-scroll/LICENSE) (developer guidance, not in the app) | `.claude/skills/web-smooth-scroll`, changed | MIT |
+| [three.js Skills (CloudAI-X)](.claude/skills/web-threejs/LICENSE-CloudAI-X) (developer guidance, not in the app) | `.claude/skills/web-threejs`, changed | MIT |
+| [three.js Skills (gokberknur)](.claude/skills/web-threejs/LICENSE-gokberknur) (developer guidance, not in the app) | `.claude/skills/web-threejs/references/visual-quality*`, changed | MIT |
+| [Marketing Skills (coreyhaines31)](.claude/skills/web-copywriting/LICENSE) (developer guidance, not in the app) | `.claude/skills/web-landing-cro`, `web-copywriting`, changed | MIT |
+| [Web Quality Skills (addyosmani)](.claude/skills/web-quality-audit/LICENSE) (developer guidance, not in the app) | `.claude/skills/web-quality-audit`, changed | MIT |
+| [Jury (juliobsz)](.claude/skills/web-design-jury/LICENSE) (developer guidance, not in the app) | `.claude/skills/web-design-jury`, changed | MIT |
 
 The spoken questions and numbers (`ios/App/voices`) were made with AI, once, before the game was built. The game does not contact any speech service.
 
