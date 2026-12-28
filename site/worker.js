@@ -143,11 +143,12 @@ async function answer(request, env) {
   const page = CONFIG.pages.includes(path) && (response.status === 304
     || (response.status === 200 && (response.headers.get('content-type') || '').startsWith('text/html')));
   if (get && page && navigation(request) && counted(request, url)) count(env, request, 'view', { path });
-  return withHeaders(response, url);
+  return response;
 }
 
 export default {
   async fetch(request, env) {
-    try { return await answer(request, env); } catch { return env.ASSETS.fetch(request); }
+    // the rules of _headers go on every answer of the worker, its redirects and the event's 204 included
+    try { return withHeaders(await answer(request, env), new URL(request.url)); } catch { return env.ASSETS.fetch(request); }
   },
 };

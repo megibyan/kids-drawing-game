@@ -387,14 +387,20 @@ test('the built site', async (t) => {
   });
   await t.test('the built worker has the rules of _headers', async () => {
     assert.match(b.read('_headers'), /pages\.dev\/\*\n  X-Robots-Tag: noindex/);
+    assert.match(b.read('_headers'), /^\/\*\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  Permissions-Policy: [^\n]+\n  Cross-Origin-Opener-Policy: same-origin\n/);
     const built = (await importText(b.read('_worker.js'))).default;
+    for (const path of ['/', '/de/', '/yt']) {
+      const h = (await built.fetch(request(path), env())).headers;
+      assert.equal(h.get('strict-transport-security'), 'max-age=31536000', path);
+      assert.equal(h.get('x-frame-options'), 'DENY', path);
+    }
     for (const host of ['wakey.pages.dev', 'abc.wakey.pages.dev'])
       assert.equal((await built.fetch(request('/', { host }), env())).headers.get('x-robots-tag'), 'noindex', host);
   });
-  await t.test('fallbacks in _redirects, _headers as before', () => {
+  await t.test('fallbacks in _redirects, and the whole of _headers', () => {
     assert.match(b.read('_redirects'), new RegExp(`^/go/appstore ${STORE} 302$`, 'm'));
     assert.match(b.read('_redirects'), /^\/yt \/ 302$/m);
-    assert.equal(b.read('_headers'), '/fonts/bricolage.*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n');
+    assert.equal(b.read('_headers'), '/*\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n  Cross-Origin-Opener-Policy: same-origin\n\n/fonts/bricolage.*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n');
   });
   await t.test('ten privacy sections in every language, and no more “no analytics”', () => {
     for (const code of LANGS) {

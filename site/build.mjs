@@ -470,7 +470,7 @@ ${store(lang)}
 </div>
 </section>
 ${/* "#top" names no element on purpose: scenes.js takes it for the first screen, and without it a browser goes to the top. */ ''}<nav class="tabs" aria-label="${esc(h.tabsLabel)}">
-${['top', ...SCENES].map((id, i) => `<a href="#${id}"><span>${h.tabs[i]}</span></a>`).join('\n')}
+${['top', ...SCENES].map((id, i) => `<a href="#${id}" aria-label="${esc(h.tabs[i])}"><span aria-hidden="true">${h.tabs[i]}</span></a>`).join('\n')}
 </nav>`;
 }
 
@@ -892,7 +892,11 @@ ${alternates(p.key).map(([tag, url]) => `<xhtml:link rel="alternate" hreflang="$
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /go/\nDisallow: /e$\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
 // Cloudflare Pages: a year for the font (its name changes with it); the *.pages.dev copies of the site stay out of search.
 // Written as _headers and also handed to the worker, whose answers Cloudflare does not apply _headers to.
+// For every answer: browsers keep to https for a year; no other site may show this one in a frame (the policy in each
+// page's <meta> cannot say that); the site asks for no camera, microphone, place or payment; a window it did not open
+// cannot reach it. No "includeSubDomains": a later subdomain should not be bound by a promise made here.
 const HEADERS = [
+  { url: '/*', set: [['Strict-Transport-Security', 'max-age=31536000'], ['X-Frame-Options', 'DENY'], ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()'], ['Cross-Origin-Opener-Policy', 'same-origin']] },
   { url: '/fonts/bricolage.*', drop: ['Cache-Control'], set: [['Cache-Control', 'public, max-age=31536000, immutable']] },
   { url: 'https://:project.pages.dev/*', set: [['X-Robots-Tag', 'noindex']] },
   { url: 'https://:version.:project.pages.dev/*', set: [['X-Robots-Tag', 'noindex']] },

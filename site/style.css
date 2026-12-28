@@ -318,7 +318,7 @@ html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; 
 }
 @media (max-aspect-ratio: 1/1), (max-width: 40em) {
   .tabs { right: max(3px, env(safe-area-inset-right)); padding: 5px 0; }
-  .tabs a { width: 15px; height: 21px; }
+  .tabs a { width: 15px; height: 24px; } /* 24: the least height a finger's target should have */
   .tabs a::before { width: 5px; height: 5px; }
   .tabs a[aria-current]::before { height: 15px; }
   .tabs a::after { inset: 0 -3px 0 -24px; }
