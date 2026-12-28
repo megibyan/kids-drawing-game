@@ -127,9 +127,11 @@ const T = {
 
 // the two services' own marks beside their names, so that nobody has to read to know where a link goes: YouTube's red
 // icon with its white triangle, Instagram's glyph in one colour. Shapes unchanged; see THIRD-PARTY-NOTICES.md.
+// Colours and size are written on the drawing itself: with only the stylesheet's, a browser holding an older stylesheet
+// showed two big black shapes (2026-12-28). The stylesheet still sets the final size, and white in the footer.
 const MARK = {
-  YouTube: `<svg class="mark yt" viewBox="0 3.545 24 16.91" aria-hidden="true" focusable="false"><path class="plate" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/><path class="play" d="M9.545 15.568V8.432L15.818 12z"/></svg>`,
-  Instagram: `<svg class="mark ig" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C8.74 0 8.333.015 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.131 5.775.072 7.053.012 8.333 0 8.74 0 12s.015 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126.667.666 1.336 1.079 2.126 1.384.766.296 1.636.499 2.913.558C8.333 23.988 8.74 24 12 24s3.667-.015 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.718 2.126-1.384.666-.667 1.079-1.335 1.384-2.126.296-.765.499-1.636.558-2.913.06-1.28.072-1.687.072-4.947s-.015-3.667-.072-4.947c-.06-1.277-.262-2.149-.558-2.913-.306-.789-.718-1.459-1.384-2.126C21.319 1.347 20.651.935 19.86.63c-.765-.297-1.636-.499-2.913-.558C15.667.012 15.26 0 12 0zm0 2.16c3.203 0 3.585.016 4.85.071 1.17.055 1.805.249 2.227.415.562.217.96.477 1.382.896.419.42.679.819.896 1.381.164.422.36 1.057.413 2.227.057 1.266.07 1.646.07 4.85s-.015 3.585-.074 4.85c-.061 1.17-.256 1.805-.421 2.227-.224.562-.479.96-.899 1.382-.419.419-.824.679-1.38.896-.42.164-1.065.36-2.235.413-1.274.057-1.649.07-4.859.07-3.211 0-3.586-.015-4.859-.074-1.171-.061-1.816-.256-2.236-.421-.569-.224-.96-.479-1.379-.899-.421-.419-.69-.824-.9-1.38-.165-.42-.359-1.065-.42-2.235-.045-1.26-.061-1.649-.061-4.844 0-3.196.016-3.586.061-4.861.061-1.17.255-1.814.42-2.234.21-.57.479-.96.9-1.381.419-.419.81-.689 1.379-.898.42-.166 1.051-.361 2.221-.421 1.275-.045 1.65-.06 4.859-.06l.045.03zm0 3.678a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 1 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.846-10.405a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z"/></svg>`,
+  YouTube: `<svg class="mark yt" viewBox="0 3.545 24 16.91" width="34" height="24" aria-hidden="true" focusable="false"><path class="plate" fill="#f00" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814z"/><path class="play" fill="#fff" d="M9.545 15.568V8.432L15.818 12z"/></svg>`,
+  Instagram: `<svg class="mark ig" viewBox="0 0 24 24" width="29" height="29" fill="#000" aria-hidden="true" focusable="false"><path d="M12 0C8.74 0 8.333.015 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.131 5.775.072 7.053.012 8.333 0 8.74 0 12s.015 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126.667.666 1.336 1.079 2.126 1.384.766.296 1.636.499 2.913.558C8.333 23.988 8.74 24 12 24s3.667-.015 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.718 2.126-1.384.666-.667 1.079-1.335 1.384-2.126.296-.765.499-1.636.558-2.913.06-1.28.072-1.687.072-4.947s-.015-3.667-.072-4.947c-.06-1.277-.262-2.149-.558-2.913-.306-.789-.718-1.459-1.384-2.126C21.319 1.347 20.651.935 19.86.63c-.765-.297-1.636-.499-2.913-.558C15.667.012 15.26 0 12 0zm0 2.16c3.203 0 3.585.016 4.85.071 1.17.055 1.805.249 2.227.415.562.217.96.477 1.382.896.419.42.679.819.896 1.381.164.422.36 1.057.413 2.227.057 1.266.07 1.646.07 4.85s-.015 3.585-.074 4.85c-.061 1.17-.256 1.805-.421 2.227-.224.562-.479.96-.899 1.382-.419.419-.824.679-1.38.896-.42.164-1.065.36-2.235.413-1.274.057-1.649.07-4.859.07-3.211 0-3.586-.015-4.859-.074-1.171-.061-1.816-.256-2.236-.421-.569-.224-.96-.479-1.379-.899-.421-.419-.69-.824-.9-1.38-.165-.42-.359-1.065-.42-2.235-.045-1.26-.061-1.649-.061-4.844 0-3.196.016-3.586.061-4.861.061-1.17.255-1.814.42-2.234.21-.57.479-.96.9-1.381.419-.419.81-.689 1.379-.898.42-.166 1.051-.361 2.221-.421 1.275-.045 1.65-.06 4.859-.06l.045.03zm0 3.678a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 1 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.846-10.405a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z"/></svg>`,
 };
 const HERO = '/img/hero';
 const hash = (data) => createHash('sha256').update(data).digest('hex');
@@ -167,15 +169,20 @@ function footer(lang, key) {
 
 // every page's address, its alternates and what it says, for the sitemap
 const pages = [];
+// The domain lets browsers keep stylesheets and scripts for four hours, the pages themselves not at all. A new page with
+// an old stylesheet is a broken page, so each of these files is asked for with its content's fingerprint in the address:
+// a changed file is a new address. (Filled in below, once the files are written.)
+const VER = {};
+const v = (f) => VER[f] ?? fail(`no fingerprint for ${f}`);
 const alternates = (key) => [...LANGS.map((c) => [LANG[c].tag, ORIGIN + T[c][key]]), ['x-default', ORIGIN + T.en[key]]];
 
 function page(lang, key, title, description, body) {
   const t = T[lang], home = key === 'home';
   const share = existsSync(join(site, 'img', `share-${lang}.png`)) ? lang : 'en';
   const assets = home ? `
-<script src="/boot.js"></script>
-<script src="/scenes.js" type="module"></script>
-<script src="/stage.js" type="module"></script>` : '';
+<script src="${v('boot.js')}"></script>
+<script src="${v('scenes.js')}" type="module"></script>
+<script src="${v('stage.js')}" type="module"></script>` : '';
   // email_off: Cloudflare would otherwise hide every address behind a script, which the policy below blocks
   const html = `<!DOCTYPE html>
 <html lang="${LANG[lang].tag}">
@@ -183,7 +190,7 @@ function page(lang, key, title, description, body) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${CSP}
-<script src="/lang.js"></script>
+<script src="${v('lang.js')}"></script>
 <meta name="theme-color" content="${read(site, 'style.css').match(/--field:\s*(#[0-9a-f]+)/i)[1]}">${appId ? `\n<meta name="apple-itunes-app" content="app-id=${appId}">` : ''}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
@@ -205,8 +212,8 @@ ${alternates(key).map(([tag, url]) => `<link rel="alternate" hreflang="${tag}" h
 <meta name="twitter:image" content="${ORIGIN}/img/share-${share}.png">
 <link rel="icon" type="image/png" href="/img/icon.png">
 ${PRELOAD}
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/chrome.css">${assets}${t[key] === '/' ? `\n<script type="application/ld+json">${WEBSITE_LD}</script>` : ''}
+<link rel="stylesheet" href="${v('style.css')}">
+<link rel="stylesheet" href="${v('chrome.css')}">${assets}${t[key] === '/' ? `\n<script type="application/ld+json">${WEBSITE_LD}</script>` : ''}
 </head>
 <body class="${home ? 'home' : 'inner'}">
 <!--email_off-->
@@ -239,10 +246,10 @@ function store(lang) {
 // Home. Copy for parents: no order verbs towards children, no urgency (.claude/skills/promoting-to-parents).
 const HOME = {
   en: {
-    title: 'Wakey Doodle: your child’s drawing comes to life',
-    description: 'Your child draws a wobbly outline. It wakes up as a soft 3D friend. For iPhone and iPad, ages 3 to 8. The Christmas world is free.',
+    title: 'Wakey Doodle: a drawing game where doodles come alive',
+    description: 'A drawing game for ages 3 to 8. Your child’s wobbly outline wakes up as a soft 3D friend. No ads, no account, and playing needs no internet.',
     sr: 'It’s alive! Your child’s drawing comes to life.', w1: 'It’s', w2: 'alive!',
-    line: 'Your child draws a wobbly outline. It wakes up and looks right back.', fine: 'Christmas world free. iPhone and iPad, ages 3 to 8.',
+    line: 'Your child draws a wobbly outline. It wakes up and looks right back.', fine: 'A drawing game for ages 3 to 8. iPhone and iPad. Christmas world free.',
     dino: 'A knitted green long-necked dinosaur with three round spots on its side, looking at you',
     start: 'Start anywhere. Go all the way round.', touch: 'with your finger', cta: 'Draw one now',
     proof: 'Every circle, stripe and wonky ear ends up where it was drawn.',
@@ -258,11 +265,11 @@ const HOME = {
       ['christmas', 'Christmas', 'Their own baubles on their own tree, and lights until it is frankly too much.', 'A decorated Christmas tree in the snow under a full moon'],
     ],
     payTitle: 'Christmas is free.', pay: ['Every other world is paid once. Or all three together, once.', 'A grown-up check comes first, then the price.'], payNo: 'No subscription. No ads.',
-    rulesTitle: 'Your kid, your rules.', more: 'More', labels: ['No ads', 'No account', 'Fine on a plane', 'Puzzles on your terms', 'Mirror and mic wait', 'No data collected'],
+    rulesTitle: 'Your kid, your rules.', more: 'More', labels: ['No ads', 'No account', 'Works offline', 'Puzzles on your terms', 'Mirror and mic wait', 'No data collected'],
     rules: [
       ['No ads.', 'Nothing jumps in between your child and the drawing.'],
       ['No account.', 'Open it and draw.'],
-      ['Fine on a plane.', 'Playing needs no internet.'],
+      ['Works offline.', 'Playing needs no internet. Fine on a plane.'],
       ['Little puzzles, on your terms.', 'Now and then a bit of counting or shapes. Make it rarer, or switch it off.'],
       ['Magic mirror and microphone wait.', 'Both stay off until a grown-up says yes.'],
       ['We collect no data.', 'The app sends us nothing. <a href="/privacy/">How that works</a>'],
@@ -276,10 +283,10 @@ const HOME = {
     closeTitle: 'Somebody is waiting to be drawn.', yours: 'Yours is waiting.',
   },
   de: {
-    title: 'Malwunder: Was dein Kind malt, wird lebendig',
-    description: 'Dein Kind malt einen krakeligen Umriss. Er wacht als weicher 3D-Freund auf. Für iPhone und iPad, 3 bis 8 Jahre. Die Weihnachtswelt ist kostenlos.',
+    title: 'Malwunder: Malen für Kinder, ohne Werbung',
+    description: 'Dein Kind malt einen krakeligen Umriss, und er wacht als weicher 3D-Freund auf. Für iPhone und iPad, 3 bis 8 Jahre. Weihnachtswelt kostenlos.',
     sr: 'Es lebt! Was dein Kind malt, wird lebendig.', w1: 'Es', w2: 'lebt!',
-    line: 'Dein Kind malt einen krakeligen Umriss. Dann wacht er auf und schaut dich an.', fine: 'Weihnachtswelt kostenlos. iPhone und iPad, 3 bis 8 Jahre.',
+    line: 'Dein Kind malt einen krakeligen Umriss. Dann wacht er auf und schaut dich an.', fine: 'Eine Mal-App für Kinder von 3 bis 8. iPhone und iPad. Weihnachtswelt kostenlos.',
     dino: 'Ein gestrickter grüner Langhals-Dino mit drei runden Flecken an der Seite, der dich ansieht',
     start: 'Fang irgendwo an. Einmal ganz herum.', touch: 'mit dem Finger', cta: 'Jetzt malen',
     proof: 'Jeder Kringel, jeder Streifen, jedes schiefe Ohr landet da, wo es gemalt wurde.',
@@ -295,11 +302,11 @@ const HOME = {
       ['christmas', 'Weihnachten', 'Selbst gemalter Schmuck am eigenen Baum, und Lichter, bis es wirklich zu viel ist.', 'Ein geschmückter Weihnachtsbaum im Schnee unter dem Vollmond'],
     ],
     payTitle: 'Weihnachten ist gratis.', pay: ['Jede weitere Welt bezahlst du einmal. Oder alle drei zusammen, einmal.', 'Erst eine Rechenaufgabe für Erwachsene, dann der Preis.'], payNo: 'Kein Abo. Keine Werbung.',
-    rulesTitle: 'Dein Kind, deine Regeln.', more: 'Mehr', labels: ['Keine Werbung', 'Kein Konto', 'Geht im Flieger', 'Rätsel, wie du willst', 'Spiegel und Mikro warten', 'Keine Daten'],
+    rulesTitle: 'Dein Kind, deine Regeln.', more: 'Mehr', labels: ['Ohne Werbung', 'Ohne Konto', 'Geht ohne Internet', 'Rätsel, wie du willst', 'Spiegel und Mikro warten', 'Keine Daten'],
     rules: [
-      ['Keine Werbung.', 'Nichts drängt sich zwischen dein Kind und sein Bild.'],
-      ['Kein Konto.', 'Aufmachen und losmalen.'],
-      ['Geht auch im Flugzeug.', 'Zum Spielen braucht es kein Internet.'],
+      ['Ohne Werbung.', 'Nichts drängt sich zwischen dein Kind und sein Bild.'],
+      ['Ohne Konto.', 'Aufmachen und losmalen.'],
+      ['Geht ohne Internet.', 'Zum Spielen braucht es kein Internet. Geht auch im Flugzeug.'],
       ['Kleine Rätsel, wie du willst.', 'Ab und zu etwas Zählen oder Formen. Du kannst sie seltener kommen lassen oder ganz ausschalten.'],
       ['Zauberspiegel und Mikrofon warten.', 'Beide bleiben aus, bis ein Erwachsener Ja sagt.'],
       ['Wir sammeln keine Daten.', 'Die App schickt uns nichts. <a href="/de/datenschutz/">So läuft das</a>'],
@@ -505,6 +512,19 @@ try {
 // real line breaks left are inside such strings, so "// … end of line" there is a shader comment (URLs keep their ":").
 const creature = join(out, 'creature.js');
 writeFileSync(creature, read(creature).replace(/(?<![:\\/])\/\/[^\n\x60]*(?=\n)/g, ''));
+// fingerprints: first the files nothing else points into, then stage.js, which names three of them and must name them
+// exactly as the page does (the same address is the same module; another address would run scenes.js twice)
+{
+  const mark = (f) => { VER[f] = `/${f}?v=${hash(readFileSync(join(out, f))).slice(0, 8)}`; };
+  for (const f of ['chrome.css', 'style.css', 'lang.js', 'boot.js', 'scenes.js', 'doodle.js', 'creature.js']) mark(f);
+  let stage = read(out, 'stage.js');
+  for (const f of ['doodle.js', 'scenes.js', 'creature.js']) {
+    if (stage.split(`'./${f}'`).length !== 2) fail(`stage.js should name ./${f} exactly once`);
+    stage = stage.replace(`'./${f}'`, `'.${v(f)}'`);
+  }
+  writeFileSync(join(out, 'stage.js'), stage);
+  mark('stage.js');
+}
 // the legal notice pages are gone; links to them that are still out in the world (the social profiles) land on the home page
 writeFileSync(join(out, '_redirects'), ['/impressum / 302', '/impressum/ / 302', '/legal / 302', '/legal/ / 302', ''].join('\n'));
 writeFileSync(join(out, 'licences.txt'), [
@@ -627,11 +647,86 @@ function helpBody(lang) {
 <p class="meta">${inline(contact.slice(1).join(' ')).replace(/<\/?strong>/g, '')}</p>`, `<div class="folds help">\n${topics.join('\n')}\n</div>`);
 }
 
+// what a search result shows for the privacy and help pages: a title that says what is inside, and a sentence that answers
+// the parent's question. Researched 2026-12-28 (how parents phrase it, per language); not yet read by native speakers.
+const HEAD = {
+ "en": {
+  "privacy": [
+   "Wakey Doodle privacy: what happens to drawings",
+   "Your child’s drawings stay on the device, or go to your own iCloud if you switch that on. We never get them. No ads and no tracking in the app."
+  ],
+  "support": [
+   "Wakey Doodle help: settings, worlds, sound, drawings",
+   "Help for parents: where the settings are, how to open a world, what to do when there is no sound, saving pictures and deleting data."
+  ]
+ },
+ "de": {
+  "privacy": [
+   "Malwunder Datenschutz: Wo bleiben die Kinderbilder?",
+   "Die Bilder deines Kindes bleiben auf dem Gerät, oder in deiner iCloud, wenn du sie einschaltest. Wir bekommen sie nie. Keine Werbung in der App."
+  ],
+  "support": [
+   "Malwunder Hilfe: Einstellungen, Welten, Ton, Bilder",
+   "Hilfe für Eltern: wo die Einstellungen sind, wie man eine Welt öffnet, was bei fehlendem Ton hilft, wie man Bilder sichert und Daten löscht."
+  ]
+ },
+ "fr": {
+  "privacy": [
+   "Confidentialité Wakey Doodle : où vont les dessins ?",
+   "Les dessins de votre enfant restent sur l’appareil, ou dans votre iCloud si vous l’activez. Nous ne les recevons jamais. Aucune pub dans l’app."
+  ],
+  "support": [
+   "Aide Wakey Doodle : réglages, mondes, son, images",
+   "Aide pour les parents : où sont les réglages, comment ouvrir un monde, que faire sans le son, comment garder une image et effacer les données."
+  ]
+ },
+ "it": {
+  "privacy": [
+   "Privacy di Wakey Doodle: dove finiscono i disegni?",
+   "I disegni di tuo figlio restano sul dispositivo, o nel tuo iCloud se lo attivi. A noi non arrivano mai. Nell’app non ci sono pubblicità."
+  ],
+  "support": [
+   "Aiuto Wakey Doodle: impostazioni, mondi, audio, immagini",
+   "Aiuto per i genitori: dove sono le impostazioni, come aprire un mondo, cosa fare se non si sente nulla, salvare immagini e cancellare dati."
+  ]
+ },
+ "es": {
+  "privacy": [
+   "Privacidad de Wakey Doodle: ¿y los dibujos?",
+   "Los dibujos de tu peque se quedan en el dispositivo, o en tu iCloud si lo activas. Nunca nos llegan. En la app no hay anuncios ni rastreo."
+  ],
+  "support": [
+   "Ayuda de Wakey Doodle: ajustes, mundos, sonido, imágenes",
+   "Ayuda para padres: dónde están los ajustes, cómo abrir un mundo, qué hacer si no hay sonido, cómo guardar imágenes y borrar los datos."
+  ]
+ },
+ "ru": {
+  "privacy": [
+   "Wakey Doodle: что происходит с рисунками",
+   "Рисунки ребёнка остаются на устройстве или в вашем iCloud, если вы его включите. К нам они не попадают. В приложении нет рекламы."
+  ],
+  "support": [
+   "Помощь Wakey Doodle: настройки, миры, звук",
+   "Помощь родителям: где настройки, как открыть мир, что делать, если нет звука, как сохранить картинку и удалить данные."
+  ]
+ },
+ "zh": {
+  "privacy": [
+   "Wakey Doodle 隐私：孩子的画去了哪里",
+   "孩子的画留在设备上；如果您开启 iCloud，副本会存进您自己的 iCloud。我们永远收不到。应用里没有广告，也没有跟踪。"
+  ],
+  "support": [
+   "Wakey Doodle 帮助：设置、世界、声音与图片",
+   "家长帮助：设置在哪里，怎么解锁一个世界，没有声音怎么办，怎么保存图片和删除数据。"
+  ]
+ }
+};
+
 for (const lang of LANGS) {
-  const h = HOME[lang], brand = T[lang].brand;
+  const h = HOME[lang];
   page(lang, 'home', h.title, h.description, homeBody(lang));
-  page(lang, 'privacy', `${UI[lang].privacy}: ${brand}`, `${UI[lang].privacy} ${brand}`, privacyBody(lang));
-  page(lang, 'support', `${UI[lang].help}: ${brand}`, `${UI[lang].help} ${brand}`, helpBody(lang));
+  page(lang, 'privacy', HEAD[lang].privacy[0], HEAD[lang].privacy[1], privacyBody(lang));
+  page(lang, 'support', HEAD[lang].support[0], HEAD[lang].support[1], helpBody(lang));
 }
 
 // ---------- an unknown address ----------
@@ -642,14 +737,14 @@ writeFileSync(join(out, '404.html'), `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${CSP}
-<script src="/lang.js"></script>
+<script src="${v('lang.js')}"></script>
 <meta name="theme-color" content="${read(site, 'style.css').match(/--field:\s*(#[0-9a-f]+)/i)[1]}">
 <meta name="robots" content="noindex">
 <title>Page not found: ${T.en.brand}</title>
 <link rel="icon" type="image/png" href="/img/icon.png">
 ${PRELOAD}
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/chrome.css">
+<link rel="stylesheet" href="${v('style.css')}">
+<link rel="stylesheet" href="${v('chrome.css')}">
 </head>
 <body class="inner">
 <!--email_off-->
