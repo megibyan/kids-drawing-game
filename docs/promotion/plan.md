@@ -11,6 +11,8 @@ Rules: `.claude/skills/promoting-to-parents/SKILL.md`. Setup kit: [setup.md](set
 | Which Instagram account | A new one, signed up with the address of that Google account, linked to nothing private (2026-12-28) |
 | Name of the channel and the account | Wakey Doodle, handle candidates as in the setup kit (2026-12-28) |
 | Language of the first batch | English follows from the name; the owner was asked about the name, not about the clips |
+| Website | wakeydoodle.com, bought by the owner on 2026-12-28 for one year; built from `site/`; hosted on Cloudflare Pages by uploading the built folder (owner's answer, 2026-12-28). Not live yet |
+| Impressum page | `https://wakeydoodle.com/impressum/` once the site is live; the values are in a local file that git ignores |
 | Number of clips | Not answered (the films held two clips without a repeated picture on 2026-12-28; the plan asks for eight) |
 
 ## Shape of the first batch
@@ -21,3 +23,10 @@ Expected result of 8 Shorts on a new channel: zero to about fifteen installs (in
 
 | Planned | Platform | Clip | Language |
 |---|---|---|---|
+
+## Open before the site goes live
+
+- The owner fills `site/impressum.local.json` and reads the new German text (home page, the section about the website, the labels of the legal notice). No lawyer has looked at any of it.
+- The owner creates the Cloudflare account and moves the name servers of the domain.
+- `docs/store/submission.md` still gives the GitHub files as the privacy and support addresses; change them to `/privacy/` and `/support/` once the site answers.
+- `listing.json` says tasks are read by the device voice; `SUPPORT.md` says recordings. One of the two is out of date.

@@ -1,0 +1,52 @@
+# Website: wakeydoodle.com
+
+Static pages in English and German: home, privacy, help, legal notice. No JavaScript, no cookies, no analytics, nothing loaded from another host.
+
+## Build
+
+```
+node site/build.mjs             # preview, into site/out (not in git)
+node site/build.mjs --release   # for publishing
+python3 -I -m http.server 8000 --directory site/out   # look at it
+```
+
+The pages use addresses from the root (`/privacy/`), so look at them through a server, not as files.
+
+## The owner's values
+
+```
+cp site/impressum.example.json site/impressum.local.json
+```
+
+Fill in your own values. The file is ignored by git and must stay so: this repository is public. The built pages in `site/out` contain these values too.
+
+| Key | Meaning | § 5 (1) DDG |
+|---|---|---|
+| `name`, `street`, `city`, `country` | name and address of establishment (required) | no. 1 |
+| `legalForm`, `representative`, `capital` | companies only | no. 1 |
+| `email` (required), `phone` (optional) | fast electronic contact and direct communication | no. 2 |
+| `supervisoryAuthority` | only if the activity needs an official permit | no. 3 |
+| `register`, `registerNumber` | only if entered in a register | no. 4 |
+| `vatId`, `businessId` | only if you hold one | no. 6 |
+| `liquidationNote` | AG, KGaA or GmbH being wound up | no. 7 |
+| `host` | hosting provider, named in the privacy pages (required) | |
+| `appStoreUrl` | the public store page; may stay empty | |
+
+No. 5 (regulated professions) and no. 8 (audiovisual media services) have no field. Source, read on 2026-12-28: <https://www.gesetze-im-internet.de/ddg/__5.html>. **No lawyer has looked at any of this.** Whether an e-mail address alone meets no. 2 is not checked.
+
+## What `--release` checks
+
+It stops with exit code 1, writes nothing and removes `site/out` if: the local file is missing or not valid JSON; a required value is empty; a value is the example value or looks like a placeholder; a company lacks `representative`; only one of `register` and `registerNumber` is set; `appStoreUrl` is not an `https://apps.apple.com/` address. It does not check that the values are true.
+
+Without `--release` the same points are warnings and the legal pages show a notice.
+
+## Still a placeholder
+
+- **App Store link** (`appStoreUrl`): while empty, a preview shows a marked placeholder; a release build says only that the game is not on the App Store yet.
+- **Host name** (`host`, shown as `__HOST__`): hosting is not chosen.
+
+## Where the texts come from
+
+Privacy and help pages are made from `PRIVACY.md` and `SUPPORT.md` at build time. A few words that only make sense inside the repository are swapped in `build.mjs`; if the source wording changes, the build stops and says which. The section "This website" on the privacy pages and the home page text are in `build.mjs`. Pictures come from `docs/images/`.
+
+Deployment, the hosting account and the domain settings are the owner's decisions. Nothing here deploys.

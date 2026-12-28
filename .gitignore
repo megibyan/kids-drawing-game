@@ -22,3 +22,7 @@ prototype/sound-helper.txt
 
 # the recorded voices: 28 MB, kept by the owner (prototype/voices/README.md)
 ios/App/voices/
+
+# the website: built output, and the owner's Impressum data (never commit)
+site/out/
+site/impressum.local.json
