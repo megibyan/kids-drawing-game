@@ -55,11 +55,11 @@ Wakey Doodle, Malwunder, drawing game, 3D drawing app, preschool drawing, drawin
 | Link title | Address |
 |---|---|
 | `Wakey Doodle on the App Store` / `Malwunder im App Store` | `__APP STORE CAMPAIGN LINK, ct=youtube__` |
-| `Impressum` | `__IMPRESSUM LINK__` |
+| `Impressum` | `https://wakeydoodle.com/impressum/` |
 
 - App Store link: neither the address nor the app id is in the repository. It comes from App Store Connect, where you make a campaign link with the campaign token `youtube` (the provider token `pt=` is filled in there). The game was in TestFlight when this was written; add the link only once it opens a public store page.
 - Test before pasting: `curl -sIL "<link>" | grep '^HTTP' | tail -1` shows 200.
-- Impressum: your answer to "Which Impressum page should the channel and the profile link to?"
+- Impressum: the page of the game's own site, live since 2026-12-28.
 
 **Trailer, featured video, playlists, watermark:** none at sign-up; they need videos. Later: the `promo-clips` trailer as channel trailer.
 
@@ -88,7 +88,7 @@ Für Eltern: Was dein Kind malt, wird in 3D lebendig.
 Ohne Werbung. Ohne Konto.
 ```
 
-**Links:** `__APP STORE CAMPAIGN LINK, ct=instagram__` (made like the YouTube one, token `instagram`) and `__IMPRESSUM LINK__`.
+**Links:** `__APP STORE CAMPAIGN LINK, ct=instagram__` (made like the YouTube one, token `instagram`) and `https://wakeydoodle.com/impressum/`.
 
 **Professional account:** choose **Business**; category **App Page**, or **Video Game** if App Page is not offered. The choice is arbitrary and the category list is not checked. Show no contact button, address or phone number on the profile.
 
@@ -145,7 +145,6 @@ No Google Cloud project and no Meta developer app is needed for uploading by han
 
 ## 6. Still open
 
-- Impressum page.
 - App Store campaign links (`youtube`, `instagram`).
 - Number of clips: eight planned, the films held two on 2026-12-28.
 - Availability of the handles.

@@ -11,8 +11,8 @@ Rules: `.claude/skills/promoting-to-parents/SKILL.md`. Setup kit: [setup.md](set
 | Which Instagram account | A new one, signed up with the address of that Google account, linked to nothing private (2026-12-28) |
 | Name of the channel and the account | Wakey Doodle, handle candidates as in the setup kit (2026-12-28) |
 | Language of the first batch | English follows from the name; the owner was asked about the name, not about the clips |
-| Website | wakeydoodle.com, bought by the owner on 2026-12-28 for one year; built from `site/`; hosted on Cloudflare Pages by uploading the built folder (owner's answer, 2026-12-28). Not live yet |
-| Impressum page | `https://wakeydoodle.com/impressum/` once the site is live; the values are in a local file that git ignores |
+| Website | wakeydoodle.com, bought by the owner on 2026-12-28 for one year; built from `site/`; hosted on Cloudflare Pages by uploading the built folder (owner's answer, 2026-12-28). Live since 2026-12-28: all eight pages answer at Cloudflare for the bare domain and for www (checked from the Mac; this Mac's own DNS cache still showed the registrar's parked page for the bare domain at that moment) |
+| Impressum page | `https://wakeydoodle.com/impressum/`, live; the values are in a local file that git ignores |
 | Number of clips | Not answered (the films held two clips without a repeated picture on 2026-12-28; the plan asks for eight) |
 
 ## Shape of the first batch
@@ -24,11 +24,10 @@ Expected result of 8 Shorts on a new channel: zero to about fifteen installs (in
 | Planned | Platform | Clip | Language |
 |---|---|---|---|
 
-## Open before the site goes live
+## Open around the site
 
-- The owner fills `site/impressum.local.json` and reads the new German text (home page, the section about the website, the labels of the legal notice). No lawyer has looked at any of it.
+- The owner has not yet read the new German text (home page, the section about the website, the labels of the legal notice). No lawyer has looked at any of it.
 - Done on 2026-12-28: the Cloudflare account (free plan) exists, the name servers of the domain point to Cloudflare (seen at the .com registry from the Mac), and mail to the support address of the domain is forwarded to the game's own mailbox. No test mail has been sent yet.
-- Still on the domain: five records copied from the registrar's parking page. They go when the site is attached.
-- The Pages project does not exist yet; it waits for the filled local file.
+- The site is uploaded by hand: `node site/build.mjs --release`, zip the contents of `site/out`, upload the zip as a new deployment of the Pages project `wakeydoodle`. The parking records for the bare domain and www are replaced; a `_domainconnect` record and a DMARC record copied from the registrar remain.
 - `docs/store/submission.md` still gives the GitHub files as the privacy and support addresses; change them to `/privacy/` and `/support/` once the site answers.
 - `listing.json` says tasks are read by the device voice; `SUPPORT.md` says recordings. One of the two is out of date.
