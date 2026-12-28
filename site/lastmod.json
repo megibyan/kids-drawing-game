@@ -1,0 +1,86 @@
+{
+ "/": {
+  "hash": "ab5dbd6b6c1c119d",
+  "date": "2026-12-28"
+ },
+ "/privacy/": {
+  "hash": "b4abb7687018ca0c",
+  "date": "2026-12-28"
+ },
+ "/support/": {
+  "hash": "7655b5c05e233ffe",
+  "date": "2026-12-28"
+ },
+ "/de/": {
+  "hash": "00776a76e80c825f",
+  "date": "2026-12-28"
+ },
+ "/de/datenschutz/": {
+  "hash": "1fed65b3cb7eee17",
+  "date": "2026-12-28"
+ },
+ "/de/hilfe/": {
+  "hash": "eca2eb2575cda867",
+  "date": "2026-12-28"
+ },
+ "/fr/": {
+  "hash": "73003e194717e010",
+  "date": "2026-12-28"
+ },
+ "/fr/privacy/": {
+  "hash": "1c4540f71f5f49b4",
+  "date": "2026-12-28"
+ },
+ "/fr/support/": {
+  "hash": "c8f3038bb71ade5f",
+  "date": "2026-12-28"
+ },
+ "/it/": {
+  "hash": "5c98cbb0bc6f624f",
+  "date": "2026-12-28"
+ },
+ "/it/privacy/": {
+  "hash": "434b221ec8bc8283",
+  "date": "2026-12-28"
+ },
+ "/it/support/": {
+  "hash": "28be4c511652dbeb",
+  "date": "2026-12-28"
+ },
+ "/es/": {
+  "hash": "215104b3acb6ea31",
+  "date": "2026-12-28"
+ },
+ "/es/privacy/": {
+  "hash": "11e7d7e161ecc1cc",
+  "date": "2026-12-28"
+ },
+ "/es/support/": {
+  "hash": "f4ada2a14a5e54ce",
+  "date": "2026-12-28"
+ },
+ "/ru/": {
+  "hash": "92f96bad06e34993",
+  "date": "2026-12-28"
+ },
+ "/ru/privacy/": {
+  "hash": "d2084256f0c85475",
+  "date": "2026-12-28"
+ },
+ "/ru/support/": {
+  "hash": "a448ec71ba89e099",
+  "date": "2026-12-28"
+ },
+ "/zh/": {
+  "hash": "cc8c35f75fddc8a2",
+  "date": "2026-12-28"
+ },
+ "/zh/privacy/": {
+  "hash": "6d882b685b96d7ac",
+  "date": "2026-12-28"
+ },
+ "/zh/support/": {
+  "hash": "c74a86cce88a5141",
+  "date": "2026-12-28"
+ }
+}

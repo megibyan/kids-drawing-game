@@ -44,6 +44,11 @@ The help and privacy pages are one system: a band, then sections closed until as
 
 **To do when the artwork is fetched:** Apple’s localised badge for fr, it, es, ru and zh. Until then those pages show the English badge, unmodified, with a translated alternative text (`store()` in `build.mjs`, `vendor/`).
 
+## For search engines
+
+The build writes `sitemap.xml`, `robots.txt`, `404.html` and `_headers`, and structured data (`WebSite`) into `/`.
+`site/lastmod.json` (in git) holds a fingerprint and a day per page, for the sitemap's `lastmod`: a release build from the owner's own local file moves the day when a page's words change. Commit it with the change.
+
 ## The two store states
 
 | `appStoreUrl` | Release build | Preview |

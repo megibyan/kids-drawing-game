@@ -1,7 +1,8 @@
 // Builds the website into site/out.  node site/build.mjs [--release] [--local=FILE] [--out=DIR]
 // Needs Node, and esbuild and three.js from prototype/node_modules (npm install in prototype/) for the home page's creature.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, cpSync, renameSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { qrSvg } from './qr.mjs';
@@ -131,6 +132,14 @@ const MARK = {
   Instagram: `<svg class="mark ig" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 0C8.74 0 8.333.015 7.053.072 5.775.132 4.905.333 4.14.63c-.789.306-1.459.717-2.126 1.384S.935 3.35.63 4.14C.333 4.905.131 5.775.072 7.053.012 8.333 0 8.74 0 12s.015 3.667.072 4.947c.06 1.277.261 2.148.558 2.913.306.788.717 1.459 1.384 2.126.667.666 1.336 1.079 2.126 1.384.766.296 1.636.499 2.913.558C8.333 23.988 8.74 24 12 24s3.667-.015 4.947-.072c1.277-.06 2.148-.262 2.913-.558.788-.306 1.459-.718 2.126-1.384.666-.667 1.079-1.335 1.384-2.126.296-.765.499-1.636.558-2.913.06-1.28.072-1.687.072-4.947s-.015-3.667-.072-4.947c-.06-1.277-.262-2.149-.558-2.913-.306-.789-.718-1.459-1.384-2.126C21.319 1.347 20.651.935 19.86.63c-.765-.297-1.636-.499-2.913-.558C15.667.012 15.26 0 12 0zm0 2.16c3.203 0 3.585.016 4.85.071 1.17.055 1.805.249 2.227.415.562.217.96.477 1.382.896.419.42.679.819.896 1.381.164.422.36 1.057.413 2.227.057 1.266.07 1.646.07 4.85s-.015 3.585-.074 4.85c-.061 1.17-.256 1.805-.421 2.227-.224.562-.479.96-.899 1.382-.419.419-.824.679-1.38.896-.42.164-1.065.36-2.235.413-1.274.057-1.649.07-4.859.07-3.211 0-3.586-.015-4.859-.074-1.171-.061-1.816-.256-2.236-.421-.569-.224-.96-.479-1.379-.899-.421-.419-.69-.824-.9-1.38-.165-.42-.359-1.065-.42-2.235-.045-1.26-.061-1.649-.061-4.844 0-3.196.016-3.586.061-4.861.061-1.17.255-1.814.42-2.234.21-.57.479-.96.9-1.381.419-.419.81-.689 1.379-.898.42-.166 1.051-.361 2.221-.421 1.275-.045 1.65-.06 4.859-.06l.045.03zm0 3.678a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 1 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.846-10.405a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z"/></svg>`,
 };
 const HERO = '/img/hero';
+const hash = (data) => createHash('sha256').update(data).digest('hex');
+// the font's address carries its content, so browsers may keep it for a year (_headers)
+const FONT = `/fonts/bricolage.${hash(readFileSync(join(site, 'fonts', 'bricolage.woff2'))).slice(0, 8)}.woff2`;
+const CSP = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">`;
+const PRELOAD = `<link rel="preload" as="font" type="font/woff2" href="${FONT}" crossorigin>`;
+// Structured data, on "/" only (where Google reads a site's name). A data block, not a script: the policy does not
+// apply to it. No app markup: Google requires a price and ratings for it, and there are none yet.
+const WEBSITE_LD = JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Wakey Doodle', alternateName: ['Malwunder', 'wakeydoodle.com'], url: `${ORIGIN}/` });
 // one header for every page, on the same sky ground: the name, the other pages (Home, Help, Privacy; never the one you
 // are on), the language.
 function header(lang, key) {
@@ -142,11 +151,27 @@ ${languageMenu(lang, key)}
 </header>`;
 }
 
+function footer(lang, key) {
+  const t = T[lang];
+  const link = (k) => `<a href="${t[k]}"${k === key ? ' aria-current="page"' : ''}>${t.nav[k]}</a>`;
+  const brand = `<a class="brand" href="${t.home}">${t.brand}</a>`;
+  return `<footer>
+<div class="foot">
+<div>${brand}<nav>${link('privacy')} ${link('support')}</nav></div>
+<ul class="social">${[[YOUTUBE, 'YouTube', t.youtube], [INSTAGRAM, 'Instagram', t.insta]].map(([url, name, label]) =>
+    `<li><a class="name" href="${url}" rel="noopener" aria-label="${label}">${MARK[name]}${name}</a><a class="qr-link" href="${url}" rel="noopener" data-qr aria-hidden="true" tabindex="-1">${qrSvg(url)}</a></li>`).join('')}</ul>
+</div>${FILMS_UP ? `\n<p class="films">${t.films}</p>` : ''}
+<p class="marks">${t.marks}</p>
+</footer>`;
+}
+
+// every page's address, its alternates and what it says, for the sitemap
+const pages = [];
+const alternates = (key) => [...LANGS.map((c) => [LANG[c].tag, ORIGIN + T[c][key]]), ['x-default', ORIGIN + T.en[key]]];
+
 function page(lang, key, title, description, body) {
   const t = T[lang], home = key === 'home';
-  const link = (k) => `<a href="${t[k]}"${k === key ? ' aria-current="page"' : ''}>${t.nav[k]}</a>`;
   const share = existsSync(join(site, 'img', `share-${lang}.png`)) ? lang : 'en';
-  const brand = `<a class="brand" href="${t.home}">${t.brand}</a>`;
   const assets = home ? `
 <script src="/boot.js"></script>
 <script src="/scenes.js" type="module"></script>
@@ -157,14 +182,13 @@ function page(lang, key, title, description, body) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+${CSP}
 <script src="/lang.js"></script>
 <meta name="theme-color" content="${read(site, 'style.css').match(/--field:\s*(#[0-9a-f]+)/i)[1]}">${appId ? `\n<meta name="apple-itunes-app" content="app-id=${appId}">` : ''}
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${ORIGIN}${t[key]}">
-${LANGS.map((c) => `<link rel="alternate" hreflang="${LANG[c].tag}" href="${ORIGIN}${T[c][key]}">`).join('\n')}
-<link rel="alternate" hreflang="x-default" href="${ORIGIN}${T.en[key]}">
+${alternates(key).map(([tag, url]) => `<link rel="alternate" hreflang="${tag}" href="${url}">`).join('\n')}
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${t.brand}">
 <meta property="og:locale" content="${LANG[lang].locale}">
@@ -180,9 +204,9 @@ ${LANGS.map((c) => `<link rel="alternate" hreflang="${LANG[c].tag}" href="${ORIG
 <meta name="twitter:description" content="${esc(description)}">
 <meta name="twitter:image" content="${ORIGIN}/img/share-${share}.png">
 <link rel="icon" type="image/png" href="/img/icon.png">
-<link rel="preload" as="font" type="font/woff2" href="/fonts/bricolage.woff2" crossorigin>
+${PRELOAD}
 <link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/chrome.css">${assets}
+<link rel="stylesheet" href="/chrome.css">${assets}${t[key] === '/' ? `\n<script type="application/ld+json">${WEBSITE_LD}</script>` : ''}
 </head>
 <body class="${home ? 'home' : 'inner'}">
 <!--email_off-->
@@ -190,14 +214,7 @@ ${header(lang, key)}
 <main${home ? '' : ' class="doc"'}>
 ${body}
 </main>
-<footer>
-<div class="foot">
-<div>${brand}<nav>${link('privacy')} ${link('support')}</nav></div>
-<ul class="social">${[[YOUTUBE, 'YouTube', t.youtube], [INSTAGRAM, 'Instagram', t.insta]].map(([url, name, label]) =>
-    `<li><a class="name" href="${url}" rel="noopener" aria-label="${label}">${MARK[name]}${name}</a><a class="qr-link" href="${url}" rel="noopener" data-qr aria-hidden="true" tabindex="-1">${qrSvg(url)}</a></li>`).join('')}</ul>
-</div>${FILMS_UP ? `\n<p class="films">${t.films}</p>` : ''}
-<p class="marks">${t.marks}</p>
-</footer>
+${footer(lang, key)}
 <!--/email_off-->
 </body>
 </html>
@@ -205,6 +222,8 @@ ${body}
   const dir = join(out, t[key]);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'index.html'), html);
+  const text = `${title} ${description} ${body}`.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  pages.push({ path: t[key], key, hash: hash(text).slice(0, 16) });
 }
 
 // The one action. With an address: Apple's badge. Without: a release says honestly that it is coming; a preview shows
@@ -356,7 +375,7 @@ function homeBody(lang) {
   return `<section class="scene hero" ${says}>
 <h1 class="sr">${h.sr}</h1>
 <p class="word back" aria-hidden="true">${h.w1}</p>
-<div class="beast"><img class="still" src="${HERO}/still-1280.webp" srcset="${HERO}/still-1280.webp 1280w, ${HERO}/still-2560.webp 2560w" sizes="(max-aspect-ratio: 1/1) 100vw, 120.9vh" alt="${esc(h.dino)}" loading="lazy" width="1280" height="1080"></div>
+<div class="beast"><img class="still" src="${HERO}/still-1280.webp" srcset="${HERO}/still-1280.webp 1280w, ${HERO}/still-2560.webp 2560w" sizes="(max-aspect-ratio: 1/1) 100vw, 120.9vh" alt="${esc(h.dino)}" width="1280" height="1080"></div>
 <div id="surface" hidden></div>
 <canvas id="ink" aria-hidden="true" hidden></canvas>
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -464,6 +483,8 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const f of ['chrome.css', 'lang.js', 'style.css', 'boot.js', 'stage.js', 'scenes.js', 'doodle.js']) copyFileSync(join(site, f), join(out, f));
 for (const d of ['img', 'fonts', 'vendor']) cpSync(join(site, d), join(out, d), { recursive: true });
+renameSync(join(out, 'fonts', 'bricolage.woff2'), join(out, FONT));
+writeFileSync(join(out, 'style.css'), read(out, 'style.css').replace('/fonts/bricolage.woff2', FONT));
 
 // the marker the cursor turns into, in the page's own colours
 {
@@ -489,7 +510,7 @@ writeFileSync(join(out, '_redirects'), ['/impressum / 302', '/impressum/ / 302',
 writeFileSync(join(out, 'licences.txt'), [
   'Third-party material on this website.',
   `three.js, inside creature.js (MIT)\n\n${read(modules, 'three', 'LICENSE')}`,
-  `Bricolage Grotesque, fonts/bricolage.woff2 (subset)\n\n${read(site, 'fonts', 'OFL.txt')}`,
+  `Bricolage Grotesque, ${FONT.slice(1)} (subset)\n\n${read(site, 'fonts', 'OFL.txt')}`,
   "The App Store badges are Apple's artwork, used under Apple's App Store marketing guidelines.",
 ].join('\n\n----------\n\n'));
 
@@ -613,6 +634,64 @@ for (const lang of LANGS) {
   page(lang, 'support', `${UI[lang].help}: ${brand}`, `${UI[lang].help} ${brand}`, helpBody(lang));
 }
 
+// ---------- an unknown address ----------
+// Cloudflare Pages serves 404.html with status 404. Without it, it answers every unknown address with the home page and 200.
+writeFileSync(join(out, '404.html'), `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+${CSP}
+<script src="/lang.js"></script>
+<meta name="theme-color" content="${read(site, 'style.css').match(/--field:\s*(#[0-9a-f]+)/i)[1]}">
+<meta name="robots" content="noindex">
+<title>Page not found: ${T.en.brand}</title>
+<link rel="icon" type="image/png" href="/img/icon.png">
+${PRELOAD}
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/chrome.css">
+</head>
+<body class="inner">
+<!--email_off-->
+${header('en', 'home')}
+<main class="doc">
+${doc('Page not found', '<p class="contact">There is nothing at this address.</p>', `<p><a href="${T.en.home}">Go to the home page</a></p>`)}
+</main>
+${footer('en', '404')}
+<!--/email_off-->
+</body>
+</html>
+`);
+
+// ---------- for search engines ----------
+// lastmod is the day a page's words last changed: site/lastmod.json keeps a fingerprint and a day for each address.
+// Only a release from the owner's own file writes it, so trying something out does not move a date.
+const datesFile = join(site, 'lastmod.json');
+const before = existsSync(datesFile) ? JSON.parse(read(datesFile)) : {};
+const now = new Date(), today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+const dates = Object.fromEntries(pages.map((p) => [p.path, before[p.path]?.hash === p.hash ? before[p.path] : { hash: p.hash, date: today }]));
+writeFileSync(join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${pages.map((p) => `<url>
+<loc>${ORIGIN}${p.path}</loc>
+<lastmod>${dates[p.path].date}</lastmod>
+${alternates(p.key).map(([tag, url]) => `<xhtml:link rel="alternate" hreflang="${tag}" href="${url}"/>`).join('\n')}
+</url>`).join('\n')}
+</urlset>
+`);
+writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
+// Cloudflare Pages: a year for the font (its name changes with it); the *.pages.dev copies of the site stay out of search.
+writeFileSync(join(out, '_headers'), `/fonts/bricolage.*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+`);
+
 // ---------- every internal link and picture must exist ----------
 const files = readdirSync(out, { recursive: true }).map(String);
 const broken = [];
@@ -645,5 +724,7 @@ if (local) {
   if (found.size) fail(`owner details in the output (file and field only):\n  ${[...found].join('\n  ')}`);
 }
 
-console.log(`Built ${files.filter((f) => f.endsWith('.html')).length} pages into ${out === join(site, 'out') ? 'site/out' : out}${release ? ' (release)' : ''}.`);
+if (release && !option('local')) writeFileSync(datesFile, `${JSON.stringify(dates, null, 1)}\n`);
+
+console.log(`Built ${pages.length} pages into ${out === join(site, 'out') ? 'site/out' : out}${release ? ' (release)' : ''}.`);
 if (problems.length) console.warn(`WARNING: not fit to publish:\n  - ${problems.join('\n  - ')}`);
