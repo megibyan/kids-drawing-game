@@ -342,18 +342,3 @@ html.draws #cta[hidden] { display: inline-block !important; visibility: hidden; 
   .tabs a::after { inset: 0 -3px 0 -24px; }
   .tabs span { display: none; }
 }
-/* -- two other looks, to choose from (?nav=2, ?nav=3); the ones not chosen go -- */
-[data-nav="2"] .tabs { background: none; box-shadow: none; padding: 0; }
-[data-nav="2"] .tabs a::before { box-sizing: border-box; width: 12px; height: 12px; background: var(--paper); border: 2.5px solid var(--ink); opacity: 1; }
-[data-nav="2"] .tabs a[aria-current]::before { width: 16px; height: 16px; background: var(--pop); }
-[data-nav="3"] .tabs { background: none; box-shadow: none; padding: 0; right: 0; justify-items: end; }
-[data-nav="3"] .tabs a { width: 40px; height: 20px; justify-items: end; }
-[data-nav="3"] .tabs a::before { width: 14px; height: 3px; border-radius: 2px 0 0 2px; background: var(--ink); opacity: 1; box-shadow: 0 0 0 1.5px var(--paper); }
-[data-nav="3"] .tabs a[aria-current]::before { width: 32px; height: 3px; background: var(--pop); }
-@media (max-aspect-ratio: 1/1), (max-width: 40em) {
-  [data-nav="2"] .tabs a::before { width: 9px; height: 9px; border-width: 2px; }
-  [data-nav="2"] .tabs a[aria-current]::before { width: 12px; height: 12px; }
-  [data-nav="3"] .tabs a { width: 22px; }
-  [data-nav="3"] .tabs a::before { width: 8px; }
-  [data-nav="3"] .tabs a[aria-current]::before { width: 18px; height: 3px; }
-}
