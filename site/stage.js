@@ -125,22 +125,28 @@ function paint() {
 let hintT = null, hintRaf = 0, hintStart = 0;
 function scribble() {
   const s = L.stage, w = s.x1 - s.x0, bottom = Math.min(s.y1, L.front.y0), h = bottom - s.y0;
-  const r = Math.min(w, h) * 0.11, cx = s.x0 + w / 2, k = lineW / 11;
-  // the marker never lies on the words above it: on a flat sheet the loop moves down as far as the sheet allows, and
-  // if that is not enough the marker is drawn smaller
+  const r0 = Math.min(w, h) * 0.11, cx = s.x0 + w / 2, k = lineW / 11;
+  // the marker never lies on the words above it: on a flat sheet the loop moves down as far as the sheet allows, then
+  // the marker is drawn smaller. An upright screen has the least room: there it rather lies flatter, lifts sideways and
+  // draws a flatter loop, and only then shrinks with the loop
   if (!L.askY) { const t = q('.touch'), words = box(getComputedStyle(t).display !== 'none' ? t : q('.ask')); if (words.h) L.askY = words.y1; }
-  const top = L.askY || s.y0 + h * 0.45, tall = 80 * k, loop = r * 0.62 + lineW * 0.5;
-  const cy = Math.min(bottom - loop - 4, Math.max(s.y0 + h * 0.8, top + 6 + tall + loop));
-  const small = clamp((cy - loop - top - 6) / tall, 0.55, 1);
-  const at = (u) => [cx + (u - 0.5) * r * 4.6 + Math.sin(u * 12.6) * r * 0.75, cy - Math.cos(u * 12.6) * r * 0.62 + Math.sin(u * 31) * r * 0.06];
+  const top = (L.askY || s.y0 + h * 0.45) + 4, low = bottom - 4 - lineW * 0.4; // the highest and lowest the middle of its ink may reach
+  const flat = L.upright && low - top < 80 * k * 0.7 + r0 * 1.8;
+  invite.classList.toggle('flat', flat); // the little arrow would cross the marker there
+  const tilt = flat ? 1.2 : 0.75, ry = flat ? 0.4 : 0.62, lift = flat ? 0 : 0.5;
+  const tall = (98 * Math.cos(tilt) + 12 * Math.sin(tilt)) * k; // the marker's height as it lies
+  const f = flat ? clamp((low - top) / (tall + r0 * (2 * ry + 0.06)), 0, 1) : 1, r = r0 * f;
+  const small = flat ? f : clamp((low - top - r0 * (L.upright ? 1.8 : 1.3)) / tall, 0.55, 1);
+  const cy = Math.min(low - r * (ry + 0.06), Math.max(s.y0 + h * 0.8, top + r * (ry + (L.upright ? lift : 0)) + tall * small));
+  const at = (u) => [cx + (u - 0.5) * r0 * 4.6 + Math.sin(u * 12.6) * r0 * 0.75, cy - Math.cos(u * 12.6) * r * ry + Math.sin(u * 31) * r * 0.06];
   const t = hintT % 2.8, drawn = inOut(t / 1.7), a = 1 - clamp((t - 2.2) / 0.35);
   if (a <= 0) return;
   const pts = Array.from({ length: Math.max(2, Math.round(drawn * 90)) }, (_, i) => at((i / 89)));
   g.globalAlpha = a; g.strokeStyle = token('ink'); g.lineWidth = lineW * 0.8; path(pts); g.stroke();
   // the marker: tip on the line's end, lifted off once the loop is done
-  const [x, y] = pts[pts.length - 1], up = inOut((t - 1.8) / 0.4) * r * 0.5;
+  const [x, y] = pts[pts.length - 1], up = inOut((t - 1.8) / 0.4) * r0 * 0.5;
   g.save();
-  g.translate(x + up * 0.4, y - up); g.rotate(0.75); g.scale(k * small, k * small);
+  g.translate(x + up * (flat ? 1 : 0.4), y - up * lift * 2); g.rotate(tilt); g.scale(k * small, k * small);
   g.fillStyle = token('ink'); g.beginPath(); g.moveTo(0, 0); g.lineTo(-7, -18); g.lineTo(7, -18); g.fill();
   g.fillStyle = token('pop'); g.strokeStyle = token('ink'); g.lineWidth = 3;
   g.beginPath(); g.roundRect(-12, -86, 24, 68, 6); g.fill(); g.stroke();
@@ -157,7 +163,7 @@ function hint(now) {
   hintRaf = requestAnimationFrame(hint);
 }
 function startHint() { hintStart = 0; if (!hintRaf) hintRaf = requestAnimationFrame(hint); }
-function stopHint() { cancelAnimationFrame(hintRaf); hintRaf = 0; hintT = null; paint(); }
+function stopHint() { cancelAnimationFrame(hintRaf); hintRaf = 0; hintT = null; invite.classList.remove('flat'); paint(); }
 
 // ---------------------------------------------------------------- the creature
 // World: U css px of the hero are one unit; x = 0 is its middle, y = 0 its top, y up. The plane z = 0 lies on the page.
@@ -832,7 +838,12 @@ function begin(p, id) {
   invite.classList.add('gone');
   paint();
 }
+// A keyboard's ring stays on the paper while the mouse or a finger takes over: the focus does not move, so the browser
+// keeps calling it visible. A pointer puts the ring away; the next key on the paper, or leaving it, brings it back.
+const ringless = (yes) => pad.classList.toggle('by-pointer', yes);
+pad.addEventListener('blur', () => ringless(false));
 pad.addEventListener('pointerdown', (e) => {
+  ringless(true);
   if (e.button > 0 || line) return;
   touched = true;
   load();
@@ -864,6 +875,7 @@ function lift(e) {
 pad.addEventListener('pointerup', lift);
 pad.addEventListener('pointercancel', lift);
 pad.addEventListener('keydown', (e) => {
+  ringless(false);
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
   touched = true;
