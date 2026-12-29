@@ -37,3 +37,4 @@ and **How to apply:**. Add one line here for each file. Never record a secret or
 - [Fewer buttons on a phone, and a star that says what they do](fewer-buttons-and-a-helper.md): the folder, the names, what tests must leave out
 - [A website page is not one file, and a test is not a visitor's hand](a-website-page-is-not-one-file.md): fingerprinted files, trackpad momentum, measured room, a page that grows
 - [A photoreal promo film, made free on the Mac](photoreal-film-on-the-mac.md): still first, best picture in the middle, count the hands
+- [Gameplay films](gameplay-films.md): only the game, but like a film: a moving camera, cuts on the beat, the finger only where it draws
