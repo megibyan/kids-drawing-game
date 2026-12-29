@@ -2,8 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 globalThis.window = { LANG_OVERRIDE: 'en' };
 globalThis.document = { documentElement: {} };
-const { tables, pickLang } = await import('./words.js'),
-  { pickVoice, voiceTags } = await import('./say.js');
+const { tables, pickLang } = await import('./words.js');
 let bad = 0;
 const ok = (t, v) => (v || bad++, console.log(v ? '  ok  ' : ' FAIL ', t)),
   none = (t, l) => ok(t + (l.length ? ': ' + JSON.stringify(l.slice(0, 8)) : ''), !l.length),
@@ -79,13 +78,7 @@ for (const [l, w] of [[['zh-Hans'], 'zh'], [['zh-Hans-CN'], 'zh'], [['zh-CN'], '
 await load('zh-Hans');
 ok('the page says zh-Hans', document.documentElement.lang === 'zh-Hans');
 
-// 4. which voice
-const V = ['en-US', 'de-DE', 'zh-HK', 'zh-CN', 'zh-TW', 'es-MX', 'es-ES', 'fr-CA', 'fr-FR', 'it-IT', 'ru_RU'].map((lang) => ({ lang })),
-  v = (code, wish, l = V) => pickVoice(l, voiceTags(code, wish))?.lang;
-ok('voices: ' + [v('zh'), v('es'), v('es', 'es-MX'), v('es', 'es-419'), v('es', 'es-AR'), v('es', 'es-ES'), v('fr'), v('it'), v('ru'), v('de'), v('en')], [v('zh'), v('es'), v('es', 'es-MX'), v('es', 'es-419'), v('es', 'es-AR'), v('es', 'es-ES'), v('fr'), v('it'), v('ru'), v('de'), v('en')].join() === 'zh-CN,es-ES,es-MX,es-MX,es-MX,es-ES,fr-FR,it-IT,ru_RU,de-DE,en-US');
-ok('no voice: silent', !v('ru', '', V.slice(0, 3)) && !v('zh', '', V.slice(0, 3)) && v('fr', '', [{ lang: 'fr-CA' }]) === 'fr-CA');
-
-// 5. the texts of the system
+// 4. the texts of the system
 const ios = '../ios/App/', dir = { en: 'en', de: 'de', fr: 'fr', it: 'it', es: 'es', ru: 'ru', zh: 'zh-Hans' }, plist = readFileSync(ios + 'Info.plist', 'utf8'), regions = readFileSync('../ios/make-project.sh', 'utf8').match(/knownRegions = \(([^)]*)/)[1];
 for (const l in dir) {
   const o = Object.fromEntries([...readFileSync(`${ios}${dir[l]}.lproj/InfoPlist.strings`, 'utf8').matchAll(/^"(\w+)" = "([^"]+)";$/gm)].map((m) => [m[1], m[2]]));

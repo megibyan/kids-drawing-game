@@ -1,5 +1,5 @@
 // What the star says about the buttons (hints.js): their names, taken from the sources of the game. Only the buttons one meets first are recorded;
-// what lies deeper (every nose, every kind of ear) is spoken by the voice of the device.
+// what lies deeper (every nose, every kind of ear) has no recording yet: the star shows such a name and says nothing (say.js never uses a voice of the device).
 import { readFileSync } from 'node:fs';
 import { tables } from '../words.js';
 const FROM = 'ui worldkit worldkit-ui hints dress dress-play dress-talk garden garden-play wild wild-life wild-close wild-journey'.split(' '),

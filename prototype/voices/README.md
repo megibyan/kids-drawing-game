@@ -1,7 +1,7 @@
 # The voice of the game
 
 The little tasks are spoken by recordings that were made once, on the desk of a grown-up. The game itself never talks to a speech service.
-A text without a recording is spoken by the voice of the device.
+A text without a recording is not spoken at all: it is only seen. The game never uses a voice of the device.
 
 | File | What it does |
 |---|---|
@@ -12,12 +12,12 @@ A text without a recording is spoken by the voice of the device.
 | `check.sh` | the player of the app against every text, in a simulator |
 
 The seven packs (28 MB) are not in this repository, and neither is the tool that orders the recordings; the owner keeps both. Without the packs the app
-builds as well and everything is spoken by the voice of the device. For a release they lie in `ios/App/voices/`.
+builds as well and says nothing. For a release they lie in `ios/App/voices/`.
 
 ## After a text was changed
 
 `node t_voices.mjs` says which text has no recording. The recordings are WAV files (16 bit, one channel); `left-out.json` lists the texts that did not come out
-well and are spoken by the device.
+well; they stay silent until they are recorded again, and `t_voices.mjs` fails for each of them.
 
 ## For a page in a browser
 

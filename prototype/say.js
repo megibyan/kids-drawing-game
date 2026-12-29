@@ -1,39 +1,9 @@
-// A sentence is played from recordings (voices/README.md) and only where there is none spoken by the voice of the device: in the app by Swift
-// (ios/App/Speak.swift), in a browser here. A page that has recordings beside it says where: window.VOICES = 'voices/' (then voices/de.voice and so on).
+// A sentence is played from recordings (voices/README.md) and from nothing else: the game never speaks with a voice of the device. In the app Swift plays them
+// (ios/App/Speak.swift), in a browser this file does. A page that has recordings beside it says where: window.VOICES = 'voices/' (then voices/de.voice and so on).
 // Nothing leaves the device in the app.
-// Silence is never an error: whatever is spoken is on the screen as well. A device without a voice for the language stays silent; an English voice reading Russian helps nobody.
+// Silence is never an error: whatever is spoken is on the screen as well. A text without a recording is only seen (t_voices.mjs flags it).
 import { lang } from './words.js';
 const port = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.speak;
-const LATIN = /^es[-_](419|mx|us|pr|ar|bo|cl|co|cr|cu|do|ec|gt|hn|ni|pa|pe|py|sv|uy|ve)$/i;
-/** Which voices will do, the best first. Cantonese (zh-HK) is another language. */
-export const voiceTags = (code, wish = '') => ({ en: ['en-US', 'en'], de: ['de-DE', 'de'], fr: ['fr-FR', 'fr'], it: ['it-IT', 'it'], ru: ['ru-RU', 'ru'], zh: ['zh-CN', 'cmn-CN', 'zh-TW'], es: LATIN.test(wish) ? ['es-MX', 'es-US', 'es'] : ['es-ES', 'es'] })[code] || [];
-export function pickVoice(voices, tags) {
-  const of = (v) => String(v.lang).replace('_', '-').toLowerCase();
-  for (const tag of tags.map((v) => v.toLowerCase())) {
-    const l = voices.filter((v) => of(v) === tag || (tag.length === 2 && of(v).startsWith(tag + '-')));
-    if (l.length) return l.find((v) => v.default) || l[0];
-  }
-  return null;
-}
-const TAGS = voiceTags(lang, [window.LANG_OVERRIDE, ...(navigator.languages || [navigator.language])].find((v) => /^es[-_]/i.test(v || '')));
-let wait = null; // a browser may still be looking for its voices: the last sentence waits for them
-function speak(text) {
-  const voices = speechSynthesis.getVoices();
-  if (!voices.length) return void (wait = text);
-  const voice = pickVoice(voices, TAGS);
-  if (!voice) return;
-  const u = new SpeechSynthesisUtterance(text);
-  u.voice = voice;
-  u.lang = voice.lang;
-  u.rate = 0.9;
-  speechSynthesis.speak(u);
-}
-if (!port() && window.speechSynthesis && speechSynthesis.addEventListener)
-  speechSynthesis.addEventListener('voiceschanged', () => {
-    const s = wait;
-    wait = null;
-    if (s) speak(s);
-  });
 // ---------------------------------------------------------------- recordings, only for a browser
 // A pack: 'WDV1', the length of the list (4 bytes, little end first), the list { text: [start, length] }, then the clips, each a whole small sound file.
 export function openPack(buf) {
@@ -60,26 +30,23 @@ export function warm() {
 }
 const still = () => {
   turn++;
-  wait = null;
   if (now) now.stop();
   now = null;
-  if (window.speechSynthesis) speechSynthesis.cancel();
 };
 async function recorded(text, my) {
   warm();
-  // a slow line: then this sentence is spoken by the browser, and the next one is there
+  // a slow line: then this sentence is only seen, and the next one is there
   const p = await Promise.race([pack, new Promise((r) => setTimeout(r, 1500))]),
     clip = p && p(text);
-  if (!clip) return false;
+  if (!clip) return;
   air = air || new (window.AudioContext || window.webkitAudioContext)();
   if (air.state !== 'running') air.resume().catch(() => {});
   const sound = await air.decodeAudioData(clip);
-  if (my !== turn) return true;
+  if (my !== turn) return;
   now = air.createBufferSource();
   now.buffer = sound;
   now.connect(air.destination);
   now.start();
-  return true;
 }
 /** As it is spoken: a soft hyphen only helps a long word to fit on the screen. */
 export const plain = (text) => String(text).replace(/\u00ad/g, '');
@@ -88,10 +55,7 @@ export function say(text) {
   try {
     if (port()) return void port().postMessage({ text: s, lang });
     still();
-    const my = turn,
-      device = () => my === turn && window.speechSynthesis && speak(s);
-    if (!window.VOICES) return void device();
-    recorded(s, my).then((ok) => ok || device(), device);
+    if (window.VOICES) recorded(s, turn).catch(() => {}); // a clip that cannot be read: only seen
   } catch (e) {
     /* then it is only seen */
   }

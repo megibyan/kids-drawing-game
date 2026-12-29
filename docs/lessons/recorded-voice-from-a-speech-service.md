@@ -10,12 +10,13 @@
   it breathe louder. After cutting, listen to the piece as it goes into the app: six English numbers had lost half ("45" was "40") and only listening told.
 - A single short syllable (Chinese 一, Italian "sei") cannot be judged alone: every listener wrote another language. The same clips in a row of numbers in mixed order were
   written down right. Mixed, because a listener completes 1 2 3 by itself.
-- A majority does not settle a number. Spanish "y doce" was written as "y dos" again and again, also after a second recording. 41 such texts are left to the voice of the device
-  (`voices/left-out.json`).
+- A majority does not settle a number. Spanish "y doce" was written as "y dos" again and again, also after a second recording. 41 such texts were left out of the packs
+  (`voices/left-out.json`, empty since build 14).
 - Each clip is a file of its own inside the pack. No seeking, no silence of an encoder, no neighbour.
 - Opus at 16 kbit/s is the lower end for a voice at 24 kHz: at 15.5 the high sounds go at once (distance 14 dB instead of 6).
 - Write a paid order down before it is sent, with a name to find it again. A time limit ended the script between sending and noting.
-- Asking `AVSpeechSynthesizer` only whether it speaks held up the main thread for about 190 ms the first time. Make it when it is needed.
+- The game speaks only from its recordings, never with a voice of the device (owner, 2026-12-28). A text without a recording is silent and stays on
+  the screen; `t_voices.mjs` flags it and also any code that names a voice of the device. Do not put a fallback back in.
 
 **Why:** 2026-12-27, the owner found the voice of the device robotic. 3,633 clips in seven languages; the numbers above were measured on this Mac and in the
 simulator (iOS 27.2). Nobody has listened to all clips by ear, and loudness and start on a real device are not checked.
@@ -30,7 +31,7 @@ Two or three words alone are harder than a sentence, for the voice and for those
 accent, which the listeners noticed. One listener of three who hears exactly the words is enough
 for a name (Chinese: the same syllables; French and Russian: letters that sound the same); tasks still need two.
 
-**What brought the last 118 texts home** (build 14, none is left to the device any more):
+**What brought the last 118 texts home** (build 14, none is left out any more):
 - A short text is said between two sentences of its own language, so the voice cannot take it for another one ("Blu" for "blue"), and is cut out.
 - The cut is not chosen by a rule: several cuts of each take are listened to, and the one that holds exactly the words is kept.
 - "Fluently in one breath" instead of "every word clear": the second one makes a pause after every word.

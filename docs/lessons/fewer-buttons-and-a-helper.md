@@ -17,7 +17,7 @@
 - The folder may be opened by the star only once, or the two take turns for ever.
 - A button placed by hand at the top must be named in the first style lines of `ios/App/web/index.html`, or it lies under the notch of an iPhone.
   A desktop browser has no notch and does not show it; the simulator does.
-- Names said by the star are recorded from `prototype/voices/names.mjs`. A new name is spoken by the voice of the device until it is recorded.
+- Names said by the star are recorded from `prototype/voices/names.mjs`. A new name is silent (and only shown) until it is recorded.
 
 **Checked** in a desktop browser at 320x568, 375x667, 402x874, 667x375, 874x402 and 834x1194: `node t_hints.mjs <size> <world> [rows|star]`.
 The Christmas world also in the simulator (iPhone 17e): ten buttons told, the star below the notch. Whether children understand the star is not known yet.

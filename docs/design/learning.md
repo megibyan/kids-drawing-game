@@ -14,6 +14,6 @@ Why: `docs/research/learning.md`. Owner's wish of 2026-12-27: ask the age, then 
 Skills: `count`, `give`, `more`, `pattern`, `shape`, `sum`, `less`, `groups`. Later: drawing the answer (a shape, the other half of a butterfly), letters.
 `learn.js` holds the rules without screen or 3D; `t_learn.mjs` checks them in node.
 
-**The voice.** Recordings made once and packed into the app, one file for each language (`ios/App/voices`); the voice of the device speaks only where there is no
-recording. `prototype/voices/README.md` tells how they are made and how to change to another service. Whoever changes a sentence, or lets a task use new
+**The voice.** Recordings made once and packed into the app, one file for each language (`ios/App/voices`); the game never speaks with a voice of the
+device, so a text without a recording is only seen. `prototype/voices/README.md` tells how they are made and how to change to another service. Whoever changes a sentence, or lets a task use new
 numbers, runs `t_voices.mjs`: it fails for every text without a recording. A new `speak()` in `learn-ui.js` has to be told to `spoken()` there.
