@@ -35,7 +35,7 @@ The edit itself now has a skill: `.claude/skills/film-craft/`.
 
 ## The third version: a joke every four seconds (2026-12-29)
 
-The calm stories looked good but were "still boring". The film `fam` shows a child's drawings of the family hatching one after the other, each with a dry line. The free pencil ("Draw whoever you like") gives far funnier friends than the dotted pictures.
+The calm stories looked good but were "still boring". The film `fam` shows a child's drawings of the family hatching one after the other, each with a dry line. The owner found it more interactive, but not to their taste and not funny: keep the pace (a reveal every four seconds), not the ugly drawings and jokes.
 
 - Strokes of legs that start inside the body run into the mouth in the finished skin. Start them just below the body.
 - Faults seen in the studio look: a hatched friend stands there at full size for about four pictures before it grows out of the egg. The film cuts them out; the game still has it.
