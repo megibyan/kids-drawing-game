@@ -26,13 +26,13 @@ footer a:focus-visible, .close a:focus-visible, .close button:focus-visible, .ba
 .langs a:hover { background: var(--field); }
 .langs a:focus-visible { outline-offset: -3px; }
 .langs a[aria-current] { background: var(--ink); color: var(--paper); }
-.langs li.page { display: none; }
+.langs li.also { display: none; }
 /* brand, two links and the language do not fit side by side below this width (Russian needs 600px): the links go into the list */
 @media (max-width: 38em) {
   .top nav { display: none; }
   .top .langs { margin-left: auto; }
-  .langs li.page { display: block; }
-  .langs li.page + li:not(.page) { margin-top: 6px; padding-top: 6px; border-top: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+  .langs li.also { display: block; }
+  .langs li.also + li:not(.also) { margin-top: 6px; padding-top: 6px; border-top: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); }
 }
 
 /* ---------- Russian and Chinese: the shipped font has neither, so the system's own, at its heaviest ---------- */

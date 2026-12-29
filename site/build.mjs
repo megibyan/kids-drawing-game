@@ -379,10 +379,11 @@ for (const code of LANGS.filter((c) => !(c in HOME))) {
 }
 
 // the language menu: the same place on every page, plain links; on a narrow screen it holds the header's page links too, (lang.js adds closing and remembering)
+// The entries for the other pages are `also`, never `page`: that name is a whole sheet of the scenes in style.css and would lay them over the languages (menu.test.mjs).
 function languageMenu(lang, key) {
   return `<details class="langs">
 <summary><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span class="sr">${UI[lang].language}: </span>${LANG[lang].name}</summary>
-<ul>${['home', 'support', 'privacy'].filter((k) => k !== key).map((k) => `<li class="page"><a href="${T[lang][k]}">${T[lang].nav[k]}</a></li>`).join('')}${LANGS.map((c) => `<li><a href="${T[c][key]}" lang="${LANG[c].tag}" hreflang="${LANG[c].tag}" data-lang="${c}"${c === lang ? ' aria-current="true"' : ''}>${LANG[c].name}</a></li>`).join('')}</ul>
+<ul>${['home', 'support', 'privacy'].filter((k) => k !== key).map((k) => `<li class="also"><a href="${T[lang][k]}">${T[lang].nav[k]}</a></li>`).join('')}${LANGS.map((c) => `<li><a href="${T[c][key]}" lang="${LANG[c].tag}" hreflang="${LANG[c].tag}" data-lang="${c}"${c === lang ? ' aria-current="true"' : ''}>${LANG[c].name}</a></li>`).join('')}</ul>
 </details>`;
 }
 

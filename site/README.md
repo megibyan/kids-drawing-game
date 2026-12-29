@@ -71,7 +71,7 @@ Once, in the Cloudflare dashboard (the account’s owner): the Pages project →
 
 `stats.mjs` takes these from the environment only; put none of them in a file here: `CF_ACCOUNT_ID`, `CF_AE_DATASET` (the dataset name), `CF_API_TOKEN` (permission “Account Analytics: Read”).
 
-Tests: `node --test site/worker.test.mjs site/tools/stats.test.mjs`.
+Tests: `node --test site/worker.test.mjs site/tools/stats.test.mjs site/menu.test.mjs`.
 
 **Daily request limit.** Every page view runs the worker. Cloudflare's free plan allows 100,000 worker requests a day, shared by Pages Functions and Workers on the account and reset at midnight UTC; static files are free and unlimited (https://developers.cloudflare.com/pages/functions/pricing/). When the limit is used up, "fail open" means the static files are still served and "fail closed" means an error page is returned instead (https://developers.cloudflare.com/pages/functions/routing/). Anyone can use the limit up, for example by calling `/e`. Before the first upload the account's owner sets **Workers & Pages → the Pages project → Settings → Runtime → Fail open / closed** to **Fail open**. (Read 2026-12-28; the page names no default.)
 

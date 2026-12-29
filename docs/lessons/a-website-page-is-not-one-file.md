@@ -30,6 +30,12 @@ Four faults on wakeydoodle.com on 2026-12-28 that every check of mine had passed
 - **A corner, a hint or a ring that lies on the page is checked against what is under it.** The marker hint crossed its own
   line of text on 17 of 18 upright sizes; the turn effect's folded corner hides while writing lies under it; a focus ring
   stays after the hand moved from keys to a finger unless the page notes how it was last touched.
+- **A class name belongs to one thing, and a menu is tested by tapping it.** The phone menu's links to the other pages were
+  `li.page`; the scene sheets, added later, are `.page { position: absolute; inset: 0 }`. On a phone the two entries lay
+  unseen over all seven languages and took every tap, so no language could be chosen; a desktop hides those entries and
+  showed nothing. Every walk of the site had opened pages by address and never tapped the menu. `site/menu.test.mjs`
+  now fails when a menu entry carries a class that a rule outside the menu styles; before a release the menu is also
+  tapped at phone size, and what lies under the finger is read with `elementFromPoint`.
 - **Signing a domain is two steps with a pause between them.** DNSSEC was switched on at the DNS host and the DS record
   entered at the registrar minutes later: some resolvers answered with failures for about two minutes. Let the signed zone
   be served for a while first. To move name servers later, take the DS record out first and wait.
