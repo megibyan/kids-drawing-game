@@ -41,6 +41,7 @@ for a name (Chinese: the same syllables; French and Russian: letters that sound 
 **The owner's ear outweighs the listeners.** After three rounds 25 star names still failed, most because the listeners wrote another word that sounds the same
 ("Mane" as "main", "Nez plus court" as "n'est plus court"). The owner listened to the 25 takes on 2026-12-29 and found them good. The tool's step `accept`
 notes each such take by the fingerprint of its sound in `owner-heard.json` beside the recordings; a new take of the same text has to be heard again.
-Since then `left-out.json` is empty in all seven languages.
+Three French ones were not left to that: all three listeners had heard another word ("Tresses" as "treize", "Peau" as "fou", "Queue" as a gasp), so they are
+said with one more word (`FULLER`: "Des tresses", "La peau", "La queue"), were recorded anew and passed. Since then `left-out.json` is empty in all seven languages.
 
 **Pack size:** with the star's deeper button names the seven packs are 40.1 MB. The owner raised the limit in `t_voices.mjs` from 30 to 45 MB on 2026-12-29; the limit is a guard against growth nobody noticed, not a rule of Apple.

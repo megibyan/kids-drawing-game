@@ -43,7 +43,7 @@ const end = (s, dot) => (/[.!?…。！？]$/.test(s) ? s : s + dot);
 // Words that nobody can tell alone, not even a listener: they are said with one more word. What is written stays as it is.
 const FULLER = {
   en: { 'Clothes before these': 'The clothes from before' },
-  fr: { 'Dessiner qui est dans l’œuf': 'Dessiner celui qui est dans l’œuf' },
+  fr: { 'Dessiner qui est dans l’œuf': 'Dessiner celui qui est dans l’œuf', Tresses: 'Des tresses', Peau: 'La peau', Queue: 'La queue' },
   it: { 'Una gonna': 'Una bella gonna', 'A modo tuo': 'Come piace a te' },
   ru: { Лес: 'Зимний лес', Плащ: 'Красивый плащ', круг: 'Это круг' },
   zh: { 绗缝: '绗缝的布料', 扔掉这出戏: '把这出戏扔掉' },
