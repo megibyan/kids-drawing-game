@@ -1,8 +1,19 @@
 # Gameplay films: only the game, but like a film
 
+**The first version was rejected by the owner: "random elements with weird zoom in and zoom out".** It was a list of features,
+cut on the beat, with a push of the camera on every cut. The second version tells a story. What changed:
+
+- **One hero from the first second to the last, and a problem that a drawing solves.** River: a line becomes a bridge. The game
+  already holds such stories: the journey in the dinosaur land, the animal that comes with each new toy on the Christmas tree.
+- **Film the whole story in one session,** so that place, colours and clothes stay the same. Cut out the waiting afterwards.
+- **The camera stands still inside a scene.** Scenes change with a short soft fade (7 pictures). No zooms.
+- **One short line per scene, like a picture book.** No order verbs. The label must not cover the hero.
+
+Below: the technical notes from the first version. They still hold, apart from moving the camera for its own sake.
+
 Made on 2026-12-29 on the Mac: four films of 24 to 27 s, one per world, from the game's own pictures. Checked on the Mac only.
 
-- **Move the camera with `cam.setViewOffset`, not by enlarging the picture.** The game draws the part you look at in full
+- **Choose a closer view with `cam.setViewOffset`, not by enlarging the picture.** The game draws the part you look at in full
   sharpness, and it works in every world without touching the game's own camera.
 - **Hide the buttons with opacity 0, not `display: none`.** The film script can still press them.
 - **Finger positions are positions on the screen.** With a moved camera a point on a thing must be converted first. A stroke
