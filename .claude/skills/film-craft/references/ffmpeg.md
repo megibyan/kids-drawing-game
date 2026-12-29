@@ -17,3 +17,7 @@ Tested 2026-12-29 with Homebrew ffmpeg 9.1 unless marked. Recipe layout after n0
 | Raw pictures in | `-f rawvideo -pix_fmt rgb24 -s 1080x1920 -r 30 -i -` | write from Python |
 | Right colours | `-vf scale=out_color_matrix=bt709:out_range=tv -colorspace bt709 -color_primaries bt709 -color_trc bt709` | without it RGB input is converted with the old matrix and not labelled |
 | Delivery | `-c:v libx264 -profile:v high -level 4.0 -crf 16 -maxrate 20M -bufsize 25M -pix_fmt yuv420p -c:a aac -b:a 256k -ar 48000 -movflags +faststart` | |
+
+## A small copy for a 10 MB upload limit
+
+Measured on the Mac on 2026-12-29 with four upright films of 32 to 47 s: two-pass `libx265` (`-preset medium`, bit rate = 9.9 MB over the length, minus the sound, `-tag:v hvc1`) gives SSIM 0.971 to 0.990 against the finished film, and the frames looked at side by side matched. The Mac's hardware encoder (`hevc_videotoolbox`) at the same size gives 0.910 to 0.970, and fur, knitting and snow smear. Use the original wherever the limit does not apply.
