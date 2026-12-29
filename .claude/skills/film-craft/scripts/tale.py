@@ -6,6 +6,7 @@ import tales,beat2
 OUT=os.environ['OUT']+'/'; F=os.environ['TAKES']+'/'; CARD=os.environ['CARD']; W,H,SR=1080,1920,48000
 w,out=sys.argv[1:3]; J=tales.C[w]; TK=F+J['take']+'/'; info=json.load(open(TK+'shot.json')); NF=info['frames']; clips=J['clips']
 st=np.cumsum([0]+[c[1] for c in clips]).tolist(); N=st[-1]; title=J['title']
+W,H=J.get('size',(W,H)); PAGE=J.get('page') # PAGE: the game stands whole in a frame, buttons and all, and the words stand under it
 ART=Image.open(OUT+'art.png'); A=json.load(open(OUT+'art.json')); clamp=lambda u:max(0,min(1,u)); e3=lambda u:1-(1-clamp(u))**3
 def back(u): u=clamp(u)-1; return 1+2.6*u**3+1.6*u**2
 # --- the pencil: strokes from the finger log
@@ -21,17 +22,17 @@ def pen(j,lim=1e9): # a scene that is on its way out does not bring in the penci
         if a<=lim and a-11<=j<=b+9:
             q=L0[min(b,max(a,int(j)))]; u=clamp((a-j)/11) if j<a else clamp((j-b)/9); u=u*u; return q[0]*W+u*620,q[1]*H+u*900,8+u*60
 # --- lettering: words in rows, each pops in on its own
-def lay(t,y):
+def lay(t,y,most=960):
     R=[(q,A[q],A[q][7]-A[q][5]) for q in t.split()]; wide=lambda r:sum(x[2] for x in r)+12*(len(r)-1)
     # one row if it fits, else the two rows that are most alike in width
-    rows=[R] if wide(R)<=960 else min(([R[:k],R[k:]] for k in range(1,len(R))),key=lambda p:max(map(wide,p)))
-    assert max(map(wide,rows))<=1000,('too long for two rows',t)
+    rows=[R] if wide(R)<=most else min(([R[:k],R[k:]] for k in range(1,len(R))),key=lambda p:max(map(wide,p)))
+    assert max(map(wide,rows))<=most+40,('too long for two rows',t)
     r=[]
     for k,R in enumerate(rows):
         x=(W-sum(a[2] for a in R)-12*(len(R)-1))/2
         for q,g,ww in R: r.append((ART.crop((g[1],g[0],g[3],g[0]+230)),x-(g[5]-g[1]),y+k*124)); x+=ww+12
     return r
-T=[(s0+x,s0+y,lay(t,yy)) for c,s0 in zip(clips,st) for x,y,t,yy in c[3].get('t',[])]
+T=[(s0+x,s0+y,lay(t,yy,*([3300] if PAGE else []))) for c,s0 in zip(clips,st) for x,y,t,yy in c[3].get('t',[])]
 # --- light
 yy,xx=np.mgrid[0:H,0:W]; r=np.hypot((xx-W/2)/(W*.78),(yy-H*.48)/(H*.68)); VIG=Image.fromarray((255*(1-.26*np.clip(r-.45,0,1)**1.5)).clip(0,255).astype('u1')).convert('RGB')
 GL=np.exp(-((xx-W*.6)**2+(yy-H*.475)**2)/(2*330**2)); GLOW=Image.fromarray((GL[...,None]*np.array([120,84,30])).astype('u1'))
@@ -70,9 +71,12 @@ def shot(c,i):
         else:
             while k<b-1e-6: ac+=np.asarray(load(min(k,lim)),'f4')*(min(b,k+1)-max(a,k)); k+=1
             im=Image.fromarray((ac/s+.5).clip(0,255).astype('u1'))
-    p=pen(j,lim)
+    for q in J.get('flow',[]): # the game changes its page from picture q to q+1: here the old page melts away over ten pictures
+        z=11*max(s,.5)
+        if c[0]<=q<j<q+z and j<=lim+.5: u=(j-q)/z; im=Image.blend(load(q),im,u*u*(3-2*u))
+    p=None if J.get('dot') else pen(j,lim)
     if p and not c[3].get('nopen'): x,y,h=p; im.paste(SH,(int(x-200+h),int(y-200+h*1.3)),SH); im.paste(PEN,(int(x-200),int(y-200)),PEN)
-    return grade(im,c,j)
+    return im if PAGE else grade(im,c,j)
 CD=Image.open(CARD).convert('RGBA')
 def join(A,B,u,o): # both scenes go on moving. 'melt': one turns into the other. 'bloom': the new one opens like light from the drawing
     if o.get('tr')!='bloom': u=u*u*(3-2*u); return Image.blend(A,B,u)
@@ -83,9 +87,28 @@ def join(A,B,u,o): # both scenes go on moving. 'melt': one turns into the other.
         if rr<40 or not(z*2<x0<W-z*2 and z*2<y0<H-z*2): continue
         x1,y1=int(x0),int(y0); t=np.arange(-2*z,2*z+1); sp_=np.exp(-(np.abs(t)[:,None]*np.abs(t)[None]/(z*1.1)+(np.abs(t)[:,None]+np.abs(t)[None])/(z*.8)))*g; w_=y[y1-2*z:y1+2*z+1,x1-2*z:x1+2*z+1]; h_=sp_[:w_.shape[0],:w_.shape[1],None]; w_+=(255-w_)*h_
     return Image.fromarray(y.clip(0,255).astype('u1'))
+if PAGE: # frame: 1664 x 936 at (128, 22), corners round
+    from PIL import ImageDraw
+    fw,fh,fx_,fy=1664,936,128,22; M_=Image.new('L',(fw*2,fh*2),0); ImageDraw.Draw(M_).rounded_rectangle((0,0,fw*2-1,fh*2-1),68,fill=255); M_=M_.resize((fw,fh),Image.LANCZOS)
+    def ground(k): # the colour of the world, darker to the edge
+        c=np.array(k,'f4'); q=np.clip(1.12-.5*np.hypot((xx-W/2)/W,(yy-H*.45)/H)**1.3*1.6,.3,1.2); im=Image.fromarray((c*q[...,None]).clip(0,255).astype('u1')); sh=Image.new('L',(W,H),0); sh.paste(M_,(fx_,fy+14)); sh=sh.filter(ImageFilter.GaussianBlur(24)).point(lambda v:int(v*.5)); im.paste((6,8,28),(0,0),sh); return im
+    GR={k:ground(k) for k in {c[3].get('col',PAGE) for c in clips}}
+def page(n,im,ci,i):
+    X=clips[ci][2]; k=clips[ci][3].get('col',PAGE); g=GR[k]
+    if ci and i<X+10: k0=clips[ci-1][3].get('col',PAGE); u=(i+1)/(X+11); g=Image.blend(GR[k0],g,u*u*(3-2*u)) if k0!=k else g
+    g=g.copy(); g.paste(im.resize((fw,fh),Image.LANCZOS),(fx_,fy),M_)
+    for a,b,ws in T:
+        if a<=n<b:
+            for q,(w_,x,y) in enumerate(ws):
+                u=clamp((n-a-q*2+1)/7)*clamp((b-n)/6); z=.52
+                if u<=0: continue
+                w2=w_.resize((int(w_.width*z),int(w_.height*z)),Image.LANCZOS); g.paste(w2,(int(W/2+(x-W/2)*z),int(958+12*(1-u))),w2.getchannel('A').point(lambda v:int(v*u)))
+    if n>=title: f=e3((n-title+1)/16); g=Image.blend(g,Image.new('RGB',(W,H),(14,18,56)),.62*f); g.paste(CD,(0,int(-40*(1-f))),CD.getchannel('A').point(lambda v:int(v*f)))
+    return g.tobytes()
 def frame(n):
     ci=max(k for k in range(len(clips)) if st[k]<=n); i=n-st[ci]; im=shot(clips[ci],i); X=clips[ci][2]
     if i<X: c=clips[ci-1]; im=join(shot(c,c[1]+i),im,(i+1)/(X+1),clips[ci][3])
+    if PAGE: return page(n,im,ci,i)
     for a,b,ws in T:
         if a<=n<b:
             for k,(g,x,y) in enumerate(ws):
@@ -147,12 +170,22 @@ def audio():
     for m in J.get('thud',[]): # something heavy lands
         for c,s0 in zip(clips,st):
             if c[0]<=m<c[0]+c[1]: tt=np.arange(int(.9*SR))/SR; put(fx,np.sin(2*np.pi*(46*tt+5*(1-np.exp(-22*tt))))*np.exp(-5*tt)+.25*band(len(tt),60,500)*np.exp(-16*tt),(s0+m-c[0])/30,.55)
-    mw=out.replace('.mp4','-m.wav'); beat2.make(J['w'],mw,N/30,[d/30 for d in J['drops']],[(a/30,b/30) for a,b in J['breaks']],title/30,[(a/30,b/30) for a,b in J['stops']])
-    r=wave.open(mw); mu=np.frombuffer(r.readframes(r.getnframes()),'<i2').reshape(-1,2)[:M]/32767*1.0; mu=np.pad(mu,((0,M-len(mu)),(0,0)))
+    mw=out.replace('.mp4','-m.wav')
+    if J.get('scores'): # (world, from, drops): each world has its music, one melts into the next in a second
+        mu=np.zeros((M,2)); L_=J['scores']
+        for q,(ww,a,dr) in enumerate(L_):
+            last=q+1==len(L_); b=N if last else L_[q+1][1]+30; n_=(b-a)/30; beat2.make(ww,mw,n_,[(d-a)/30 for d in dr],[],(title-a)/30 if last else n_+4)
+            r=wave.open(mw); x=np.frombuffer(r.readframes(r.getnframes()),'<i2').reshape(-1,2)/32767; x=x[:M-at(a)].copy(); k=SR
+            if q: x[:k]*=np.sin(np.linspace(0,np.pi/2,k))[:,None]
+            if not last: x[at(b-30)-at(a):]*=np.cos(np.linspace(0,np.pi/2,len(x)-(at(b-30)-at(a))))[:,None]
+            mu[at(a):at(a)+len(x)]+=x
+    else:
+      beat2.make(J['w'],mw,N/30,[d/30 for d in J['drops']],[(a/30,b/30) for a,b in J['breaks']],title/30,[(a/30,b/30) for a,b in J['stops']])
+      r=wave.open(mw); mu=np.frombuffer(r.readframes(r.getnframes()),'<i2').reshape(-1,2)[:M]/32767*1.0; mu=np.pad(mu,((0,M-len(mu)),(0,0)))
     if J.get('soft'): # quiet parts: the same music as if from the next room; it opens again in half a second
         en=np.ones(M); t=np.arange(M)/SR
         for a,b in J['soft']: x=np.clip((t-a/30)/.9,0,1)*np.clip((b/30-t)/.55,0,1); en=np.minimum(en,1-x*x*(3-2*x))
-        fq=np.fft.rfftfreq(M,1/SR); far=np.stack([np.fft.irfft(np.fft.rfft(mu[:,k])/(1+(fq/650)**4),M) for k in(0,1)],1)*.62; mu=mu*en[:,None]+far*(1-en)[:,None]
+        fq=np.fft.rfftfreq(M,1/SR); far=np.stack([np.fft.irfft(np.fft.rfft(mu[:,k])/(1+(fq/650)**4),M) for k in(0,1)],1)*J.get('far',.62); mu=mu*en[:,None]+far*(1-en)[:,None]
     # duck: up to 8 dB under game sound and effects, 50 ms in, 450 ms out
     q=480; key=np.sqrt(((g+fx)[:M//q*q]**2).mean(1).reshape(-1,q).mean(1)); wn=np.clip((20*np.log10(key+1e-6)+23)/12,0,1)*8; d=0; D=[]
     for v in wn: d+=(v-d)*(1-np.exp(-.01/(.05 if v>d else .45))); D.append(d)

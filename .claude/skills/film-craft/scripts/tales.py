@@ -69,4 +69,30 @@ C={'dinos':dict(w='wild',take='dinos',clips=[
 'race':dict(w='wild',take='ride',clips=[
  (0,653,0,{'map':[(0,0),(34,43),(60,74),(74,122),(116,300),(140,400),(158,450),(180,481),(194,520),(240,640),(282,800),(312,920),(334,957),(360,986),(374,1020),(420,1180),(456,1300),(480,1350),(506,1372),(653,1519)],'bed':'glade','t':[[-20,64,'Who gets there *first?*',1500],[486,560,'*Both!*',1500]]})],
  drops=[60,180,360,480],breaks=[],stops=[],soft=[(140,180),(318,360)],title=570,magic=[74,481,986]),
+# the friend that was drawn asks: the game's own tasks and voices, so everything that is spoken runs at its own speed
+'asks':dict(w='wild',take='asksv',clips=[
+ (0,52,0,{'s':1.1,'lim':57,'bed':'glade','t':[[-20,48,'A child draws a *dinosaur…*',130]]}),(59,20,10,{'s':.4,'lim':67,'bed':'glade'}),
+ # the game closes a finished task in two pictures; here every closing is a melt
+ (68,458,18,{'map':[(0,68),(48,157),(122,262),(148,300),(172,338),(180,346),(411,577),(458,624)],'lim':626,'tr':'bloom','at':(.5,.45),'bed':'glade','t':[[56,116,'…and the dinosaur has *questions.*',1500],[262,372,'Not quite? They count *together.*',1500]]}),
+ (636,198,14,{'map':[(0,636),(54,690),(82,735),(92,745),(189,842),(198,851)],'lim':851,'bed':'glade'}),
+ (860,254,14,{'map':[(0,860),(44,905),(70,948),(82,960),(248,1126),(254,1132)],'lim':1130,'bed':'glade'}),
+ (1140,200,14,{'map':[(0,1140),(200,1332)],'bed':'glade','t':[[14,48,'*Yes!*',1500]]})],
+ drops=[120,540,735,990],breaks=[],stops=[],soft=[(0,120),(196,535),(588,730),(785,985)],title=1035,magic=[69,157]),
+# the long one, wide: the game as it is, with its buttons and a white finger. Several takes joined into one (merge.py); the words stand under the picture
+'long':dict(w='garden',take='long',size=(1920,1080),page=(62,128,74),dot=1,clips=[
+ (0,60,0,{'s':.8,'bed':'glade','t':[[0,58,'A drawing…',0]]}),(53,24,10,{'s':.5,'bed':'glade'}),(67,70,12,{'bed':'glade','t':[[4,66,'…wakes *up.*',0]]}),
+ (143,120,14,{'bed':'glade','t':[[10,112,'An apple for the *cat*',0]]}),(280,105,14,{'bed':'glade','t':[[10,98,'A turn on the *swing*',0]]}),
+ (405,80,14,{'s':1.15,'col':(38,46,110),'t':[[12,76,'*Four* worlds to play in',0]]}),
+ (552,100,14,{'s':1.08,'col':(36,112,118),'bed':'glade','t':[[10,94,'Every egg holds a *drawing*',0]]}),(662,68,10,{'s':1.4,'lim':757,'col':(36,112,118),'bed':'glade'}),(762,34,10,{'s':.8,'lim':789,'col':(36,112,118),'bed':'glade'}),
+ (794,190,12,{'s':1.15,'col':(36,112,118),'bed':'glade','t':[[96,182,'Hello, *unicorn!*',0]]}),
+ (1021,170,16,{'s':1.3,'col':(36,112,118),'bed':'river','t':[[10,150,'A bridge, drawn and *walked* on',0]]}),
+ (1260,50,16,{'s':.75,'col':(128,38,72),'bed':'hall','t':[[8,70,'A dress of their *own*',0]]}),(1304,24,10,{'s':.5,'col':(128,38,72),'bed':'hall'}),(1322,78,12,{'lim':1399,'col':(128,38,72),'bed':'hall'}),
+ (1405,240,14,{'s':1.6,'col':(128,38,72),'bed':'hall','t':[[10,220,'…and a *show* for everybody',0]]}),
+ (1832,155,16,{'s':1.6,'col':(34,44,112),'bed':'winter','t':[[12,146,'A smiling star for the *tree*',0]]}),(2097,115,14,{'s':1.2,'col':(34,44,112),'bed':'winter','t':[[8,108,'Lights, *wound* around it',0]]}),
+ (2285,150,14,{'s':1.3,'col':(34,44,112),'bed':'winter','t':[[10,140,'Fireworks in *any* shape',0]]}),
+ (2579,524,16,{'map':[(0,2589),(36,2621),(92,2677),(112,2705),(302,2895),(342,2935),(362,3009),(524,3171)],'bed':'glade','t':[[10,100,'Little tasks, with *their* drawings',0],[112,296,'A miss? They count *together.*',0]]}),
+ (3228,180,14,{'map':[(0,3228),(14,3246),(60,3282),(100,3322),(180,3396)],'t':[[20,172,'Grown-ups choose the *age* and how often',0]]}),
+ (2482,96,18,{'col':(34,44,112),'bed':'winter'})],
+ scores=[('garden',0,[84]),('wild',459,[767]),('dress',1021,[1095,1233]),('xmas',1413,[1568,1683]),('garden',1833,[1851,2357])],
+ drops=[84,459,767,1021,1413,1833,2357],breaks=[],stops=[],soft=[(1836,2354)],far=.2,flow=[413,595,635,1900,2613,2938,3004,3153,3233],title=2554,magic=[53,762,1304]),
 }

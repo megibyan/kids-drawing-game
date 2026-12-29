@@ -30,6 +30,7 @@ description: Makes a promo film of this game feel directed instead of assembled 
 - **No hard cut and no dead stop** (owner, 2026-12-29: "hard stop, new scene hard start"). Best is one unbroken take with gliding speed (`map`). Otherwise two joins, and both scenes go on moving through them:
   - *Drawing turns real:* `'tr':'bloom'`, 18–24 pictures, the new scene opens like light from the drawing.
   - *Everything else:* a melt of 14–18 pictures.
+- Pages of the game that switch in one picture (a sheet opens or closes) go into `flow=[source picture, …]`: the old page melts away over ten. Find them by measuring the take for picture jumps, not by eye.
 - Give every scene `lim`, its last clean picture, so that no hand-over picture shows inside a join.
 - The camera stands still: no zoom or push added in the edit (owner's decision).
 - Faster shots average the pictures they run over, so the movement keeps its blur. Sound of a faster shot goes through `atempo`, which keeps the pitch.
@@ -38,12 +39,14 @@ description: Makes a promo film of this game feel directed instead of assembled 
 - The finger is a drawn pencil on the real finger log. It enters 11 pictures early and leaves in 9. Hidden when the finger carries a thing.
 - Words are storybook lettering, one word at a time, 4 pictures apart, one word in yellow. At most two rows. A line stays at least characters ÷ 15 seconds.
 - Lettering keeps off faces, feet and the thing being drawn.
+- A film that shows the real game with its buttons: `size=(1920,1080)`, `page=<colour>`, `dot=1`. The game stands whole in a frame, never graded, and the words stand under it, so nothing covers a button. `scores` gives each world its music, one melting into the next.
 - Grade: light contrast curve, faint edge shade. A story change of light (dusk, lamp) is done in the grade.
 
 **Sound**
 - Four layers: score, the game's own sound, effects, the place. A place starts 8 pictures before its picture.
 - An added effect needs an action on the screen: pencil on paper, a drawing turning real, a drip. No whoosh on a cut.
 - The score ducks up to 8 dB under game sound and effects, 50 ms in, 450 ms out. If it is ducked all the time the threshold is wrong: average duck 2–4 dB.
+- **Spoken sentences run at their own speed and to their end.** The offline browser cannot decode the game's voice clips and says nothing about it: the take is silent there. Let the game log what it says, and lay the recordings in with `takes.py`. It prints `CUT OFF` for a sentence that the next one stops.
 - Loudness by one steady gain and a limiter, not by one-pass `loudnorm`: that lifts the stop.
 
 ## Tools
@@ -56,6 +59,7 @@ description: Makes a promo film of this game feel directed instead of assembled 
 | `art.py` | photographs lettering and pencil once with Chrome |
 | `score.py`, `beat2.py` | the project's own instruments and score, 120 a minute |
 | `tale.py` | pictures, pencil, words, grade, sound, mix, file |
+| `takes.py` | several takes made into one, for a film with many scenes; lays the game's own spoken sentences at the pictures where the game said them (`SAID`, `VOICE`) and gives a question time to end (`SWAY`) |
 | `check.sh` | format, decode, loudness, order, black, freeze, contact sheet |
 | `all.sh` | all of it, films in parallel |
 
