@@ -7,12 +7,13 @@ the built pages and the English. 135 corrections were taken over (grammar, wrong
 That is a second machine reading, not a native reader: the rows below are still the places a person should look at first.
 
 Compared with Apple's own pages in that pass: the iCloud storage entry in Settings (fr "Stockage", it "Archiviazione",
-es "Almacenamiento", ru «Хранилище») and "Apple Account" in fr and ru; the badge wording in es and zh (from Apple's badge
-artwork). Not compared: the badge wording in fr, it and ru, the trademark line in fr, it, es and ru, the Photos app name in
-ru and zh.
+es "Almacenamiento", ru «Хранилище») and "Apple Account" in fr and ru; the badge wording in all five languages (read off
+Apple's badge artwork, which the pages now show). The Photos app name in ru («Фото») and zh (“照片”) matches
+Apple's support pages (read 2026-12-29). The trademark line in fr, it, es, ru and zh is our own translation of Apple's
+English credit line: no page of Apple's with that line in those languages was found (the marketing guidelines exist in
+English and Chinese only, and the Chinese page does not carry it).
 
-Still open: the pages show Apple's English badge artwork in fr, it, es, ru and zh (only German has its own). When the store
-link goes in, each language needs Apple's badge in that language.
+The pages show Apple's badge in each language (`vendor/badge-<code>.svg`); Spanish uses Apple's artwork for Spain.
 
 ## fr
 
@@ -27,7 +28,7 @@ link goes in, each language needs Apple's badge in that language.
 | worlds.3.2 | Their own baubles on their own tree, and lights until it is frankly too much. | Ses boules à lui sur son sapin à lui, et des guirlandes jusqu’à ce que ce soit franchement trop. | joke |
 | rules.4.0 | Magic mirror and microphone wait. | Le miroir magique et le micro patientent. | app feature names |
 | marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, le logo Apple, iPhone et iPad sont des marques d’Apple Inc., déposées aux États-Unis et dans d’autres pays. App Store est une marque de service d’Apple Inc. | legal: compare with Apple’s published credit line for this language |
-| badge | Download on the App Store | Télécharger dans l’App Store | must match the wording on Apple’s own badge (written from memory) |
+| badge | Download on the App Store | Télécharger dans l’App Store | matches the wording on Apple’s badge (read off the artwork in `vendor/`, 2026-12-29) |
 
 ## it
 
@@ -42,7 +43,7 @@ link goes in, each language needs Apple's badge in that language.
 | labels.3 | Puzzles on your terms | Piccoli compiti a scelta | short label |
 | pay.1 | A grown-up check comes first, then the price. | Prima un controllo per adulti, poi il prezzo. | purchase line |
 | marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, il logo Apple, iPhone e iPad sono marchi di Apple Inc., registrati negli Stati Uniti e in altri Paesi. App Store è un marchio di servizio di Apple Inc. | legal: compare with Apple’s published credit line for this language |
-| badge | Download on the App Store | Scarica su App Store | must match the wording on Apple’s own badge (written from memory) |
+| badge | Download on the App Store | Scarica su App Store | matches the wording on Apple’s badge (read off the artwork in `vendor/`, 2026-12-29) |
 
 ## es
 
@@ -57,7 +58,7 @@ link goes in, each language needs Apple's badge in that language.
 | proof | Every circle, stripe and wonky ear ends up where it was drawn. | Cada círculo, cada raya y cada oreja torcida acaban justo donde se dibujaron. | joke and claim |
 | closeTitle | Somebody is waiting to be drawn. | Alguien está esperando a que lo dibujen. | closing line |
 | marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, el logotipo de Apple, iPhone y iPad son marcas comerciales de Apple Inc., registradas en EE. UU. y en otros países. App Store es una marca de servicio de Apple Inc. | legal: compare with Apple’s published credit line for this language |
-| badge | Download on the App Store | Consíguelo en el App Store | must match the wording on Apple’s own badge (written from memory) |
+| badge | Download on the App Store | Consíguelo en el App Store | matches the wording on Apple’s badge (read off the artwork in `vendor/`, 2026-12-29) |
 
 ## ru
 
@@ -72,7 +73,7 @@ link goes in, each language needs Apple's badge in that language.
 | yours | Yours is waiting. | Ваш уже заждался. | closing line, grammatical gender |
 | rules.5.0 | We collect no data. | Мы не собираем данные. | privacy claim |
 | marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple, логотип Apple, iPhone и iPad являются товарными знаками Apple Inc., зарегистрированными в США и других странах. App Store является знаком обслуживания Apple Inc. | legal: compare with Apple’s published credit line for this language |
-| badge | Download on the App Store | Загрузите в App Store | must match the wording on Apple’s own badge (written from memory) |
+| badge | Download on the App Store | Загрузите в App Store | matches the wording on Apple’s badge (read off the artwork in `vendor/`, 2026-12-29) |
 
 ## zh
 
@@ -87,7 +88,7 @@ link goes in, each language needs Apple's badge in that language.
 | yours | Yours is waiting. | 你的小家伙正等着呢。 | closing line, grammatical gender |
 | proof | Every circle, stripe and wonky ear ends up where it was drawn. | 每个圆圈、每道条纹、每只歪耳朵，画在哪儿就长在哪儿。 | joke and claim |
 | marks | Apple, the Apple logo, iPhone and iPad are trademarks of Apple Inc., registered in the U.S. and other countries. App Store is a service mark of Apple Inc. | Apple、Apple 标志、iPhone 和 iPad 是 Apple Inc. 在美国和其他国家或地区的注册商标。App Store 是 Apple Inc. 的服务商标。 | legal: compare with Apple’s published credit line for this language |
-| badge | Download on the App Store | App Store 下载 | must match the wording on Apple’s own badge (written from memory) |
+| badge | Download on the App Store | App Store 下载 | matches the wording on Apple’s badge (read off the artwork in `vendor/`, 2026-12-29) |
 
 ## Added or changed after the list above (2026-12-28)
 

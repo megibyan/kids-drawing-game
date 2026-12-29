@@ -45,7 +45,7 @@ The shipped font has no Cyrillic and no Chinese: `ru` and `zh` are set in the sy
 
 The help and privacy pages are one system: a band, then sections closed until asked for (on the privacy pages each has an address, `/privacy/#children`; the names are `SECTIONS` in `build.mjs`, and the build stops if their number and the text’s differ). Below 38em the header’s page links move into the language list. The help page groups its questions under topic titles. A new question needs a place in `HELP_TOPICS` in `build.mjs`, or the build stops. Links to one answer: `/support/#q1` … `#q16`, `#delete1` … `#delete4`.
 
-**To do when the artwork is fetched:** Apple’s localised badge for fr, it, es, ru and zh. Until then those pages show the English badge, unmodified, with a translated alternative text (`store()` in `build.mjs`, `vendor/`).
+Each language shows Apple’s badge in that language, unmodified, as fetched from Apple’s marketing tools on 2026-12-29 (`store()` in `build.mjs`, `vendor/badge-<code>.svg`; Spanish is Apple’s artwork for Spain). A language without a file of its own falls back to the English badge.
 
 ## For search engines
 
@@ -95,7 +95,7 @@ With an address, the badge and its QR code lead to `/go/appstore`, which the wor
 | `img/worlds/`, `img/icon.png` | the four worlds in four widths, the icon | |
 | `chrome.css` | the language menu, type for ru and zh, long first-screen words, the reading pages | |
 | `texts/` | the five other languages | |
-| `vendor/` | Apple's two App Store badges (unmodified) | |
+| `vendor/` | Apple's App Store badges, one per language (unmodified) | |
 | `fonts/` | Bricolage Grotesque (OFL), cut down to Latin, packed as WOFF2 | |
 | `tools/hero-render.mjs` | renders the still from the game | a copy of `prototype/`, Chrome |
 | `tools/make-images.sh` | makes `img/hero`, `img/worlds` and the icon from the renders | `cwebp` |

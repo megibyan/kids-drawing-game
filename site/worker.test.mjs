@@ -380,6 +380,21 @@ test('the built site', async (t) => {
     assert.match(home, /href="https:\/\/wakeydoodle\.com\/go\/appstore"[^>]*data-qr/);
     assert.ok(!home.includes(STORE));
   });
+  await t.test('each language shows Apple\'s badge in that language, at its own width', () => {
+    const seen = new Set();
+    for (const [page, lang] of [['index.html', 'en'], ['de/index.html', 'de'], ['fr/index.html', 'fr'], ['it/index.html', 'it'], ['es/index.html', 'es'], ['ru/index.html', 'ru'], ['zh/index.html', 'zh']]) {
+      const img = b.read(page).match(/class="badge"[^>]*><img src="\/vendor\/(badge-(\w+)\.svg)" alt="[^"]+" width="(\d+)" height="40">/);
+      assert.ok(img, `${page} has no badge`);
+      assert.equal(img[2], lang, `${page} shows the badge of another language`);
+      const art = b.read(`vendor/${img[1]}`);
+      const [, w, h] = art.match(/<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/);
+      assert.equal(Number(img[3]), Math.round(w * 40 / h), `${page}: the width is not the artwork's`);
+      assert.match(art, /<title>Download_on_the_App_Store_Badge_/, `${img[1]} is not Apple's file`);
+      assert.ok(!/<script|href=|<image|foreignObject/i.test(art), `${img[1]} holds more than a drawing`);
+      seen.add(createHash('sha256').update(art).digest('hex'));
+    }
+    assert.equal(seen.size, 7, 'two languages share one badge file');
+  });
   await t.test('robots.txt shuts out /go/ and /e and nothing of the site', () => {
     // as Google and RFC 9309 read it: the longest rule that matches decides, "*" is anything, "$" the end
     const rules = [...b.read('robots.txt').matchAll(/^(Allow|Disallow): *(\S+)$/gm)].map(([, kind, rule]) => ({ allow: kind === 'Allow', rule,

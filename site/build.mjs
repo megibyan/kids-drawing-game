@@ -252,7 +252,10 @@ ${footer(lang, key)}
 // the badge where it will be, with a note.
 function store(lang) {
   const t = T[lang];
-  const badge = (href, rel = '') => `<a class="badge" href="${esc(href)}"${rel}><img src="/vendor/badge-${lang === 'de' ? 'de' : 'en'}.svg" alt="${t.badge}" width="120" height="40"></a>`;
+  // Apple's own artwork in the page's language, unmodified. The widths differ (French is the longest), so each is read.
+  const art = `badge-${existsSync(join(site, 'vendor', `badge-${lang}.svg`)) ? lang : 'en'}.svg`;
+  const [, w, h] = read(site, 'vendor', art).match(/<svg[^>]*\swidth="([\d.]+)"[^>]*\sheight="([\d.]+)"/);
+  const badge = (href, rel = '') => `<a class="badge" href="${esc(href)}"${rel}><img src="/vendor/${art}" alt="${t.badge}" width="${Math.round(w * 40 / h)}" height="40"></a>`;
   const scanned = `${ORIGIN}/go/appstore`;
   if (storeUrl) return `<div class="store">${badge('/go/appstore', ' rel="noopener nofollow"')}<a class="store-qr" href="${scanned}" rel="noopener nofollow" data-qr>${qrSvg(scanned)}<span>${t.scan}</span></a></div>`;
   if (release) return `<div class="store"><p class="coming">${t.soon}</p></div>`;
