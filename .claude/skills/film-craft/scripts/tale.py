@@ -16,9 +16,9 @@ for i,q in enumerate(L0+[None]):
         if i-s>=5: run.append((s,i-1))
         s=None
 PEN=ART.crop((0,0,1000,1000)); SH=Image.new('RGBA',(1000,1000),(10,16,50,0)); SH.putalpha(PEN.getchannel('A').filter(ImageFilter.GaussianBlur(16)).point(lambda x:int(x*.38)))
-def pen(j):
+def pen(j,lim=1e9): # a scene that is on its way out does not bring in the pencil of the next one
     for a,b in run:
-        if a-11<=j<=b+9:
+        if a<=lim and a-11<=j<=b+9:
             q=L0[min(b,max(a,int(j)))]; u=clamp((a-j)/11) if j<a else clamp((j-b)/9); u=u*u; return q[0]*W+u*620,q[1]*H+u*900,8+u*60
 # --- lettering: words in rows, each pops in on its own
 def lay(t,y):
@@ -44,23 +44,48 @@ def grade(im,c,j):
     if k is not None:
         D=np.array([.40,.46,.72]); Q=np.array([.90,.86,.84]); im=tint(im,D+(Q-D)*k)
         if k>0: im=ImageChops.add(im,GLOW.point(lambda v:int(v*k)))
+    if 'gain' in o: im=tint(im,[o['gain']]*3)
     return ImageChops.multiply(im,VIG)
 def load(j): return Image.open(f'{TK}{max(0,min(NF-1,int(j))):04d}.jpg').convert('RGB')
-def src(c,i): return c[0]+i*c[3].get('s',1)
+MAPS={}
+def src(c,i): # 'map': [(film picture, source picture), ...] inside the clip: speed glides from one to the next
+    m=c[3].get('map')
+    if not m: return c[0]+i*c[3].get('s',1)
+    if id(c) not in MAPS: # monotone cubic: no jump of speed, never backwards
+        X=np.array([a for a,_ in m],float); Y=np.array([b for _,b in m],float); h=np.diff(X); d=np.diff(Y)/h; k=np.zeros(len(X)); k[0],k[-1]=d[0],d[-1]
+        for q in range(1,len(X)-1): k[q]=0 if d[q-1]*d[q]<=0 else (h[q-1]+h[q])*3/((2*h[q]+h[q-1])/d[q-1]+(h[q]+2*h[q-1])/d[q])
+        MAPS[id(c)]=(X,Y,h,k)
+    X,Y,h,k=MAPS[id(c)]; q=int(np.clip(np.searchsorted(X,i,'right')-1,0,len(h)-1)); u=(i-X[q])/h[q]
+    if i>=X[-1]: return Y[-1]+(i-X[-1])*k[-1]
+    return (1+2*u)*(1-u)**2*Y[q]+u*(1-u)**2*h[q]*k[q]+u*u*(3-2*u)*Y[q+1]+u*u*(u-1)*h[q]*k[q+1]
+# where the take itself was cut: a clip never runs over such an edge into another scene
+EDGE=np.cumsum([0]+[round((b-a)*30/1000) for a,b in info.get('ranges',[])]).tolist()
+def limit(c): j=src(c,c[1]-1); return min([e-1 for e in EDGE if e-1>=int(j)]+[c[3].get('lim',NF-1)])
 def shot(c,i):
-    j=src(c,i); s=c[3].get('s',1)
-    if s==1: im=load(j)
+    j=src(c,i); s=src(c,i+1)-j if c[3].get('map') else c[3].get('s',1); lim=limit(c)
+    if abs(s-1)<.12 or j>=lim: im=load(min(round(j),lim))
     else: # a faster shot keeps an honest shutter: the average of the pictures it runs over
-        ac=np.zeros((H,W,3),'f4'); a,b=j,j+s; k=int(a)
-        while k<b-1e-6: ac+=np.asarray(load(k),'f4')*(min(b,k+1)-max(a,k)); k+=1
-        im=Image.fromarray((ac/s+.5).astype('u1'))
-    p=pen(j)
+        s=max(s,.02); ac=np.zeros((H,W,3),'f4'); a,b=j,j+s; k=int(a)
+        if s<1: im=load(round(j))
+        else:
+            while k<b-1e-6: ac+=np.asarray(load(min(k,lim)),'f4')*(min(b,k+1)-max(a,k)); k+=1
+            im=Image.fromarray((ac/s+.5).clip(0,255).astype('u1'))
+    p=pen(j,lim)
     if p and not c[3].get('nopen'): x,y,h=p; im.paste(SH,(int(x-200+h),int(y-200+h*1.3)),SH); im.paste(PEN,(int(x-200),int(y-200)),PEN)
     return grade(im,c,j)
 CD=Image.open(CARD).convert('RGBA')
+def join(A,B,u,o): # both scenes go on moving. 'melt': one turns into the other. 'bloom': the new one opens like light from the drawing
+    if o.get('tr')!='bloom': u=u*u*(3-2*u); return Image.blend(A,B,u)
+    cx,cy=o.get('at',(.5,.45)); cx*=W; cy*=H; soft=420; far=np.hypot(max(cx,W-cx),max(cy,H-cy))+soft; R=far*(u*u*(3-2*u)); d=np.hypot(xx-cx,yy-cy); m=np.clip((R-d)/soft,0,1); m=m*m*(3-2*m); gl=np.exp(-((d-R+soft*.5)/85)**2)*np.sin(np.pi*u)*.5
+    a,b=np.asarray(A,'f4'),np.asarray(B,'f4'); y=a+(b-a)*m[...,None]; y=y+(255-y)*gl[...,None]*np.array([1,.74,.26]); rn=np.random.default_rng(5)
+    for q in range(46): # sparks that ride on the edge of the light
+        an=rn.random()*6.283; rr=R-soft*(.25+.6*rn.random()); x0,y0=cx+np.cos(an)*rr,cy+np.sin(an)*rr; z=int(rn.integers(5,15)); g=np.sin(np.pi*u)*(.5+.5*np.sin(u*20+q))
+        if rr<40 or not(z*2<x0<W-z*2 and z*2<y0<H-z*2): continue
+        x1,y1=int(x0),int(y0); t=np.arange(-2*z,2*z+1); sp_=np.exp(-(np.abs(t)[:,None]*np.abs(t)[None]/(z*1.1)+(np.abs(t)[:,None]+np.abs(t)[None])/(z*.8)))*g; w_=y[y1-2*z:y1+2*z+1,x1-2*z:x1+2*z+1]; h_=sp_[:w_.shape[0],:w_.shape[1],None]; w_+=(255-w_)*h_
+    return Image.fromarray(y.clip(0,255).astype('u1'))
 def frame(n):
     ci=max(k for k in range(len(clips)) if st[k]<=n); i=n-st[ci]; im=shot(clips[ci],i); X=clips[ci][2]
-    if i<X: c=clips[ci-1]; im=Image.blend(shot(c,c[1]-1),im,(i+1)/(X+1))
+    if i<X: c=clips[ci-1]; im=join(shot(c,c[1]+i),im,(i+1)/(X+1),clips[ci][3])
     for a,b,ws in T:
         if a<=n<b:
             for k,(g,x,y) in enumerate(ws):
@@ -78,10 +103,14 @@ def audio():
     def put(b,x,t,gain,pan=0):
         i=int(t*SR); x=x[:M-i]; b[i:i+len(x)]+=np.stack([x*np.cos((pan+1)*np.pi/4),x*np.sin((pan+1)*np.pi/4)],1)*gain
     fs=sorted(glob.glob(TK+'sound-*.f32'),key=lambda p:int(p.split('-')[-1][:-4])); S=np.concatenate([np.fromfile(f,'<f4').reshape(-1,2) for f in fs])
-    for c,s0 in zip(clips,st):
-        s=c[3].get('s',1); e=S[at(c[0]):at(c[0]+c[1]*s)]
-        if s!=1: e=np.frombuffer(sp.run(['ffmpeg','-v','error','-f','f32le','-ar','48000','-ac','2','-i','-','-af',f'atempo={s}','-f','f32le','-'],input=e.astype('<f4').tobytes(),capture_output=True,check=True).stdout,'<f4').reshape(-1,2)
-        e=e[:at(s0+c[1])-at(s0)].copy(); h=min(480,len(e)//4); e[:h]*=np.linspace(0,1,h)[:,None]; e[-h:]*=np.linspace(1,0,h)[:,None]; g[at(s0):at(s0)+len(e)]+=e*1.7
+    tempo=lambda e,s: e if abs(s-1)<.02 else np.frombuffer(sp.run(['ffmpeg','-v','error','-f','f32le','-ar','48000','-ac','2','-i','-','-af',','.join([f'atempo={max(.5,min(s,2))}']+([f'atempo={s/2}'] if s>2 else [])),'-f','f32le','-'],input=e.astype('<f4').tobytes(),capture_output=True,check=True).stdout,'<f4').reshape(-1,2)
+    for ci,(c,s0) in enumerate(zip(clips,st)):
+        out_=clips[ci+1][2] if ci+1<len(clips) else 0; lim=limit(c)+1; pts=[a for a,_ in c[3]['map']] if c[3].get('map') else [0,c[1]]; pts=sorted({p for p in pts if 0<=p<c[1]}|{0}); pts.append(c[1]+out_)
+        for a,b in zip(pts,pts[1:]):
+            lap=0 if b==pts[-1] else 6; ja,jb=src(c,a),min(lim,src(c,b+lap))
+            if jb-ja<2: continue
+            e=tempo(S[at(ja):at(jb)],max(.5,(jb-ja)/(b+lap-a)))[:at(s0+b+lap)-at(s0+a)].copy(); hi=min(len(e)//2,max(480,at(c[2] if a==0 else 6))); ho=min(len(e)//2,max(480,at(out_ if b==pts[-1] else lap)))
+            e[:hi]*=np.sin(np.linspace(0,np.pi/2,hi))[:,None]; e[-ho:]*=np.cos(np.linspace(0,np.pi/2,ho))[:,None]; i=at(s0+a); e=e[:M-i]; g[i:i+len(e)]+=e*1.7
     # places: a bed each, that arrives 8 pictures before its picture
     k=0
     while k<len(clips):
@@ -105,19 +134,25 @@ def audio():
             for q in (a0+.7,a0+1.9,a0+2.8):
                 for z in range(4): tt=np.arange(int(.12*SR))/SR; put(fx,np.sin(2*np.pi*(900*tt+2600*tt**2))*np.exp(-38*tt),q+z*.21,.10*.42**z,.6*(-1)**z)
         k=m+1
+    done=set()
     # the pencil on paper: noise that follows how fast the tip moves
     for c,s0 in zip(clips,st):
         for i in range(c[1]):
             j=int(src(c,i))
             if not c[3].get('nopen') and any(a<j<=b for a,b in run) and L0[j-1]: v=np.hypot((L0[j][0]-L0[j-1][0])*W,(L0[j][1]-L0[j-1][1])*H); x=band(3200,1400,5200)*np.hanning(3200); put(fx,x,max(0,(s0+i)/30-.016),.075*min(1.6,v/45),L0[j][0]-.5)
         for m in J.get('magic',[]): # a drawing turns real: rising shimmer
-            if c[0]<=m<c[0]+c[1]:
-                for z,p in enumerate((0,4,7,12,16,19,24)): tt=np.arange(int(1.1*SR))/SR; h=1046.5*2**(p/12); put(fx,(np.sin(2*np.pi*h*tt)+.3*np.sin(2*np.pi*2.76*h*tt)*np.exp(-9*tt))*np.exp(-5*tt)*np.minimum(1,tt/.003),(s0+m-c[0])/30+z*.045,.045,-.6+.2*z)
+            if c[0]<=m<src(c,c[1]) and m not in done:
+                done.add(m)
+                for z,p in enumerate((0,4,7,12,16,19,24)): tt=np.arange(int(1.1*SR))/SR; h=1046.5*2**(p/12); put(fx,(np.sin(2*np.pi*h*tt)+.3*np.sin(2*np.pi*2.76*h*tt)*np.exp(-9*tt))*np.exp(-5*tt)*np.minimum(1,tt/.003),(s0+next(i for i in range(c[1]) if src(c,i+1)>m))/30+z*.045,.045,-.6+.2*z)
     for m in J.get('thud',[]): # something heavy lands
         for c,s0 in zip(clips,st):
             if c[0]<=m<c[0]+c[1]: tt=np.arange(int(.9*SR))/SR; put(fx,np.sin(2*np.pi*(46*tt+5*(1-np.exp(-22*tt))))*np.exp(-5*tt)+.25*band(len(tt),60,500)*np.exp(-16*tt),(s0+m-c[0])/30,.55)
     mw=out.replace('.mp4','-m.wav'); beat2.make(J['w'],mw,N/30,[d/30 for d in J['drops']],[(a/30,b/30) for a,b in J['breaks']],title/30,[(a/30,b/30) for a,b in J['stops']])
     r=wave.open(mw); mu=np.frombuffer(r.readframes(r.getnframes()),'<i2').reshape(-1,2)[:M]/32767*1.0; mu=np.pad(mu,((0,M-len(mu)),(0,0)))
+    if J.get('soft'): # quiet parts: the same music as if from the next room; it opens again in half a second
+        en=np.ones(M); t=np.arange(M)/SR
+        for a,b in J['soft']: x=np.clip((t-a/30)/.9,0,1)*np.clip((b/30-t)/.55,0,1); en=np.minimum(en,1-x*x*(3-2*x))
+        fq=np.fft.rfftfreq(M,1/SR); far=np.stack([np.fft.irfft(np.fft.rfft(mu[:,k])/(1+(fq/650)**4),M) for k in(0,1)],1)*.62; mu=mu*en[:,None]+far*(1-en)[:,None]
     # duck: up to 8 dB under game sound and effects, 50 ms in, 450 ms out
     q=480; key=np.sqrt(((g+fx)[:M//q*q]**2).mean(1).reshape(-1,q).mean(1)); wn=np.clip((20*np.log10(key+1e-6)+23)/12,0,1)*8; d=0; D=[]
     for v in wn: d+=(v-d)*(1-np.exp(-.01/(.05 if v>d else .45))); D.append(d)
@@ -129,7 +164,7 @@ def audio():
     for a,b in J['stops']: print('  stop',a/30,b/30,'score',db(mu,a/30+.5,b/30-.03),'all',db(y,a/30+.5,b/30-.03),'then',db(y,b/30,b/30+1))
     x=out.replace('.mp4','-x.wav'); z=wave.open(x,'wb'); z.setnchannels(2); z.setsampwidth(2); z.setframerate(SR); z.writeframes((np.tanh(y*.9)*32000).astype('<i2').tobytes()); z.close(); return x
 def main():
-    for c in clips: assert 0<=c[0] and c[0]+c[1]*c[3].get('s',1)<=NF+1,(c[0],NF)
+    for c in clips: assert 0<=c[0] and src(c,c[1])<=NF+1,(c[0],src(c,c[1]),NF)
     x=audio(); v=out.replace('.mp4','-v.mp4')
     if not os.environ.get('SOUND_ONLY'): # SOUND_ONLY=1 keeps the pictures of the last run
         p=sp.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','-','-c:v','libx264','-profile:v','high','-level','4.0','-crf','16','-maxrate','20M','-bufsize','25M','-preset','medium','-threads','4','-vf','scale=out_color_matrix=bt709:out_range=tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-pix_fmt','yuv420p',v],stdin=sp.PIPE)

@@ -47,4 +47,26 @@ C={'dinos':dict(w='wild',take='dinos',clips=[
  (1083,60,0,{'bed':'glade','t':[[10,58,'She is still *small.*',190]]}),
  (1281,345,0,{'bed':'glade','t':[[2,46,'But she is *growing.*',1500],[96,156,'She is a bit *loud.*',1500],[158,232,'I love my *family.*',1500]]})],
  drops=[60,180,300,480,600,720],breaks=[(120,180),(240,300),(360,480),(540,600),(750,780)],stops=[(450,480),(570,600),(750,780)],title=780,magic=[176,453,730,1083],thud=[1341,1514]),
+# --- smooth films: every join melts or blooms while both scenes go on, the score never stops ('soft' = from the next room). Take folder: s3
+'wow':dict(w='xmas',take='xmas',clips=[
+ # the line on the frozen window; the window opens by itself. Then four times: drawing, the real thing close up, the thing on the tree
+ (4,154,0,{'map':[(0,4),(52,80),(66,92),(154,196)],'lim':202,'bed':'winter'}),
+ (215,26,14,{'bed':'winter'}),(244,38,20,{'tr':'bloom','at':(.5,.40),'bed':'winter','nopen':1}),(307,56,16,{'s':1.45,'bed':'winter'}),
+ (392,26,14,{'bed':'winter'}),(421,38,20,{'tr':'bloom','at':(.5,.40),'bed':'winter','nopen':1}),(484,56,16,{'s':1.45,'bed':'winter'}),
+ (569,26,14,{'bed':'winter'}),(598,38,20,{'tr':'bloom','at':(.5,.40),'bed':'winter','nopen':1}),(661,56,16,{'s':1.45,'bed':'winter'}),
+ (746,60,14,{'s':2,'bed':'winter'}),
+ (873,26,14,{'bed':'winter'}),(902,38,20,{'tr':'bloom','at':(.5,.40),'bed':'winter','nopen':1}),(965,52,16,{'bed':'winter'}),
+ (1026,230,18,{'tr':'bloom','at':(.5,.22),'bed':'winter'})],
+ drops=[60,180,300,420,600,690],breaks=[],stops=[],soft=[(140,180),(262,300),(382,420),(556,600),(640,690)],title=810,magic=[84,245,422,599,903,1027]),
+# 'lim' = last clean picture of a scene: the hand-over pictures after it show the paper from behind, with black edges
+'duck':dict(w='garden',take='duckling',clips=[
+ (0,60,0,{'s':.86,'lim':51,'bed':'glade','t':[[-20,56,'Hello, *you.*',130]]}),(61,134,20,{'s':.95,'lim':190,'tr':'bloom','at':(.5,.42),'bed':'glade'}),
+ (202,46,16,{'s':.77,'lim':237,'bed':'glade','t':[[4,60,'Somebody to *play* with…',130]]}),
+ (247,252,20,{'s':1.2,'lim':556,'tr':'bloom','at':(.5,.42),'bed':'glade'}),
+ (568,48,18,{'s':.94,'lim':613,'bed':'night','gain':1.12,'t':[[4,72,'…and somebody to *cuddle.*',130]]}),
+ (623,300,24,{'tr':'bloom','at':(.5,.42),'bed':'night','gain':1.2})],
+ drops=[60,240],breaks=[],stops=[],soft=[(196,240),(392,900)],title=720,magic=[62,249,625]),
+'race':dict(w='wild',take='ride',clips=[
+ (0,653,0,{'map':[(0,0),(34,43),(60,74),(74,122),(116,300),(140,400),(158,450),(180,481),(194,520),(240,640),(282,800),(312,920),(334,957),(360,986),(374,1020),(420,1180),(456,1300),(480,1350),(506,1372),(653,1519)],'bed':'glade','t':[[-20,64,'Who gets there *first?*',1500],[486,560,'*Both!*',1500]]})],
+ drops=[60,180,360,480],breaks=[],stops=[],soft=[(140,180),(318,360)],title=570,magic=[74,481,986]),
 }

@@ -40,3 +40,14 @@ The calm stories looked good but were "still boring". The film `fam` shows a chi
 - Strokes of legs that start inside the body run into the mouth in the finished skin. Start them just below the body.
 - Faults seen in the studio look: a hatched friend stands there at full size for about four pictures before it grows out of the egg. The film cuts them out; the game still has it.
 - Small speech bubbles over the friends were switched off in the filming copy only.
+
+## The fourth version: no hard cuts (2026-12-29)
+
+The owner asked for smoother transitions: "right now they are just hard stop, new scene hard start". The films `wow`, `duck` and `race` were made for that; the owner has not judged them yet.
+
+- The hardness had three causes: hard cuts, an old scene that froze during a fade, and a score that was chopped. All three had to go.
+- **One take with gliding speed beats any transition.** The race is 1519 pictures without a cut, played faster while the dinosaurs run and nearly at normal speed while a line is drawn.
+- A join that lets the old scene run on also runs into its broken hand-over pictures and brings in the pencil of the next drawing. Hold the scene at its last clean picture (`lim`).
+- Long fur in the studio look makes a small mouth look scratched. For a sweet close-up the duck with fur and big eyes works; the rabbit does not.
+- A butterfly keeps the size it is placed with: look at it beside the hero's face before filming.
+- A picture sheet can be an old one when the command that makes it failed: write to a new name.

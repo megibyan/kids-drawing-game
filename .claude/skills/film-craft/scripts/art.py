@@ -1,8 +1,8 @@
 # art.py : every word of tales.py as storybook lettering, and the pencil, photographed once by Chrome -> art.png art.json
-import os,tales,json,html,subprocess,tempfile
+import os,sys,tales,json,html,subprocess,tempfile
 from PIL import Image
 words=[]
-for J in tales.C.values():
+for J in [tales.C[w] for w in sys.argv[1:] or tales.C]: # only the films named
     for c in J['clips']:
         for x in c[3].get('t',[]):
             for q in x[2].split():
@@ -15,7 +15,7 @@ pencil='''<svg width="1000" height="1000" viewBox="0 0 1000 1000" style="display
 open(OUT+'art.html','w').write(f"""<meta charset=utf-8><style>@font-face{{font-family:B;src:url(file://{FONT});font-weight:400 800}}
 html,body{{margin:0;background:transparent}}.r{{height:{H}px;width:1080px;display:flex;align-items:center;justify-content:center}}span{{font:800 104px/1 B;color:#fffaef;letter-spacing:-2px;white-space:nowrap;-webkit-text-stroke:20px #18245a;paint-order:stroke fill;filter:drop-shadow(0 7px 0 #18245a) drop-shadow(0 12px 16px rgba(8,12,40,.45))}}.k span{{color:#ffd23f;font-size:122px}}</style><div style='height:1000px'>{pencil}</div><div style='display:grid;grid-template-columns:repeat(4,1080px)'>"""+''.join(map(show,words))+'</div>')
 rows=-(-len(words)//4); hh=P+H*rows
-subprocess.run(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new','--user-data-dir='+tempfile.mkdtemp(),'--allow-file-access-from-files','--hide-scrollbars','--default-background-color=00000000',f'--window-size=4320,{hh}','--virtual-time-budget=3000','--screenshot='+OUT+'art.png','file://'+OUT+'art.html'],check=True,capture_output=True,timeout=30)
+subprocess.run(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new','--user-data-dir='+tempfile.mkdtemp(),'--allow-file-access-from-files','--hide-scrollbars','--default-background-color=00000000',f'--window-size=4320,{hh}','--virtual-time-budget=3000','--screenshot='+OUT+'art.png','file://'+OUT+'art.html'],check=True,capture_output=True,timeout=120)
 g=Image.open(OUT+'art.png').convert('RGBA'); assert g.size==(4320,hh),g.size
 im=Image.new('RGBA',(1080,P+H*len(words))); im.paste(g.crop((0,0,1080,P)),(0,0))
 for i in range(len(words)): im.paste(g.crop((i%4*1080,P+i//4*H,i%4*1080+1080,P+i//4*H+H)),(0,P+H*i))
