@@ -508,8 +508,8 @@ const WEBSITE = {
   fr: {
     title: 'Ce site web', intro: 'La politique ci-dessus concerne l’app. Cette partie concerne wakeydoodle.com.',
     nocookie: 'Le site ne dépose aucun cookie. Il ne charge rien depuis d’autres serveurs.',
-    count: 'Nous comptons nous-mêmes, sur notre propre domaine, les pages vues et les touchers sur notre lien vers l’App Store : la page, le pays, le site d’où vient le lien et s’il s’agissait d’un téléphone, d’une tablette ou d’un ordinateur. Les visites passant par les adresses courtes de nos profils et de nos codes imprimés sont comptées aussi. Nous n’enregistrons ni adresse IP ni identifiant : nous ne pouvons donc pas vous reconnaître.',
-    events: 'Un script de ce site signale aussi à notre compteur quand quelqu’un dessine sur la page d’accueil ou atteint l’une de ses parties, touche un lien vers YouTube ou Instagram ou choisit une langue, et quel effet la page d’accueil a montré. Ces messages sont comptés de la même façon. Le dessin lui-même n’est jamais envoyé.',
+    count: 'Nous comptons nous-mêmes, sur notre propre domaine, les pages vues et les clics sur notre lien vers l’App Store : la page, le pays, le site d’où vient le lien et s’il s’agissait d’un téléphone, d’une tablette ou d’un ordinateur. Les visites passant par les adresses courtes de nos profils et de nos codes imprimés sont comptées aussi. Nous n’enregistrons ni adresse IP ni identifiant : nous ne pouvons donc pas vous reconnaître.',
+    events: 'Un script de ce site signale aussi à notre compteur quand quelqu’un dessine sur la page d’accueil ou atteint l’une de ses parties, appuie sur un lien vers YouTube ou Instagram ou choisit une langue, ainsi que l’effet affiché par la page d’accueil. Ces messages sont comptés de la même façon. Le dessin lui-même n’est jamais envoyé.',
     terms: 'Notre hébergeur, nommé ci-dessous, traite ces données pour notre compte ; les comptages sont supprimés au bout de trois mois. Base juridique : notre intérêt légitime à savoir si le site est trouvé et utilisé (art. 6, paragraphe 1, point f, du RGPD). Vous pouvez vous y opposer ; un navigateur avec Global Privacy Control ou « Do Not Track » activé n’est pas compté.',
     scripts: 'Les pages de ce site exécutent des scripts, fournis uniquement par ce site. Ce que vous dessinez sur la page d’accueil reste dans votre navigateur et n’est envoyé nulle part.',
     language: 'Si vous choisissez une langue dans le menu, un script de ce site la retient dans le stockage local de votre navigateur, sur votre appareil uniquement ; il n’y enregistre rien d’autre.',
@@ -521,8 +521,8 @@ const WEBSITE = {
   it: {
     title: 'Questo sito', intro: 'L’informativa qui sopra riguarda l’app. Questa parte riguarda wakeydoodle.com.',
     nocookie: 'Il sito non usa cookie. Non carica nulla da altri server.',
-    count: 'Contiamo noi stessi, sul nostro dominio, le pagine viste e i tocchi sul nostro link all’App Store: la pagina, il paese, il sito da cui arriva il link e se era un telefono, un tablet o un computer. Contiamo anche le visite dagli indirizzi brevi dei nostri profili e codici stampati. Non salviamo indirizzi IP né identificativi, quindi non possiamo riconoscerti.',
-    events: 'Uno script di questo sito comunica inoltre al nostro contatore quando qualcuno disegna nella pagina iniziale o ne raggiunge una delle parti, tocca un link a YouTube o Instagram o sceglie una lingua, e quale effetto ha mostrato la pagina iniziale. Questi messaggi vengono contati allo stesso modo. Il disegno non viene mai inviato.',
+    count: 'Siamo noi a contare, sul nostro dominio, le pagine viste e i tocchi sul nostro link all’App Store: la pagina, il paese, il sito da cui arriva il link e se era un telefono, un tablet o un computer. Contiamo anche le visite tramite gli indirizzi brevi presenti nei nostri profili e nei codici stampati. Non salviamo indirizzi IP né identificativi, quindi non possiamo riconoscerti.',
+    events: 'Uno script di questo sito comunica inoltre al nostro contatore quando qualcuno disegna nella pagina iniziale o ne raggiunge una delle sezioni, tocca un link a YouTube o Instagram o sceglie una lingua, e quale effetto ha mostrato la pagina iniziale. Questi messaggi vengono contati allo stesso modo. Il disegno non viene mai inviato.',
     terms: 'Il nostro fornitore di hosting, indicato sotto, tratta questi dati per nostro conto; i conteggi vengono cancellati dopo tre mesi. Base giuridica: il nostro legittimo interesse a sapere se il sito viene trovato e usato (art. 6, par. 1, lett. f, GDPR). Puoi opporti; un browser con Global Privacy Control o «Do Not Track» attivo non viene contato.',
     scripts: 'Le pagine di questo sito eseguono script forniti solo da questo sito. Ciò che disegni nella pagina iniziale resta nel tuo browser e non viene inviato da nessuna parte.',
     language: 'Se scegli una lingua nel menu, uno script di questo sito la ricorda nella memoria locale del browser, solo sul tuo dispositivo; non vi salva nient’altro.',
@@ -534,9 +534,9 @@ const WEBSITE = {
   es: {
     title: 'Este sitio web', intro: 'La política anterior trata de la app. Esta parte trata de wakeydoodle.com.',
     nocookie: 'El sitio no usa cookies. No carga nada de otros servidores.',
-    count: 'Contamos nosotros mismos, en nuestro propio dominio, las páginas vistas y los toques en nuestro enlace al App Store: la página, el país, el sitio del que viene el enlace y si era un teléfono, una tableta o un ordenador. También se cuentan las visitas desde las direcciones cortas de nuestros perfiles y códigos impresos. No guardamos direcciones IP ni identificadores, así que no podemos reconocerte.',
+    count: 'Contamos nosotros mismos, en nuestro propio dominio, las páginas vistas y los toques en nuestro enlace al App Store: la página, el país, el sitio del que viene el enlace y si era un teléfono, una tableta o un ordenador. También se cuentan las visitas a través de las direcciones cortas de nuestros perfiles y de los códigos impresos. No guardamos direcciones IP ni identificadores, así que no podemos reconocerte.',
     events: 'Un script de este sitio avisa además a nuestro contador cuando alguien dibuja en la página de inicio o llega a una de sus partes, toca un enlace a YouTube o Instagram o elige un idioma, y qué efecto mostró la página de inicio. Estos avisos se cuentan del mismo modo. El dibujo en sí nunca se envía.',
-    terms: 'Nuestro proveedor de alojamiento, indicado más abajo, trata estos datos por encargo nuestro; los recuentos se borran a los tres meses. Base jurídica: nuestro interés legítimo en saber si el sitio se encuentra y se usa (art. 6, apartado 1, letra f, del RGPD). Puedes oponerte; un navegador con Global Privacy Control o «Do Not Track» activado no se cuenta.',
+    terms: 'Nuestro proveedor de alojamiento, indicado más abajo, trata estos datos por encargo nuestro; los recuentos se borran a los tres meses. Base jurídica: nuestro interés legítimo en saber si la gente encuentra y usa el sitio (art. 6, apartado 1, letra f, del RGPD). Puedes oponerte; un navegador con Global Privacy Control o «Do Not Track» activado no se cuenta.',
     scripts: 'Las páginas de este sitio ejecutan scripts servidos solo por este sitio. Lo que dibujas en la página de inicio se queda en tu navegador y no se envía a ninguna parte.',
     language: 'Si eliges un idioma en el menú, un script de este sitio lo recuerda en el almacenamiento local de tu navegador, solo en tu dispositivo; no guarda allí nada más.',
     address: `Para mostrar una página, nuestro proveedor de alojamiento trata tu dirección IP. El proveedor es: <strong>${host}</strong>. La base jurídica es nuestro interés legítimo en ofrecer el sitio (art. 6, apartado 1, letra f, del RGPD).`,
@@ -547,7 +547,7 @@ const WEBSITE = {
   ru: {
     title: 'Этот сайт', intro: 'Политика выше относится к приложению. Эта часть — о сайте wakeydoodle.com.',
     nocookie: 'Сайт не использует файлы cookie. Он ничего не загружает с других серверов.',
-    count: 'Мы сами, на собственном домене, считаем просмотры страниц и нажатия на нашу ссылку на App Store: страницу, страну, сайт, с которого пришла ссылка, и был ли это телефон, планшет или компьютер. Считаются и посещения по коротким адресам из наших профилей и печатных кодов. Мы не сохраняем ни IP-адрес, ни идентификатор и не можем вас узнать.',
+    count: 'Мы сами, на собственном домене, считаем просмотры страниц и нажатия на нашу ссылку на App Store: страницу, страну, сайт, с которого перешли по ссылке, и тип устройства: телефон, планшет или компьютер. Считаются и посещения по коротким адресам из наших профилей и печатных кодов. Мы не сохраняем ни IP-адрес, ни идентификатор и не можем вас узнать.',
     events: 'Кроме того, скрипт этого сайта сообщает нашему счётчику, когда кто-то рисует на главной странице или доходит до одной из её частей, нажимает ссылку на YouTube или Instagram или выбирает язык, и какой эффект показала главная страница. Эти сообщения считаются так же. Сам рисунок никогда не отправляется.',
     terms: 'Наш хостинг-провайдер, названный ниже, обрабатывает эти данные по нашему поручению; подсчёты удаляются через три месяца. Правовое основание: наш законный интерес знать, находят ли сайт и пользуются ли им (ст. 6 (1) (f) GDPR). Вы можете возразить; браузер с включённым Global Privacy Control или «Do Not Track» не учитывается.',
     scripts: 'На страницах этого сайта работают скрипты только с этого сайта. То, что вы рисуете на главной странице, остаётся в вашем браузере и никуда не отправляется.',
@@ -555,20 +555,20 @@ const WEBSITE = {
     address: `Чтобы показать страницу, наш хостинг-провайдер обрабатывает ваш IP-адрес. Провайдер: <strong>${host}</strong>. Правовое основание — наш законный интерес в том, чтобы сайт был доступен (ст. 6 (1) (f) GDPR).`,
     rights: `С вопросами о сайте пишите на ${MAIL}. Ваши права по законам о защите данных, включая жалобу в надзорный орган, действуют и здесь.`,
     mail: 'Если вы напишете на наш адрес электронной почты, Cloudflare перешлёт сообщение в наш почтовый ящик в Google (Gmail). Мы используем его, чтобы ответить вам.',
-    links: 'Некоторые ссылки ведут на другие сайты, например Apple, YouTube и Instagram. Там действуют их правила.',
+    links: 'Некоторые ссылки ведут на другие сайты, например на сайты Apple, YouTube и Instagram. Там действуют их правила.',
   },
   zh: {
     title: '本网站', intro: '以上政策针对应用。本部分针对 wakeydoodle.com。',
     nocookie: '本网站不使用 Cookie，也不从其他服务器加载任何内容。',
-    count: '我们在自己的域名上自行统计页面浏览量和 App Store 链接的点按次数：页面、国家或地区、来源网站，以及使用的是手机、平板还是电脑。通过我们主页资料和印刷二维码中的短网址进行的访问也会计数。我们不保存 IP 地址，也不保存任何标识符，因此无法认出您。',
-    events: '本网站的脚本还会告诉我们的计数器：有人在首页画画或浏览到首页的某个部分、点按 YouTube 或 Instagram 链接、或选择语言，以及首页显示了哪种效果。这些信息按同样方式计数。画作本身绝不会发送。',
-    terms: '下文列明的托管服务商代我们处理这些数据；统计数据在三个月后删除。法律依据：我们希望了解网站是否被找到和使用的正当利益（GDPR 第 6 (1) (f) 条）。您可以提出异议；开启了 Global Privacy Control 或“Do Not Track”的浏览器不会被计数。',
+    count: '我们在自己的域名上自行统计页面浏览量和 App Store 链接的点按次数。记录的内容有：页面、国家或地区、来源网站，以及使用的是手机、平板还是电脑。通过我们社交账号资料和印刷二维码中的短网址进行的访问也会计数。我们不保存 IP 地址，也不保存任何标识符，因此无法认出您。',
+    events: '本网站的脚本还会告诉我们的计数器：有人在首页画画或浏览到首页的某个部分、点按 YouTube 或 Instagram 链接，或选择语言，以及首页显示了哪种效果。这些信息按同样方式计数。画作本身绝不会发送。',
+    terms: '下文列明的托管服务商代我们处理这些数据；统计数据在三个月后删除。法律依据：我们在了解本网站能否被找到、是否有人使用方面的正当利益（GDPR 第 6 条第 1 款 (f) 项）。您可以提出异议；开启了 Global Privacy Control 或“Do Not Track”的浏览器不会被计数。',
     scripts: '本网站各页面运行的脚本仅来自本网站。您在首页画的内容留在您的浏览器中，不会发送到任何地方。',
     language: '如果您在菜单中选择语言，本网站的脚本会将其记在浏览器的本地存储中，仅保存在您的设备上；除此之外不在那里保存任何内容。',
-    address: `为了向您提供页面，我们的托管服务商会处理您的 IP 地址。服务商为：<strong>${host}</strong>。法律依据是我们提供网站的正当利益（GDPR 第 6 (1) (f) 条）。`,
+    address: `为了向您提供页面，我们的托管服务商会处理您的 IP 地址。服务商为：<strong>${host}</strong>。法律依据是我们提供本网站的正当利益（GDPR 第 6 条第 1 款 (f) 项）。`,
     rights: `有关本网站的问题，请写信至 ${MAIL}。您依据数据保护法享有的权利（包括向数据保护机构投诉）在此同样适用。`,
-    mail: '如果您给我们的电子邮箱写信，Cloudflare 会将邮件转发到我们在 Google (Gmail) 的邮箱。我们仅用它来回复您。',
-    links: '部分链接指向其他网站，例如 Apple、YouTube 和 Instagram。在那里适用它们各自的规定。',
+    mail: '如果您发邮件到我们的邮箱，Cloudflare 会将邮件转发到我们在 Google (Gmail) 的邮箱。我们仅用它来回复您。',
+    links: '部分链接指向其他网站，例如 Apple、YouTube 和 Instagram。访问这些网站时，适用它们各自的规定。',
   },
 };
 const WEBSITE_ORDER = ['intro', 'nocookie', 'count', 'events', 'terms', 'scripts', 'language', 'address', 'rights', 'mail', 'links'];
@@ -702,7 +702,10 @@ function privacyBody(lang) {
     lead = markdown(lines[0]);
     ids = SECTIONS;
     const own = website(lang).match(/^<h2>(.*?)<\/h2>\n([\s\S]*)$/);
-    sections = [...found.map((m) => [inline(m[1].replace(/\s*[:：]$/, '')), `<p>${inline(m[2])}</p>`]), [own[1], own[2]]];
+    // in the list a label with a colon is followed by a small letter ("iCloud : désactivé …"); here the label is a heading
+    // and the words under it open a paragraph, so they get their capital
+    const capital = (text) => text.replace(/^\p{Ll}/u, (c) => c.toLocaleUpperCase(lang));
+    sections = [...found.map((m) => [inline(m[1].replace(/\s*[:：]$/, '')), `<p>${inline(capital(m[2]))}</p>`]), [own[1], own[2]]];
     after = `\n<p class="full"><a href="${T.en.privacy}" hreflang="en">${esc(UI[lang].fullPolicy)}</a></p>`;
   }
   if (sections.length !== ids.length) fail(`PRIVACY.md (${lang}): ${sections.length} sections, but ${ids.length} addresses for them`);
@@ -797,7 +800,7 @@ const HEAD = {
  "it": {
   "privacy": [
    "Privacy di Wakey Doodle: dove finiscono i disegni?",
-   "I disegni di tuo figlio restano sul dispositivo, o nel tuo iCloud se lo attivi. A noi non arrivano mai. Nell’app non ci sono pubblicità."
+   "I disegni di tuo figlio restano sul dispositivo, o nel tuo iCloud se lo attivi. A noi non arrivano mai. Nell’app non c’è pubblicità."
   ],
   "support": [
    "Aiuto Wakey Doodle: impostazioni, mondi, audio, immagini",
@@ -827,7 +830,7 @@ const HEAD = {
  "zh": {
   "privacy": [
    "Wakey Doodle 隐私：孩子的画去了哪里",
-   "孩子的画留在设备上；如果您开启 iCloud，副本会存进您自己的 iCloud。我们永远收不到。应用里没有广告，也没有跟踪。"
+   "孩子的画留在设备上；如果您开启 iCloud，副本会存进您自己的 iCloud。我们永远收不到这些画。应用里没有广告，也没有跟踪。"
   ],
   "support": [
    "Wakey Doodle 帮助：设置、世界、声音与图片",

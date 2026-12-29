@@ -10,12 +10,12 @@
   "youtube": "Wakey Doodle su YouTube",
   "insta": "Wakey Doodle su Instagram",
   "marks": "Apple, il logo Apple, iPhone e iPad sono marchi di Apple Inc., registrati negli Stati Uniti e in altri Paesi. App Store è un marchio di servizio di Apple Inc.",
-  "title": "Wakey Doodle: disegno per bambini che prende vita",
-  "description": "Un gioco di disegno dai 3 agli 8 anni: il contorno del tuo bimbo diventa un morbido amico in 3D. Senza pubblicità, senza account, si gioca offline.",
+  "title": "Wakey Doodle: il disegno del tuo bimbo prende vita",
+  "description": "Un gioco di disegno dai 3 agli 8 anni: il tuo bimbo traccia un contorno e nasce un morbido amico in 3D. Senza pubblicità, senza account, si gioca offline.",
   "sr": "È vivo! Il disegno del tuo bimbo prende vita.",
   "w1": "È",
   "w2": "vivo!",
-  "line": "Il tuo bimbo traccia un contorno tutto storto. Quello si sveglia e ricambia lo sguardo.",
+  "line": "Il tuo bimbo traccia un contorno tutto storto. Lui si sveglia e ricambia lo sguardo.",
   "fine": "Un gioco di disegno per bambini dai 3 agli 8 anni. iPhone e iPad. Mondo di Natale gratis.",
   "dino": "Un dinosauro verde fatto a maglia, dal collo lungo, con tre macchie tonde sul fianco, che ti guarda",
   "start": "Parti da dove vuoi. Fai tutto il giro.",
@@ -30,18 +30,18 @@
     "again": "Disegnane un altro",
     "watch": "Guarda: qualcuno viene disegnato e si sveglia.",
     "first": "Cominciamo noi.",
-    "short": "Un po’ più lungo. Fai il giro e torna indietro.",
+    "short": "Un po’ più lungo. Fai il giro e torna al punto di partenza.",
     "tap": "È sveglio. Toccalo.",
     "calm": "Sveglio. La tua linea, un nuovo amico.",
     "asleep": "Questo dorme ancora. Provane un altro."
   },
   "worldsTitle": "Quattro mondi dove curiosare",
-  "worldsLead": "Tutto quello che disegna ci va ad abitare e si mette comodo.",
+  "worldsLead": "Tutto quello che il tuo bimbo disegna ci va ad abitare e si mette comodo.",
   "worlds": [
     ["garden", "Il giardino", "Disegna un melo e un coniglio. Fai cadere una mela: a qualcuno è venuta fame.", "Un giardino con un gatto rosso, un anatroccolo, un coniglio sull’altalena e un albero carico di mele"],
     ["wild", "Dinosauri e unicorni", "Dipingi un uovo, disegna chi c’è dentro e aspetta il crac.", "Un dinosauro dal collo lungo, un triceratopo e un unicorno sotto un arcobaleno fatto a maglia"],
     ["dress", "Travestimenti", "Una corona scarabocchiata diventa una corona da mettere in testa. Poi lo spettacolo, con applausi.", "Tre bambole travestite in un castello: una regina con le ali, un eroe mascherato e una strega"],
-    ["christmas", "Natale", "Le sue palline sul suo albero, e luci finché è francamente troppo.", "Un albero di Natale addobbato nella neve, sotto la luna piena"]
+    ["christmas", "Natale", "Le sue palline sul suo albero, e lucine finché non sono francamente troppe.", "Un albero di Natale addobbato nella neve, sotto la luna piena"]
   ],
   "payTitle": "Natale è gratis.",
   "pay": ["Ogni altro mondo si paga una volta sola. Oppure tutti e tre insieme, una volta sola.", "Prima un controllo per adulti, poi il prezzo."],
@@ -50,12 +50,12 @@
   "more": "Altro",
   "tabsLabel": "In questa pagina",
   "tabs": ["Disegna", "Mondi", "Prezzo", "Regole", "Domande", "L’app"],
-  "labels": ["Senza pubblicità", "Senza account", "Senza Internet", "Compiti come vuoi tu", "Specchio e micro aspettano", "Nessun dato raccolto"],
+  "labels": ["Senza pubblicità", "Senza account", "Senza Internet", "Piccoli compiti a scelta", "Specchio e microfono aspettano", "Nessun dato raccolto"],
   "rules": [
     ["Senza pubblicità.", "Niente si intromette tra tuo figlio e il suo disegno."],
     ["Zero account.", "Apri e disegna."],
-    ["Senza Internet.", "Per giocare non serve Internet. Va anche in aereo."],
-    ["Piccoli compiti, come vuoi tu.", "Ogni tanto un po’ di conti o di forme. Falli arrivare più di rado, o spegnili."],
+    ["Senza Internet.", "Per giocare non serve Internet. Funziona anche in aereo."],
+    ["Piccoli compiti, come vuoi tu.", "Ogni tanto un po’ di conti o di forme. Falli comparire più di rado, o disattivali."],
     ["Specchio magico e microfono aspettano.", "Restano spenti finché un adulto non dice sì."],
     ["Non raccogliamo dati.", "L’app non ci invia nulla. <a href=\"/it/privacy/\">Come funziona</a>"]
   ],
@@ -83,17 +83,17 @@
           ["**Non si sente niente**", "Tocca il pulsante dell’altoparlante. Se il dispositivo è in modalità silenziosa, il gioco parte senza audio; il pulsante lo attiva comunque. Controlla anche il volume."],
           ["**Come si va in un altro mondo?**", "Tocca il pulsante con l’immagine in alto a sinistra. Mostra il giardino, dinosauri e unicorni, i travestimenti e Natale."],
           ["**Come si sblocca un mondo?**", "Tocca un mondo col lucchetto. Dopo un piccolo calcolo per adulti compare il prezzo. Si paga una volta sola, non c’è abbonamento. Il mondo di Natale è gratis."],
-          ["**Ho comprato un mondo, ma è chiuso**", "Apri la pagina col lucchetto e tocca «Ripristina acquisti». Usa lo stesso Apple Account dell’acquisto."],
-          ["**Ho un codice**", "Apri la pagina col lucchetto, tocca «Ho un codice» e scrivilo."],
+          ["**Ho comprato un mondo, ma è bloccato**", "Apri la pagina col lucchetto e tocca «Ripristina acquisti». Usa lo stesso Apple Account dell’acquisto."],
+          ["**Ho un codice**", "Apri la pagina col lucchetto, tocca «Ho un codice» e inseriscilo."],
           ["**È sparito qualcosa**", "Tocca il pulsante con la piccola immagine della cosa e una freccia all’indietro. Riporta l’ultima cosa tolta, poi quella prima."],
           ["**Ho svuotato un intero mondo per sbaglio**", "Ingranaggio, poi «Recuperare ciò che è stato cancellato»."],
           ["**Come funzionano i piccoli compiti?**", "Scegli una volta la fascia d’età. Dopo qualche minuto di gioco un amico mostra un fumetto. Toccalo per aprire il compito, oppure lascia che se ne vada da solo."],
-          ["**Spegnere i piccoli compiti**", "Ingranaggio, «Piccoli compiti», «Mai». Lì trovi anche la fascia d’età e la scelta ogni 5 o 10 minuti."],
+          ["**Disattivare i piccoli compiti**", "Ingranaggio, «Piccoli compiti», «Mai». Lì trovi anche la fascia d’età e la frequenza: ogni 5 o 10 minuti."],
           ["**Un compito non viene letto ad alta voce**", "Controlla il pulsante dell’audio. La voce viene da registrazioni dentro l’app, create con l’IA. Alcune frasi sono dette dalla voce del dispositivo; se non ne ha una per la tua lingua, la domanda si vede soltanto. Non viene inviato niente."],
           ["**Giocare su iPhone e iPad**", "Su ogni dispositivo: ingranaggio, «Continuare a giocare su altri dispositivi (iCloud)». Servono lo stesso Apple Account su entrambi, iCloud e Internet. Aspetta un attimo, poi riapri il gioco. Registrazioni vocali, fascia d’età e impostazioni non si trasferiscono."],
           ["**Lo specchio magico o il microfono non funzionano**", "Serve il sì di un adulto: ingranaggio nel mondo dei travestimenti. Se iOS ha negato l’accesso, consentilo nell’app Impostazioni, sotto il nome del gioco."],
           ["**Salvare un’immagine**", "Tocca la macchina fotografica, poi tieni premuto il pulsante con la freccia finché l’anello è pieno. L’immagine finisce nelle tue foto."],
-          ["**Il disegno è diverso da come è stato fatto**", "Ingranaggio, «Quanto ritoccare il disegno». Sposta il cursore su «Com’è»."]
+          ["**Il disegno è diverso dall’originale**", "Ingranaggio, «Quanto ritoccare il disegno». Sposta il cursore su «Com’è»."]
         ]
       },
       { "type": "heading", "text": "Cancellare i dati" },
@@ -103,10 +103,10 @@
           "Un mondo: ingranaggio, «Svuotare questo posto» (Natale: «Cancellare tutto»), tocca due volte.",
           "Registrazioni vocali: ingranaggio nel mondo dei travestimenti, disattiva la registrazione, «Eliminare tutte le registrazioni».",
           "Tutto ciò che è sul dispositivo: elimina l’app. Senza iCloud o un backup del dispositivo non si torna indietro.",
-          "La copia in iCloud: prima disattiva iCloud nel gioco su tutti i dispositivi. Poi Impostazioni, il tuo nome, iCloud, Spazio (o Gestisci spazio account), il gioco, elimina i dati."
+          "La copia in iCloud: prima disattiva iCloud nel gioco su tutti i dispositivi. Poi Impostazioni, il tuo nome, iCloud, Archiviazione (o Gestisci spazio account), il gioco, elimina i dati."
         ]
       },
-      { "type": "paragraph", "lines": ["**Ancora bloccato?** Scrivi a [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Indica il dispositivo, la versione di iOS e cosa è successo.", "**Scrivi solo il necessario, e niente sul tuo bambino.** Controlla le schermate prima di inviarle."] }
+      { "type": "paragraph", "lines": ["**Non hai risolto?** Scrivi a [support@wakeydoodle.com](mailto:support@wakeydoodle.com). Indica il dispositivo, la versione di iOS e cosa è successo.", "**Scrivi solo il necessario, e niente sul tuo bambino.** Controlla le schermate prima di inviarle."] }
     ]
   }
 }
