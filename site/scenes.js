@@ -12,12 +12,13 @@ const ids = scenes.map((s) => s.id || (s.previousElementSibling?.matches('.snap'
 
 // ---------------------------------------------------------------- the pad
 root.classList.add('deck');
-const leaves = scenes.map((s) => {
+// all the grounds are read before the first sheet is built: a read after each move would style the page once per sheet
+const grounds = scenes.map((s) => getComputedStyle(s).backgroundColor);
+const leaves = scenes.map((s, i) => {
   const leaf = document.createElement('div'), page = document.createElement('div');
   leaf.className = 'leaf'; page.className = 'page';
-  const ground = getComputedStyle(s).backgroundColor;
   s.before(leaf); page.append(s); leaf.append(page);
-  leaf.style.setProperty('--leaf', ground);
+  leaf.style.setProperty('--leaf', grounds[i]);
   return leaf;
 });
 const pages = leaves.map((l) => l.firstChild);
@@ -70,12 +71,19 @@ function show(i) {
   leaves.forEach((l, j) => l.classList.toggle('on', j === i));
   root.classList.toggle('moved', i > 0);
   mark();
+  rest();
   if (ids[i]) document.dispatchEvent(new CustomEvent('wd:count', { detail: { name: 'scene', value: ids[i] } }));
   emit('arrived');
+}
+// what the effect lays on a sheet while nothing moves (the turn's dog-ear)
+function rest() {
+  const i = index;
+  effect.rest(leaves[i], leaves[i + 1] ?? null, () => go(i + 1));
 }
 function fits() {
   // a page that does not scroll gets no native panning at all, so that a finger on it is ours from the first pixel
   pages.forEach((p) => p.classList.toggle('still', p.scrollHeight <= p.clientHeight + 10));
+  if (!T) rest();
 }
 function measure() {
   if (T) finish();
@@ -269,7 +277,10 @@ points.forEach((b, i) => {
   b.addEventListener('click', pick);
   b.addEventListener('focus', () => b.matches(':focus-visible') && pick());
 });
-pages.forEach((p) => p.addEventListener('scroll', () => emit('moving'), { passive: true }));
+// a sheet scrolled under a finger asks many times a frame: the effect looks once per frame
+let looking = 0;
+const look = () => { if (!looking) looking = requestAnimationFrame(() => { looking = 0; if (!T) rest(); }); };
+pages.forEach((p) => p.addEventListener('scroll', () => { emit('moving'); look(); }, { passive: true }));
 let wide = innerWidth, tall = innerHeight;
 addEventListener('resize', () => { if (innerWidth !== wide || innerHeight !== tall) { wide = innerWidth; tall = innerHeight; measure(); } });
 new MutationObserver(() => { if (root.classList.contains('company') !== touring()) measure(); else fits(); }).observe(root, { attributeFilter: ['class'] });

@@ -78,17 +78,18 @@ function paintCover(job, p) {
   const [ax, ay] = path.pts[i - 1], [bx, by] = path.pts[i];
   const f = clamp((want - path.lengths[i - 1]) / (path.lengths[i] - path.lengths[i - 1] || 1));
   const tip = [ax + (bx - ax) * f, ay + (by - ay) * f];
-  // pass by pass, each with its own inked rim lying on the one before, so that it reads as scribbling and not as a
+  // pass by pass, each with its own rim in the marker's pink lying on the one before (the page painted on may have the
+  // very colour of the page it covers: the rim is then all there is to see), so that it reads as scribbling and not as a
   // blind being drawn; the rims are gone by the time the page is full
   g.lineCap = g.lineJoin = 'round';
-  const rim = clamp((1 - p) * 2.4);
+  const rim = clamp((1 - p) * 2.4), side = clamp(Math.min(innerWidth, innerHeight) * 0.022, 9, 22);
   const all = new Path2D();
   for (let start = 0; start < i; start += 8) {
     const pass = new Path2D(), end = Math.min(start + 8, i - 1);
     pass.moveTo(path.pts[start][0] * dpr, path.pts[start][1] * dpr);
     for (let j = start + 1; j <= end; j++) pass.lineTo(path.pts[j][0] * dpr, path.pts[j][1] * dpr);
     if (start + 8 >= i) pass.lineTo(tip[0] * dpr, tip[1] * dpr);
-    g.lineCap = 'butt'; g.globalAlpha = rim; g.strokeStyle = edge; g.lineWidth = (path.width + 9) * dpr; g.stroke(pass);
+    g.lineCap = 'butt'; g.globalAlpha = rim; g.strokeStyle = job.rim; g.lineWidth = (path.width + 2 * side) * dpr; g.stroke(pass);
     g.lineCap = 'round'; g.globalAlpha = 1; g.strokeStyle = fill; g.lineWidth = path.width * dpr; g.stroke(pass);
     all.addPath(pass);
   }
@@ -237,7 +238,7 @@ export default {
     cover.width = w; cover.height = h;
     blank(under, to, w, h, dpr);
     const dark = to.querySelector('.close');
-    const job = { dpr, path: scribblePath(innerWidth, innerHeight, direction), fill: cover.getContext('2d').createPattern(under, 'no-repeat'), edge: token(dark ? 'pop' : 'ink') };
+    const job = { dpr, path: scribblePath(innerWidth, innerHeight, direction), fill: cover.getContext('2d').createPattern(under, 'no-repeat'), edge: token(dark ? 'pop' : 'ink'), rim: token('pop') };
     document.body.append(cover);
     let p = 0, raf = 0, answer = null, arrived = false;
     const set = (v) => { p = v; paintCover(job, ease(p)); onProgress(p); };

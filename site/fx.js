@@ -2,6 +2,7 @@
 // one interface, and it is all the host (scenes.js) knows of them:
 //
 //   effect.change(fromLeaf, toLeaf, direction, onProgress) -> { drag(k), run(goal), destroy() }
+//   effect.rest?.(leaf, nextLeaf, turn)   optional: what lies on a sheet while nothing changes; turn() goes to the next
 //
 // A leaf is a full-screen element of the pad with its page inside and its ground colour in --leaf. The leaf left has the
 // class `on`; the one reached is already scrolled to where it will be arrived at. direction is +1 onwards, -1 back.
@@ -56,6 +57,9 @@ export const name = pick();
 document.documentElement.classList.add(`fx-${name}`);
 // counted before anything else of this visit (count.js runs before this file): the other messages carry it along
 document.dispatchEvent(new CustomEvent('wd:count', { detail: { name: 'fx', value: name } }));
-let effect = fade;
-if (name !== 'none') import(files[name]).then((m) => { effect = m.default; }).catch(() => { /* the cross-fade stays */ });
-export default { change: (...args) => effect.change(...args) };
+let effect = fade, resting = null; // the last rest() call, for an effect that arrives after it
+if (name !== 'none') import(files[name]).then((m) => { effect = m.default; if (resting) effect.rest?.(...resting); }).catch(() => { /* the cross-fade stays */ });
+export default {
+  change: (...args) => { resting = null; return effect.change(...args); },
+  rest: (...args) => { resting = args; effect.rest?.(...args); },
+};

@@ -3,6 +3,9 @@
 // of the paper, its roll and its shadows are painted on one canvas above them. The interface is written at the top of fx.js.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 let canvas = null, g = null, W = 0, H = 0, dpr = 1;
+let ear = null, onEar = null; // the turned-up corner of a resting sheet, as a place to click
+const EAR = 30, EAR_DEG = 48;
+let lying = []; // what is painted at rest: a sheet scrolled under a finger is not painted again for nothing
 
 function host() {
   if (canvas) return;
@@ -11,7 +14,17 @@ function host() {
   canvas.setAttribute('aria-hidden', 'true');
   document.body.append(canvas);
   g = canvas.getContext('2d');
+  // a pointer's shortcut only: the dots and the keys do the same job, so it is not focusable and not read out
+  ear = document.createElement('div');
+  ear.id = 'turn-ear';
+  ear.setAttribute('aria-hidden', 'true');
+  ear.hidden = true;
+  ear.addEventListener('click', () => onEar?.());
+  document.body.append(ear);
 }
+const ground = (leaf) => leaf.style.getPropertyValue('--leaf');
+// the dog-ear at rest: the corner is folded up and the next sheet peeps out from under it
+function dogEar(leaf, next) { fold(EAR, EAR_DEG, back(leaf), ground(next)); }
 function wipe() {
   const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, 2);
   if (w !== W || h !== H || d !== dpr) {
@@ -24,9 +37,9 @@ function wipe() {
 }
 // the back of each sheet, by its ground
 function back(leaf) {
-  const root = getComputedStyle(document.documentElement), ground = leaf.style.getPropertyValue('--leaf');
+  const root = getComputedStyle(document.documentElement), colour = ground(leaf);
   const probe = document.createElement('canvas').getContext('2d');
-  const is = (token) => { probe.fillStyle = root.getPropertyValue(`--${token}`).trim(); const a = probe.fillStyle; probe.fillStyle = ground; return a === probe.fillStyle; };
+  const is = (token) => { probe.fillStyle = root.getPropertyValue(`--${token}`).trim(); const a = probe.fillStyle; probe.fillStyle = colour; return a === probe.fillStyle; };
   return is('field') ? '#c4deff' : is('ink') ? '#35447f' : '#f0e7d2';
 }
 
@@ -46,7 +59,7 @@ function trace(poly) {
   g.closePath();
 }
 // A fold `s` px deep from the bottom right corner, at `deg` to the horizontal. Returns the part of the sheet still flat.
-function fold(s, deg, colour) {
+function fold(s, deg, colour, under) {
   const a = (deg * Math.PI) / 180, nx = Math.cos(a), ny = Math.sin(a);
   const d = W * nx + H * ny - s;
   const rect = [[0, 0], [W, 0], [W, H], [0, H]];
@@ -54,6 +67,7 @@ function fold(s, deg, colour) {
   if (off.length < 3) return flat;
   const flap = off.map(([x, y]) => { const k = 2 * (x * nx + y * ny - d); return [x - k * nx, y - k * ny]; });
   const fx = nx * d, fy = ny * d; // a point on the fold
+  if (under) { trace(off); g.fillStyle = under; g.fill(); } // nothing lies there yet: paint the sheet that will
   // the lifted paper's shadow on the sheet below
   const reach = 14 + Math.min(s, 320) * 0.22;
   let shade = g.createLinearGradient(fx, fy, fx + nx * reach, fy + ny * reach);
@@ -81,19 +95,44 @@ function fold(s, deg, colour) {
   return flat;
 }
 
+// Does writing lie in the corner? (a sheet read half way down on a phone) Then the corner stays flat.
+function written(leaf) {
+  const W = innerWidth, H = innerHeight, walk = document.createTreeWalker(leaf, NodeFilter.SHOW_TEXT), range = document.createRange();
+  for (let n; (n = walk.nextNode());) {
+    if (!n.textContent.trim() || n.parentElement.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) === false) continue;
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) if (r.width > 1 && r.right > W - 46 && r.left < W && r.bottom > H - 46 && r.top < H) return true;
+  }
+  return false;
+}
+
 export default {
+  // nothing is changing: `leaf` is up; `next` lies under it (null on the last sheet); `turn` goes there
+  rest(leaf, next, turn) {
+    host();
+    onEar = turn;
+    const flat = !next || written(leaf), now = [leaf, flat, innerWidth, innerHeight, devicePixelRatio];
+    ear.hidden = flat;
+    if (now.every((v, i) => v === lying[i])) return;
+    lying = now;
+    wipe();
+    if (!flat) dogEar(leaf, next);
+  },
   change(from, to, direction, onProgress) {
     host();
+    ear.hidden = true;
+    lying = [];
     // onwards the sheet left is peeled off what lies under it; back, the sheet reached comes down on top again
     const top = direction > 0 ? from : to, under = direction > 0 ? to : from, colour = back(top);
     let p = 0, raf = 0, answer = null, dragged = false;
     const draw = () => {
       wipe();
       const t = direction > 0 ? p : 1 - p; // 0 the top sheet lies flat, 1 it has gone over
-      if (t <= 0.0005) { top.style.clipPath = ''; return; }
-      const deg = 62 + 28 * t * t * (3 - 2 * t); // it starts at the corner and straightens as it goes over
+      if (t <= 0.0005) { top.style.clipPath = ''; dogEar(top, under); return; }
+      // it lifts from the dog-ear and straightens as it goes over
+      const deg = 62 + 28 * t * t * (3 - 2 * t) - (62 - EAR_DEG) * (1 - clamp(t / 0.2));
       const rad = (deg * Math.PI) / 180;
-      const flat = fold(t * (W * Math.cos(rad) + H * Math.sin(rad) + 40), deg, colour);
+      const flat = fold(EAR + t * (W * Math.cos(rad) + H * Math.sin(rad) + 40 - EAR), deg, colour);
       top.style.clipPath = flat.length > 2 ? `polygon(${flat.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})` : 'polygon(0 0, 0 0, 0 0)';
     };
     const set = (v) => { p = v; draw(); onProgress(p); };
