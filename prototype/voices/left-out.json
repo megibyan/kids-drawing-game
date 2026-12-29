@@ -1,9 +1,40 @@
 {
- "en": [],
- "de": [],
- "fr": [],
- "it": [],
- "es": [],
- "ru": [],
+ "en": [
+  "Locs",
+  "Mane",
+  "A mane",
+  "Plaits",
+  "A laugh",
+  "No mane",
+  "Moustache",
+  "Toy 2 you made",
+  "Toy 4 you made"
+ ],
+ "de": [
+  "Locs",
+  "Mähne",
+  "Ein Dutt",
+  "Zwei Dutts"
+ ],
+ "fr": [
+  "Peau",
+  "Queue",
+  "Tresses",
+  "Nez plus court",
+  "Ta décoration 6",
+  "Ta décoration 18",
+  "Changer le flocon 1",
+  "La décoration commencée"
+ ],
+ "it": [
+  "Aghi",
+  "Due chignon"
+ ],
+ "es": [
+  "Crin"
+ ],
+ "ru": [
+  "Банан"
+ ],
  "zh": []
 }

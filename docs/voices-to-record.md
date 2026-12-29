@@ -3,267 +3,103 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 
 489 English names (two that are alike in another language share one recording there).
 
-- en: 223 recordings missing (223 English names)
-- de: 221 recordings missing (221 English names)
-- fr: 223 recordings missing (223 English names)
-- it: 223 recordings missing (223 English names)
-- es: 221 recordings missing (222 English names)
-- ru: 223 recordings missing (223 English names)
-- zh: 221 recordings missing (221 English names)
+- en: 9 recordings missing (9 English names)
+- de: 4 recordings missing (4 English names)
+- fr: 8 recordings missing (8 English names)
+- it: 2 recordings missing (2 English names)
+- es: 1 recordings missing (1 English names)
+- ru: 1 recordings missing (1 English names)
+- zh: 0 recordings missing (0 English names)
 
 | Name | en | de | fr | it | es | ru | zh |
 |---|---|---|---|---|---|---|---|
-| A banana | no | no | no | no | no | no | no |
-| A bellflower | no | no | no | no | no | no | no |
-| A blue butterfly | no | no | no | no | no | no | no |
-| A bright butterfly | no | no | no | no | no | no | no |
-| A bun | no | no | no | no | no | no | no |
-| A bush | no | no | no | no | no | no | no |
-| A bushy tail | no | no | no | no | no | no | no |
-| A butterfly with tails | no | no | no | no | no | no | no |
-| A cat | no | no | no | no | no | no | no |
-| A cat mouth | no | no | no | no | no | no | no |
-| A curly tail | no | no | no | no | no | no | no |
-| A daisy | no | no | no | no | no | no | no |
-| A dinosaur tail | no | no | no | no | no | no | no |
-| A dog | no | no | no | no | no | no | no |
-| A dragon tail | no | no | no | no | no | no | no |
-| A duck | no | no | no | no | no | no | no |
-| A fir tree | no | no | no | no | no | no | no |
-| A fluffy ball | no | no | no | no | no | no | no |
-| A heart tree | no | no | no | no | no | no | no |
-| A hedgehog | no | no | no | no | no | no | no |
-| A horse | no | no | no | no | no | no | no |
-| A laugh | no | no | no | no | no | no | no |
-| A lion mane | no | no | no | no | no | no | no |
-| A long tail | no | no | no | no | no | no | no |
-| A mane | no | no | no | no | no | no | no |
-| A palm tree | no | no | no | no | no | no | no |
-| A pear | no | no | no | no | no | no | no |
-| A plum | no | no | no | no | no | no | no |
-| A rabbit | no | no | no | no | no | no | no |
-| A rainbow mane | no | no | no | no | no | no | no |
-| A rose | no | no | no | no | no | no | no |
-| A round cloud of curls | no | no | no | no | no | no | no |
-| A round mouth | no | no | no | no | no | no | no |
-| A round tree | no | no | no | no | no | no | no |
-| A smile | no | no | no | no | no | no | no |
-| A strawberry | no | no | no | no | no | no | no |
-| A sunflower | no | no | no | no | no | no | no |
-| A tail of hair | no | no | no | no | no | no | no |
-| A tuft of hair | no | no | no | no | no | no | no |
-| A tulip | no | no | no | no | no | no | no |
-| A willow | no | no | no | no | no | no | no |
-| Almond eyes | no | no | no | no | no | no | no |
-| An apple | no | no | no | no | no | no | no |
-| Beard | no | no | no | no | no | no | no |
-| Big blue eyes | no | no | no | no | no | no | no |
-| Big sparkling eyes | no | no | no | no | no | no | no |
-| Bigger eyes | no | no | no | no | no | no | no |
-| Bigger nose | no | no | no | no | no | no | no |
-| Blue glasses | no | no | no | no | no | no | no |
-| Blue light | no | no | no | no | no | no | no |
-| Cat eyes | no | no | no | no | no | no | no |
-| Change how this child looks | no | no | no | no | no | no | no |
-| Change snowflake 1 | no | no | no | no | no | no | no |
-| Change snowflake 2 | no | no | no | no | no | no | no |
-| Change snowflake 3 | no | no | no | no | no | no | no |
-| Change snowflake 4 | no | no | no | no | no | no | no |
-| Change snowflake 5 | no | no | no | no | no | no | no |
-| Change snowflake 6 | no | no | no | no | no | no | no |
-| Cherries | no | no | no | no | no | no | no |
-| Coat | no | no | no | no | no | no | no |
-| Colour of the eyes | no | no | no | no | no | no | no |
-| Colour of the hair | no | no | no | no | no | no | no |
-| Curls | no | no | no | no | no | no | no |
-| Curved eyebrows | no | no | no | no | no | no | no |
-| Darker skin | no | no | no | no | no | no | no |
-| Ears | no | no | no | no | no | no | no |
-| Ears with tufts | no | no | no | no | no | no | no |
-| Eyebrows | no | no | no | no | no | no | no |
-| Eyes | no | no | no | no | no | no | no |
-| Eyes closer together | no | no | no | no | no | no | no |
-| Eyes further apart | no | no | no | no | no | no | no |
-| Eyes that go down | no | no | no | no | no | no | no |
-| Eyes that go up | no | no | no | no | no | no | no |
-| Face | no | no | no | no | no | no | no |
-| Feathers | no | no | no | no | no | no | no |
-| First scene | no | no | no | no | no | no | no |
-| Floppy ears | no | no | no | no | no | no | no |
-| Freckles | no | no | no | no | no | no | no |
-| Freckles and glasses | no | no | no | no | no | no | no |
-| Fringe | no | no | no | no | no | no | no |
-| Fuller lips | no | no | no | no | no | no | no |
-| Fur | no | no | no | no | no | no | no |
-| Green light | no | no | no | no | no | no | no |
-| Hair | no | no | no | no | no | no | no |
-| Heart eyes | no | no | no | no | no | no | no |
-| High forehead | no | no | no | no | no | no | no |
-| Higher eyebrows | no | no | no | no | no | no | no |
-| How long the hair is | no | no | no | no | no | no | no |
-| How the hair lies | no | no | no | no | no | no | no |
-| Large glasses | no | no | no | no | no | no | no |
-| Less hair | no | no | no | no | no | no | no |
-| Lighter skin | no | no | no | no | no | no | no |
-| Little button eyes | no | no | no | no | no | no | no |
-| Little chin beard | no | no | no | no | no | no | no |
-| Little ears | no | no | no | no | no | no | no |
-| Little fangs | no | no | no | no | no | no | no |
-| Little hearts instead of needles | no | no | no | no | no | no | no |
-| Little stars instead of needles | no | no | no | no | no | no | no |
-| Locs | no | no | no | no | no | no | no |
-| Long beard | no | no | no | no | no | no | no |
-| Long ears | no | no | no | no | no | no | no |
-| Long hair | no | no | no | no | no | no | no |
-| Long lashes | no | no | no | no | no | no | no |
-| Longer face | no | no | no | no | no | no | no |
-| Longer nose | no | no | no | no | no | no | no |
-| Look into the mirror again | no | no | no | no | no | no | no |
-| Lower eyebrows | no | no | no | no | no | no | no |
-| Magic | no | no | no | no | no | no | no |
-| Mane | no | no | no | no | no | no | no |
-| Me as a doll | no | no | no | no | no | no | no |
-| Middle hair | no | no | no | no | no | no | no |
-| More for the nose | no | no | no | no | no | no | no |
-| More hair | no | no | no | no | no | no | no |
-| More like me | no | no | no | no | no | no | no |
-| More to choose | no | no | no | no | no | no | no |
-| More to draw | no | no | no | no | no | no | no |
-| Moustache | no | no | no | no | no | no | no |
-| Mouth | no | no | no | no | no | no | no |
-| Narrower face | no | no | no | no | no | no | no |
-| Narrower nose | no | no | no | no | no | no | no |
-| Needles | no | no | no | no | no | no | no |
-| No beard | no | no | no | no | no | no | no |
-| No ears | no | no | no | no | no | no | no |
-| No mane | no | no | no | no | no | no | no |
-| No pattern | no | no | no | no | no | no | no |
-| No tail | no | no | no | no | no | no | no |
-| Nose | no | no | no | no | no | no | no |
-| Nose to one side | no | no | no | no | no | no | no |
-| Nose to the other side | no | no | no | no | no | no | no |
-| Nose with a dip | no | no | no | no | no | no | no |
-| Nose with a hump | no | no | no | no | no | no | no |
-| Nothing on the face | no | no | no | no | no | no | no |
-| Other hair | no | no | no | no | no | no | no |
-| Parting on one side | no | no | no | no | no | no | no |
-| Parting on the other side | no | no | no | no | no | no | no |
-| Patches | no | no | no | no | no | no | no |
-| Plaits | no | no | no | no | no | no | no |
-| Plates | no | no | no | no | no | no | no |
-| Pointed ears | no | no | no | no | no | no | no |
-| Ponytail | no | no | no | no | no | no | no |
-| Rainbow light | no | no | no | no | no | no | no |
-| Rose light | no | no | no | no | no | no | no |
-| Rosy cheeks | no | no | no | no | no | no | no |
-| Round chin | no | no | no | no | no | no | no |
-| Round ears | no | no | no | no | no | no | no |
-| Round eyes | no | no | no | no | no | no | no |
-| Round glasses | no | no | no | no | no | no | no |
-| Second scene | no | no | no | no | no | no | no |
-| Shape of the eyes | no | no | no | no | no | no | no |
-| Shape of the face | no | no | no | no | no | no | no |
-| Short beard | no | no | no | no | no | no | no |
-| Short hair | no | no | no | no | no | no | no |
-| Shorter face | no | no | no | no | no | no | no |
-| Shorter nose | no | no | no | no | no | no | no |
-| Skin | no | no | no | no | no | no | no |
-| Sleepy eyes | no | no | no | no | no | no | no |
-| Smaller eyes | no | no | no | no | no | no | no |
-| Smaller mouth | no | no | no | no | no | no | no |
-| Smaller nose | no | no | no | no | no | no | no |
-| Smooth hair with a parting | no | no | no | no | no | no | no |
-| Spikes | no | no | no | no | no | no | no |
-| Star eyes | no | no | no | no | no | no | no |
-| Straight eyebrows | no | no | no | no | no | no | no |
-| Straight fringe | no | no | no | no | no | no | no |
-| Straight hair | no | no | no | no | no | no | no |
-| Strong chin | no | no | no | no | no | no | no |
-| Stubble | no | no | no | no | no | no | no |
-| Swept back | no | no | no | no | no | no | no |
-| Tail | no | no | no | no | no | no | no |
-| Tail feathers | no | no | no | no | no | no | no |
-| Take away the falling snow | no | no | no | no | no | no | no |
-| Take away the fireworks | no | no | no | no | no | no | no |
-| Take away the glowing lights | no | no | no | no | no | no | no |
-| Take away the snowflake you drew | no | no | no | no | no | no | no |
-| The look from before | no | no | no | no | no | no | no |
-| Thicker eyebrows | no | no | no | no | no | no | no |
-| Thinner eyebrows | no | no | no | no | no | no | no |
-| Thinner lips | no | no | no | no | no | no | no |
-| Third scene | no | no | no | no | no | no | no |
-| Tip of the nose down | no | no | no | no | no | no | no |
-| Tip of the nose up | no | no | no | no | no | no | no |
-| Tongue out | no | no | no | no | no | no | no |
-| Tousled hair | no | no | no | no | no | no | no |
-| Toy 1 you made | no | no | no | no | no | no | no |
-| Toy 2 you made | no | no | no | no | no | no | no |
-| Toy 3 you made | no | no | no | no | no | no | no |
-| Toy 4 you made | no | no | no | no | no | no | no |
-| Toy 5 you made | no | no | no | no | no | no | no |
-| Toy 6 you made | no | no | no | no | no | no | no |
-| Toy 7 you made | no | no | no | no | no | no | no |
-| Toy 8 you made | no | no | no | no | no | no | no |
-| Toy 9 you made | no | no | no | no | no | no | no |
-| Toy 10 you made | no | no | no | no | no | no | no |
-| Toy 11 you made | no | no | no | no | no | no | no |
-| Toy 12 you made | no | no | no | no | no | no | no |
-| Toy 13 you made | no | no | no | no | no | no | no |
-| Toy 14 you made | no | no | no | no | no | no | no |
-| Toy 15 you made | no | no | no | no | no | no | no |
-| Toy 16 you made | no | no | no | no | no | no | no |
-| Toy 17 you made | no | no | no | no | no | no | no |
-| Toy 18 you made | no | no | no | no | no | no | no |
-| Toy 19 you made | no | no | no | no | no | no | no |
-| Toy 20 you made | no | no | no | no | no | no | no |
-| Toy you were making | no | no | no | no | no | no | no |
-| Trace a ball | no | no | no | no | no | no | no |
-| Trace a cat | no | no | no | no | no | no | no |
-| Trace a fish | no | no | no | no | no | no | no |
-| Trace a heart | no | no | no | no | no | no | no |
-| Trace a rocket | no | no | no | no | no | no | no |
-| Trace a star | no | no | no | no | no | no | no |
-| Two buns | no | no | no | no | no | no | no |
-| Two clouds of curls | no | no | no | no | no | no | no |
-| Two teeth | no | no | no | no | no | no | no |
-| Very big ears | no | no | no | no | no | no | no |
-| Very short hair | no | no | no | no | no | no | no |
-| Warm light | no | no | no | no | no | no | no |
-| Wavy hair | no | no | no | no | no | no | no |
-| White socks | no | no | no | no | no | no | no |
-| Wider face | no | no | no | no | no | no | no |
-| Wider mouth | no | no | no | no | no | no | no |
-| Wider nose | no | no | no | no | no | no | no |
-| Pattern | no | yes | no | no | no | no | yes |
-| Spots | no | yes | no | no | yes | no | yes |
+| Mane | no | no | yes | yes | no | yes | yes |
+| Locs | no | no | yes | yes | yes | yes | yes |
+| Plaits | no | yes | no | yes | yes | yes | yes |
+| Two buns | yes | no | yes | no | yes | yes | yes |
+| A banana | yes | yes | yes | yes | yes | no | yes |
+| A bun | yes | no | yes | yes | yes | yes | yes |
+| A laugh | no | yes | yes | yes | yes | yes | yes |
+| A mane | no | yes | yes | yes | yes | yes | yes |
+| Change snowflake 1 | yes | yes | no | yes | yes | yes | yes |
+| Moustache | no | yes | yes | yes | yes | yes | yes |
+| Needles | yes | yes | yes | no | yes | yes | yes |
+| No mane | no | yes | yes | yes | yes | yes | yes |
+| Shorter nose | yes | yes | no | yes | yes | yes | yes |
+| Skin | yes | yes | no | yes | yes | yes | yes |
+| Tail | yes | yes | no | yes | yes | yes | yes |
+| Toy 2 you made | no | yes | yes | yes | yes | yes | yes |
+| Toy 4 you made | no | yes | yes | yes | yes | yes | yes |
+| Toy 6 you made | yes | yes | no | yes | yes | yes | yes |
+| Toy 18 you made | yes | yes | no | yes | yes | yes | yes |
+| Toy you were making | yes | yes | no | yes | yes | yes | yes |
 | A ball for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A bellflower | yes | yes | yes | yes | yes | yes | yes |
 | A big-jaw | yes | yes | yes | yes | yes | yes | yes |
+| A blue butterfly | yes | yes | yes | yes | yes | yes | yes |
 | A boat for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A bright butterfly | yes | yes | yes | yes | yes | yes | yes |
+| A bush | yes | yes | yes | yes | yes | yes | yes |
+| A bushy tail | yes | yes | yes | yes | yes | yes | yes |
 | A butterfly with hearts | yes | yes | yes | yes | yes | yes | yes |
+| A butterfly with tails | yes | yes | yes | yes | yes | yes | yes |
 | A cape | yes | yes | yes | yes | yes | yes | yes |
+| A cat | yes | yes | yes | yes | yes | yes | yes |
+| A cat mouth | yes | yes | yes | yes | yes | yes | yes |
 | A crown | yes | yes | yes | yes | yes | yes | yes |
+| A curly tail | yes | yes | yes | yes | yes | yes | yes |
+| A daisy | yes | yes | yes | yes | yes | yes | yes |
+| A dinosaur tail | yes | yes | yes | yes | yes | yes | yes |
+| A dog | yes | yes | yes | yes | yes | yes | yes |
+| A dragon tail | yes | yes | yes | yes | yes | yes | yes |
 | A dress | yes | yes | yes | yes | yes | yes | yes |
+| A duck | yes | yes | yes | yes | yes | yes | yes |
+| A fir tree | yes | yes | yes | yes | yes | yes | yes |
+| A fluffy ball | yes | yes | yes | yes | yes | yes | yes |
 | A flying dinosaur | yes | yes | yes | yes | yes | yes | yes |
 | A hat | yes | yes | yes | yes | yes | yes | yes |
+| A heart tree | yes | yes | yes | yes | yes | yes | yes |
+| A hedgehog | yes | yes | yes | yes | yes | yes | yes |
+| A horse | yes | yes | yes | yes | yes | yes | yes |
 | A house for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A lion mane | yes | yes | yes | yes | yes | yes | yes |
 | A little dragon | yes | yes | yes | yes | yes | yes | yes |
 | A little help | yes | yes | yes | yes | yes | yes | yes |
+| A long tail | yes | yes | yes | yes | yes | yes | yes |
 | A long-neck | yes | yes | yes | yes | yes | yes | yes |
 | A magic wand | yes | yes | yes | yes | yes | yes | yes |
 | A mask | yes | yes | yes | yes | yes | yes | yes |
 | A new egg | yes | yes | yes | yes | yes | yes | yes |
+| A palm tree | yes | yes | yes | yes | yes | yes | yes |
+| A pear | yes | yes | yes | yes | yes | yes | yes |
 | A plate-back | yes | yes | yes | yes | yes | yes | yes |
 | A play of yours | yes | yes | yes | yes | yes | yes | yes |
+| A plum | yes | yes | yes | yes | yes | yes | yes |
+| A rabbit | yes | yes | yes | yes | yes | yes | yes |
+| A rainbow mane | yes | yes | yes | yes | yes | yes | yes |
+| A rose | yes | yes | yes | yes | yes | yes | yes |
+| A round cloud of curls | yes | yes | yes | yes | yes | yes | yes |
+| A round mouth | yes | yes | yes | yes | yes | yes | yes |
+| A round tree | yes | yes | yes | yes | yes | yes | yes |
 | A shirt | yes | yes | yes | yes | yes | yes | yes |
 | A skirt | yes | yes | yes | yes | yes | yes | yes |
 | A slide for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A smile | yes | yes | yes | yes | yes | yes | yes |
+| A strawberry | yes | yes | yes | yes | yes | yes | yes |
+| A sunflower | yes | yes | yes | yes | yes | yes | yes |
 | A surprise | yes | yes | yes | yes | yes | yes | yes |
 | A swing for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A tail of hair | yes | yes | yes | yes | yes | yes | yes |
 | A three-horn | yes | yes | yes | yes | yes | yes | yes |
+| A tuft of hair | yes | yes | yes | yes | yes | yes | yes |
+| A tulip | yes | yes | yes | yes | yes | yes | yes |
 | A unicorn | yes | yes | yes | yes | yes | yes | yes |
+| A willow | yes | yes | yes | yes | yes | yes | yes |
 | A winged horse | yes | yes | yes | yes | yes | yes | yes |
 | All my trees | yes | yes | yes | yes | yes | yes | yes |
 | All your toys | yes | yes | yes | yes | yes | yes | yes |
+| Almond eyes | yes | yes | yes | yes | yes | yes | yes |
+| An apple | yes | yes | yes | yes | yes | yes | yes |
 | Another child | yes | yes | yes | yes | yes | yes | yes |
 | Another place | yes | yes | yes | yes | yes | yes | yes |
 | Another stem | yes | yes | yes | yes | yes | yes | yes |
@@ -275,23 +111,44 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Back to my last tree | yes | yes | yes | yes | yes | yes | yes |
 | Back to painting | yes | yes | yes | yes | yes | yes | yes |
 | Back to the tree | yes | yes | yes | yes | yes | yes | yes |
+| Beard | yes | yes | yes | yes | yes | yes | yes |
+| Big blue eyes | yes | yes | yes | yes | yes | yes | yes |
 | Big brush | yes | yes | yes | yes | yes | yes | yes |
+| Big sparkling eyes | yes | yes | yes | yes | yes | yes | yes |
 | Bigger | yes | yes | yes | yes | yes | yes | yes |
+| Bigger eyes | yes | yes | yes | yes | yes | yes | yes |
+| Bigger nose | yes | yes | yes | yes | yes | yes | yes |
 | Black | yes | yes | yes | yes | yes | yes | yes |
 | Blue | yes | yes | yes | yes | yes | yes | yes |
+| Blue glasses | yes | yes | yes | yes | yes | yes | yes |
+| Blue light | yes | yes | yes | yes | yes | yes | yes |
 | Bring back what was taken away | yes | yes | yes | yes | yes | yes | yes |
 | Bring it to the front | yes | yes | yes | yes | yes | yes | yes |
 | Bring the play back | yes | yes | yes | yes | yes | yes | yes |
 | Brown | yes | yes | yes | yes | yes | yes | yes |
 | Castle | yes | yes | yes | yes | yes | yes | yes |
+| Cat eyes | yes | yes | yes | yes | yes | yes | yes |
+| Change how this child looks | yes | yes | yes | yes | yes | yes | yes |
+| Change snowflake 2 | yes | yes | yes | yes | yes | yes | yes |
+| Change snowflake 3 | yes | yes | yes | yes | yes | yes | yes |
+| Change snowflake 4 | yes | yes | yes | yes | yes | yes | yes |
+| Change snowflake 5 | yes | yes | yes | yes | yes | yes | yes |
+| Change snowflake 6 | yes | yes | yes | yes | yes | yes | yes |
 | Change the place | yes | yes | yes | yes | yes | yes | yes |
 | Change the tree: its shape and its branches | yes | yes | yes | yes | yes | yes | yes |
 | Change the wrapping | yes | yes | yes | yes | yes | yes | yes |
 | Checks | yes | yes | yes | yes | yes | yes | yes |
+| Cherries | yes | yes | yes | yes | yes | yes | yes |
 | Choose another kind of tree | yes | yes | yes | yes | yes | yes | yes |
 | Close the holes | yes | yes | yes | yes | yes | yes | yes |
 | Clothes before these | yes | yes | yes | yes | yes | yes | yes |
+| Coat | yes | yes | yes | yes | yes | yes | yes |
 | Colour it again | yes | yes | yes | yes | yes | yes | yes |
+| Colour of the eyes | yes | yes | yes | yes | yes | yes | yes |
+| Colour of the hair | yes | yes | yes | yes | yes | yes | yes |
+| Curls | yes | yes | yes | yes | yes | yes | yes |
+| Curved eyebrows | yes | yes | yes | yes | yes | yes | yes |
+| Darker skin | yes | yes | yes | yes | yes | yes | yes |
 | Day | yes | yes | yes | yes | yes | yes | yes |
 | Dining room | yes | yes | yes | yes | yes | yes | yes |
 | Do what the costume can do | yes | yes | yes | yes | yes | yes | yes |
@@ -343,24 +200,48 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Draw wings | yes | yes | yes | yes | yes | yes | yes |
 | Draw your own leaf | yes | yes | yes | yes | yes | yes | yes |
 | Draw your own snowflake | yes | yes | yes | yes | yes | yes | yes |
+| Ears | yes | yes | yes | yes | yes | yes | yes |
+| Ears with tufts | yes | yes | yes | yes | yes | yes | yes |
 | Exactly as drawn | yes | yes | yes | yes | yes | yes | yes |
+| Eyebrows | yes | yes | yes | yes | yes | yes | yes |
+| Eyes | yes | yes | yes | yes | yes | yes | yes |
+| Eyes closer together | yes | yes | yes | yes | yes | yes | yes |
+| Eyes further apart | yes | yes | yes | yes | yes | yes | yes |
+| Eyes that go down | yes | yes | yes | yes | yes | yes | yes |
+| Eyes that go up | yes | yes | yes | yes | yes | yes | yes |
+| Face | yes | yes | yes | yes | yes | yes | yes |
+| Feathers | yes | yes | yes | yes | yes | yes | yes |
 | Fill everything | yes | yes | yes | yes | yes | yes | yes |
 | Fill the whole toy | yes | yes | yes | yes | yes | yes | yes |
 | Finished | yes | yes | yes | yes | yes | yes | yes |
 | Fireworks | yes | yes | yes | yes | yes | yes | yes |
+| First scene | yes | yes | yes | yes | yes | yes | yes |
+| Floppy ears | yes | yes | yes | yes | yes | yes | yes |
 | Flowers | yes | yes | yes | yes | yes | yes | yes |
 | Forest | yes | yes | yes | yes | yes | yes | yes |
+| Freckles | yes | yes | yes | yes | yes | yes | yes |
+| Freckles and glasses | yes | yes | yes | yes | yes | yes | yes |
 | Frills | yes | yes | yes | yes | yes | yes | yes |
+| Fringe | yes | yes | yes | yes | yes | yes | yes |
+| Fuller lips | yes | yes | yes | yes | yes | yes | yes |
+| Fur | yes | yes | yes | yes | yes | yes | yes |
 | Give it a face | yes | yes | yes | yes | yes | yes | yes |
 | Glass | yes | yes | yes | yes | yes | yes | yes |
 | Glitter | yes | yes | yes | yes | yes | yes | yes |
 | Go home | yes | yes | yes | yes | yes | yes | yes |
 | Go on a journey | yes | yes | yes | yes | yes | yes | yes |
 | Green | yes | yes | yes | yes | yes | yes | yes |
+| Green light | yes | yes | yes | yes | yes | yes | yes |
+| Hair | yes | yes | yes | yes | yes | yes | yes |
 | Hang it on the tree | yes | yes | yes | yes | yes | yes | yes |
+| Heart eyes | yes | yes | yes | yes | yes | yes | yes |
 | Hearts | yes | yes | yes | yes | yes | yes | yes |
+| High forehead | yes | yes | yes | yes | yes | yes | yes |
+| Higher eyebrows | yes | yes | yes | yes | yes | yes | yes |
 | How it moves | yes | yes | yes | yes | yes | yes | yes |
+| How long the hair is | yes | yes | yes | yes | yes | yes | yes |
 | How the cloth is made | yes | yes | yes | yes | yes | yes | yes |
+| How the hair lies | yes | yes | yes | yes | yes | yes | yes |
 | Ice garden | yes | yes | yes | yes | yes | yes | yes |
 | In the hand | yes | yes | yes | yes | yes | yes | yes |
 | Into the wardrobe | yes | yes | yes | yes | yes | yes | yes |
@@ -371,22 +252,60 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | It swims | yes | yes | yes | yes | yes | yes | yes |
 | Lamp on or off | yes | yes | yes | yes | yes | yes | yes |
 | Lantern | yes | yes | yes | yes | yes | yes | yes |
+| Large glasses | yes | yes | yes | yes | yes | yes | yes |
 | Leave the show | yes | yes | yes | yes | yes | yes | yes |
+| Less hair | yes | yes | yes | yes | yes | yes | yes |
 | Let it rain | yes | yes | yes | yes | yes | yes | yes |
 | Let it snow | yes | yes | yes | yes | yes | yes | yes |
+| Lighter skin | yes | yes | yes | yes | yes | yes | yes |
 | Lights fly to the tree | yes | yes | yes | yes | yes | yes | yes |
 | Lights on the tree on or off | yes | yes | yes | yes | yes | yes | yes |
+| Little button eyes | yes | yes | yes | yes | yes | yes | yes |
+| Little chin beard | yes | yes | yes | yes | yes | yes | yes |
+| Little ears | yes | yes | yes | yes | yes | yes | yes |
+| Little fangs | yes | yes | yes | yes | yes | yes | yes |
+| Little hearts instead of needles | yes | yes | yes | yes | yes | yes | yes |
+| Little stars instead of needles | yes | yes | yes | yes | yes | yes | yes |
+| Long beard | yes | yes | yes | yes | yes | yes | yes |
+| Long ears | yes | yes | yes | yes | yes | yes | yes |
+| Long hair | yes | yes | yes | yes | yes | yes | yes |
+| Long lashes | yes | yes | yes | yes | yes | yes | yes |
+| Longer face | yes | yes | yes | yes | yes | yes | yes |
+| Longer nose | yes | yes | yes | yes | yes | yes | yes |
 | Look at this scene | yes | yes | yes | yes | yes | yes | yes |
+| Look into the mirror again | yes | yes | yes | yes | yes | yes | yes |
+| Lower eyebrows | yes | yes | yes | yes | yes | yes | yes |
+| Magic | yes | yes | yes | yes | yes | yes | yes |
 | Make it your own | yes | yes | yes | yes | yes | yes | yes |
 | Many colours | yes | yes | yes | yes | yes | yes | yes |
+| Me as a doll | yes | yes | yes | yes | yes | yes | yes |
+| Middle hair | yes | yes | yes | yes | yes | yes | yes |
 | More clothes | yes | yes | yes | yes | yes | yes | yes |
+| More for the nose | yes | yes | yes | yes | yes | yes | yes |
 | More friends | yes | yes | yes | yes | yes | yes | yes |
+| More hair | yes | yes | yes | yes | yes | yes | yes |
+| More like me | yes | yes | yes | yes | yes | yes | yes |
 | More pictures | yes | yes | yes | yes | yes | yes | yes |
+| More to choose | yes | yes | yes | yes | yes | yes | yes |
+| More to draw | yes | yes | yes | yes | yes | yes | yes |
+| Mouth | yes | yes | yes | yes | yes | yes | yes |
 | Move its eyes and mouth | yes | yes | yes | yes | yes | yes | yes |
 | My own place | yes | yes | yes | yes | yes | yes | yes |
 | My own story | yes | yes | yes | yes | yes | yes | yes |
+| Narrower face | yes | yes | yes | yes | yes | yes | yes |
+| Narrower nose | yes | yes | yes | yes | yes | yes | yes |
 | Night | yes | yes | yes | yes | yes | yes | yes |
+| No beard | yes | yes | yes | yes | yes | yes | yes |
+| No ears | yes | yes | yes | yes | yes | yes | yes |
+| No pattern | yes | yes | yes | yes | yes | yes | yes |
+| No tail | yes | yes | yes | yes | yes | yes | yes |
 | Normal branches | yes | yes | yes | yes | yes | yes | yes |
+| Nose | yes | yes | yes | yes | yes | yes | yes |
+| Nose to one side | yes | yes | yes | yes | yes | yes | yes |
+| Nose to the other side | yes | yes | yes | yes | yes | yes | yes |
+| Nose with a dip | yes | yes | yes | yes | yes | yes | yes |
+| Nose with a hump | yes | yes | yes | yes | yes | yes | yes |
+| Nothing on the face | yes | yes | yes | yes | yes | yes | yes |
 | On the body | yes | yes | yes | yes | yes | yes | yes |
 | On the face | yes | yes | yes | yes | yes | yes | yes |
 | On the head | yes | yes | yes | yes | yes | yes | yes |
@@ -395,6 +314,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Open the holes | yes | yes | yes | yes | yes | yes | yes |
 | Orange | yes | yes | yes | yes | yes | yes | yes |
 | Other blossoms | yes | yes | yes | yes | yes | yes | yes |
+| Other hair | yes | yes | yes | yes | yes | yes | yes |
 | Other leaves | yes | yes | yes | yes | yes | yes | yes |
 | Other places to play | yes | yes | yes | yes | yes | yes | yes |
 | Paint a rainbow | yes | yes | yes | yes | yes | yes | yes |
@@ -403,14 +323,21 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Paint the tree | yes | yes | yes | yes | yes | yes | yes |
 | Paint the wall | yes | yes | yes | yes | yes | yes | yes |
 | Paint with snow | yes | yes | yes | yes | yes | yes | yes |
+| Parting on one side | yes | yes | yes | yes | yes | yes | yes |
+| Parting on the other side | yes | yes | yes | yes | yes | yes | yes |
+| Patches | yes | yes | yes | yes | yes | yes | yes |
+| Pattern | yes | yes | yes | yes | yes | yes | yes |
 | Patterns | yes | yes | yes | yes | yes | yes | yes |
 | Patterns for the cloth | yes | yes | yes | yes | yes | yes | yes |
 | Petals | yes | yes | yes | yes | yes | yes | yes |
 | Picture-perfect | yes | yes | yes | yes | yes | yes | yes |
 | Pink | yes | yes | yes | yes | yes | yes | yes |
+| Plates | yes | yes | yes | yes | yes | yes | yes |
 | Play it anew | yes | yes | yes | yes | yes | yes | yes |
 | Play it now | yes | yes | yes | yes | yes | yes | yes |
 | Pleats | yes | yes | yes | yes | yes | yes | yes |
+| Pointed ears | yes | yes | yes | yes | yes | yes | yes |
+| Ponytail | yes | yes | yes | yes | yes | yes | yes |
 | Press your own stamp on it | yes | yes | yes | yes | yes | yes | yes |
 | Pull it into shape | yes | yes | yes | yes | yes | yes | yes |
 | Pull the tree into shape and change its branches | yes | yes | yes | yes | yes | yes | yes |
@@ -422,19 +349,37 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Put this on | yes | yes | yes | yes | yes | yes | yes |
 | Quilted | yes | yes | yes | yes | yes | yes | yes |
 | Rainbow | yes | yes | yes | yes | yes | yes | yes |
+| Rainbow light | yes | yes | yes | yes | yes | yes | yes |
 | Ready | yes | yes | yes | yes | yes | yes | yes |
 | Red | yes | yes | yes | yes | yes | yes | yes |
 | Roofs of the city | yes | yes | yes | yes | yes | yes | yes |
+| Rose light | yes | yes | yes | yes | yes | yes | yes |
+| Rosy cheeks | yes | yes | yes | yes | yes | yes | yes |
+| Round chin | yes | yes | yes | yes | yes | yes | yes |
+| Round ears | yes | yes | yes | yes | yes | yes | yes |
+| Round eyes | yes | yes | yes | yes | yes | yes | yes |
+| Round glasses | yes | yes | yes | yes | yes | yes | yes |
 | Rubber: take things away | yes | yes | yes | yes | yes | yes | yes |
 | Say it again | yes | yes | yes | yes | yes | yes | yes |
 | Say something new | yes | yes | yes | yes | yes | yes | yes |
 | Scales | yes | yes | yes | yes | yes | yes | yes |
+| Second scene | yes | yes | yes | yes | yes | yes | yes |
+| Shape of the eyes | yes | yes | yes | yes | yes | yes | yes |
+| Shape of the face | yes | yes | yes | yes | yes | yes | yes |
 | Shiny foil | yes | yes | yes | yes | yes | yes | yes |
 | Ship | yes | yes | yes | yes | yes | yes | yes |
 | Shoes | yes | yes | yes | yes | yes | yes | yes |
+| Short beard | yes | yes | yes | yes | yes | yes | yes |
+| Short hair | yes | yes | yes | yes | yes | yes | yes |
+| Shorter face | yes | yes | yes | yes | yes | yes | yes |
 | Sky: snowflakes, snow, fireworks, glowing lights | yes | yes | yes | yes | yes | yes | yes |
+| Sleepy eyes | yes | yes | yes | yes | yes | yes | yes |
 | Smaller | yes | yes | yes | yes | yes | yes | yes |
+| Smaller eyes | yes | yes | yes | yes | yes | yes | yes |
+| Smaller mouth | yes | yes | yes | yes | yes | yes | yes |
+| Smaller nose | yes | yes | yes | yes | yes | yes | yes |
 | Smooth | yes | yes | yes | yes | yes | yes | yes |
+| Smooth hair with a parting | yes | yes | yes | yes | yes | yes | yes |
 | Something for the animals | yes | yes | yes | yes | yes | yes | yes |
 | Sound is off | yes | yes | yes | yes | yes | yes | yes |
 | Sound is on | yes | yes | yes | yes | yes | yes | yes |
@@ -442,17 +387,31 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Speak to it once more | yes | yes | yes | yes | yes | yes | yes |
 | Speak, and the doll says it back | yes | yes | yes | yes | yes | yes | yes |
 | Special effect | yes | yes | yes | yes | yes | yes | yes |
+| Spikes | yes | yes | yes | yes | yes | yes | yes |
+| Spots | yes | yes | yes | yes | yes | yes | yes |
 | Spring comes | yes | yes | yes | yes | yes | yes | yes |
 | Stamps all over | yes | yes | yes | yes | yes | yes | yes |
+| Star eyes | yes | yes | yes | yes | yes | yes | yes |
 | Stars | yes | yes | yes | yes | yes | yes | yes |
 | Start the show | yes | yes | yes | yes | yes | yes | yes |
+| Straight eyebrows | yes | yes | yes | yes | yes | yes | yes |
+| Straight fringe | yes | yes | yes | yes | yes | yes | yes |
+| Straight hair | yes | yes | yes | yes | yes | yes | yes |
 | Stripes | yes | yes | yes | yes | yes | yes | yes |
+| Strong chin | yes | yes | yes | yes | yes | yes | yes |
+| Stubble | yes | yes | yes | yes | yes | yes | yes |
 | Sugar | yes | yes | yes | yes | yes | yes | yes |
 | Summer comes | yes | yes | yes | yes | yes | yes | yes |
 | Sunset | yes | yes | yes | yes | yes | yes | yes |
+| Swept back | yes | yes | yes | yes | yes | yes | yes |
+| Tail feathers | yes | yes | yes | yes | yes | yes | yes |
 | Take a new picture | yes | yes | yes | yes | yes | yes | yes |
 | Take a picture | yes | yes | yes | yes | yes | yes | yes |
 | Take a picture of the tree | yes | yes | yes | yes | yes | yes | yes |
+| Take away the falling snow | yes | yes | yes | yes | yes | yes | yes |
+| Take away the fireworks | yes | yes | yes | yes | yes | yes | yes |
+| Take away the glowing lights | yes | yes | yes | yes | yes | yes | yes |
+| Take away the snowflake you drew | yes | yes | yes | yes | yes | yes | yes |
 | Take everything off | yes | yes | yes | yes | yes | yes | yes |
 | Take it off | yes | yes | yes | yes | yes | yes | yes |
 | Take the last lights off | yes | yes | yes | yes | yes | yes | yes |
@@ -460,6 +419,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Take the last stamp back | yes | yes | yes | yes | yes | yes | yes |
 | The ball | yes | yes | yes | yes | yes | yes | yes |
 | The first face again | yes | yes | yes | yes | yes | yes | yes |
+| The look from before | yes | yes | yes | yes | yes | yes | yes |
 | The microphone hears you | yes | yes | yes | yes | yes | yes | yes |
 | The microphone is off | yes | yes | yes | yes | yes | yes | yes |
 | The microphone is on | yes | yes | yes | yes | yes | yes | yes |
@@ -469,30 +429,70 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | The show from the start | yes | yes | yes | yes | yes | yes | yes |
 | The treasure voyage | yes | yes | yes | yes | yes | yes | yes |
 | Thick branches | yes | yes | yes | yes | yes | yes | yes |
+| Thicker eyebrows | yes | yes | yes | yes | yes | yes | yes |
 | Thin branches | yes | yes | yes | yes | yes | yes | yes |
 | Thin brush | yes | yes | yes | yes | yes | yes | yes |
+| Thinner eyebrows | yes | yes | yes | yes | yes | yes | yes |
+| Thinner lips | yes | yes | yes | yes | yes | yes | yes |
+| Third scene | yes | yes | yes | yes | yes | yes | yes |
 | This child | yes | yes | yes | yes | yes | yes | yes |
 | Throw it away | yes | yes | yes | yes | yes | yes | yes |
 | Throw the play away | yes | yes | yes | yes | yes | yes | yes |
 | Throw this present away | yes | yes | yes | yes | yes | yes | yes |
 | Throw this snowflake away | yes | yes | yes | yes | yes | yes | yes |
 | Time of day | yes | yes | yes | yes | yes | yes | yes |
+| Tip of the nose down | yes | yes | yes | yes | yes | yes | yes |
+| Tip of the nose up | yes | yes | yes | yes | yes | yes | yes |
 | To the rainbow | yes | yes | yes | yes | yes | yes | yes |
 | To the volcano | yes | yes | yes | yes | yes | yes | yes |
+| Tongue out | yes | yes | yes | yes | yes | yes | yes |
+| Tousled hair | yes | yes | yes | yes | yes | yes | yes |
+| Toy 1 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 3 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 5 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 7 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 8 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 9 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 10 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 11 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 12 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 13 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 14 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 15 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 16 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 17 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 19 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 20 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy table | yes | yes | yes | yes | yes | yes | yes |
 | Toys | yes | yes | yes | yes | yes | yes | yes |
+| Trace a ball | yes | yes | yes | yes | yes | yes | yes |
+| Trace a cat | yes | yes | yes | yes | yes | yes | yes |
+| Trace a fish | yes | yes | yes | yes | yes | yes | yes |
+| Trace a heart | yes | yes | yes | yes | yes | yes | yes |
+| Trace a rocket | yes | yes | yes | yes | yes | yes | yes |
+| Trace a star | yes | yes | yes | yes | yes | yes | yes |
 | Tree lights on or off | yes | yes | yes | yes | yes | yes | yes |
 | Trousers | yes | yes | yes | yes | yes | yes | yes |
 | Turn round | yes | yes | yes | yes | yes | yes | yes |
 | Turquoise | yes | yes | yes | yes | yes | yes | yes |
+| Two clouds of curls | yes | yes | yes | yes | yes | yes | yes |
+| Two teeth | yes | yes | yes | yes | yes | yes | yes |
 | Undo | yes | yes | yes | yes | yes | yes | yes |
+| Very big ears | yes | yes | yes | yes | yes | yes | yes |
+| Very short hair | yes | yes | yes | yes | yes | yes | yes |
 | Wardrobe | yes | yes | yes | yes | yes | yes | yes |
+| Warm light | yes | yes | yes | yes | yes | yes | yes |
 | Warm white | yes | yes | yes | yes | yes | yes | yes |
+| Wavy hair | yes | yes | yes | yes | yes | yes | yes |
 | Wear it somewhere else | yes | yes | yes | yes | yes | yes | yes |
 | What grows on it | yes | yes | yes | yes | yes | yes | yes |
 | What it is made of | yes | yes | yes | yes | yes | yes | yes |
 | White | yes | yes | yes | yes | yes | yes | yes |
+| White socks | yes | yes | yes | yes | yes | yes | yes |
 | Who is on the stage | yes | yes | yes | yes | yes | yes | yes |
+| Wider face | yes | yes | yes | yes | yes | yes | yes |
+| Wider mouth | yes | yes | yes | yes | yes | yes | yes |
+| Wider nose | yes | yes | yes | yes | yes | yes | yes |
 | Wings | yes | yes | yes | yes | yes | yes | yes |
 | Winter comes | yes | yes | yes | yes | yes | yes | yes |
 | Without a face | yes | yes | yes | yes | yes | yes | yes |

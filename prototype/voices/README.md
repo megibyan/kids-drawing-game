@@ -11,7 +11,7 @@ A text without a recording is not spoken at all: it is only seen. The game never
 | `pack.mjs` | the format of `ios/App/voices/<language>.voice` |
 | `check.sh` | the player of the app against every text, in a simulator |
 
-The seven packs (28 MB) are not in this repository, and neither is the tool that orders the recordings; the owner keeps both. Without the packs the app
+The seven packs (40 MB) are not in this repository, and neither is the tool that orders the recordings; the owner keeps both. Without the packs the app
 builds as well and says nothing. For a release they lie in `ios/App/voices/`.
 
 ## After a text was changed
