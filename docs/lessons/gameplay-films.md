@@ -24,3 +24,11 @@ Made on 2026-12-29 on the Mac: four films of 24 to 27 s, one per world, from the
 - **Check the order of the story.** Lights drawn after a shot in which they already hang look like a mistake.
 - **The generated backgrounds (`prototype/plates`) are not in git.** A fresh copy of the branch needs them copied in.
 - **Delete the old result before making a new one.** A script that fails at once leaves the old film, and every check passes on it.
+
+## A check that cannot fail (2026-12-29)
+
+`ffmpeg -v error … blackdetect,freezedetect` prints nothing, also for a film that is black from end to end: both filters report at the level "info". The films had been called clean on the strength of it. Run them with `-v info`, and prove a new check once on a file that must fail. The films were checked again: clean.
+
+The studio look has a fault at the hand-over of the dog's drawing in the garden: for about seven pictures the page stands off to the side with black edges. The film cuts around it; the game still has it.
+
+The edit itself now has a skill: `.claude/skills/film-craft/`.

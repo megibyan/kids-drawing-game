@@ -4,7 +4,7 @@
 
 | Left out | Deciding reason |
 |---|---|
-| kajisho5/ffmpeg-skill | Drives a 37 MB binary that cannot be read; four months old, rewritten this month |
+| kajisho5/ffmpeg-skill | Drives a 37 MB binary that cannot be read; four months old, rewritten this month. Read again 2026-12-29: source is published, still runs a downloaded program and is made for people talking; see `film-craft` |
 | digitalsamba/agent-video-toolkit, nateherkai/herk-edit-kit, Melvynx/video-agent-skills, Vincentwei1021/video-shotcraft | Made for talking heads or generated video; two carry promotion of their authors |
 | remotion-dev/skills | No licence file |
 | AgriciDaniel/claude-youtube | Version 0.1.0, wrong hashtag limit, triggers on ordinary words; a rewrite is pending |

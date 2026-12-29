@@ -1,0 +1,37 @@
+# (first source picture, pictures in the film, join, {s speed, t [[from,to,"words, *key* word", y]], bed sound, g grade}); film time in pictures, 15 = one beat
+C={'dinos':dict(w='wild',take='dinos',clips=[
+ (4,270,0,{'bed':'glade','t':[[3,64,'One day, somebody drew a *dino.*',1350],[182,262,'It went to look for a *friend.*',150]]}),
+ (293,90,0,{'bed':'river','t':[[8,72,'But the river was *wide.*',1350]]}),
+ (383,105,0,{'s':1.7,'bed':'river','t':[[4,98,'So a line became a *bridge.*',1350]]}),
+ (618,135,0,{'bed':'glade','t':[[10,112,'Then the rock was *high.*',1350]]}),
+ (753,105,0,{'s':2.1,'bed':'glade','t':[[4,98,'So a zigzag became *stairs.*',1350]]}),
+ (1078,135,0,{'bed':'cave','dusk':(1192,1206),'t':[[10,108,'And the cave was *dark.*',1350]]}),
+ (1213,105,0,{'s':1.48,'bed':'cave','lit':1,'t':[[4,98,'So a star became a *lamp.*',1350]]}),
+ (1482,40,0,{'bed':'glade','t':[[5,72,'And there, at the very end…',1350]]}),
+ (1524,92,0,{'bed':'glade'}),(1631,48,0,{'bed':'glade'}),
+ (1679,270,0,{'bed':'glade','t':[[12,104,'…was a *friend.*',150]]})],
+ drops=[165,345,585,825,1125],breaks=[(270,345),(465,585),(705,825),(945,1125)],stops=[(1065,1125)],title=1245,magic=[66,1572],drips=1),
+'garden':dict(w='garden',take='garden',clips=[
+ (4,150,0,{'bed':'glade','t':[[3,55,'Somebody drew a *cat.*',1350],[68,146,'It woke up *hungry.*',1350]]}),
+ (174,150,0,{'bed':'glade','t':[[4,82,'So somebody drew a *tree.*',1350],[92,148,'With *apples!*',1350]]}),
+ (360,78,0,{'bed':'glade','nopen':1}),
+ (499,192,0,{'bed':'glade','t':[[3,64,'Then it wanted to *play.*',1350],[86,176,'So a line became a *swing.*',1350]]}),
+ (691,44,0,{'bed':'glade','t':[[3,84,'But a swing is more fun with *two.*',1350]]}),
+ (743,166,0,{'bed':'glade'}),
+ (947,213,0,{'bed':'night','t':[[12,110,'Good night, *cat.* Good night, *dog.*',1350]]})],
+ drops=[60,240,420,660],breaks=[(150,240),(378,420),(570,660),(780,900)],stops=[(750,780)],title=900,magic=[55,217,533]),
+'xmas':dict(w='xmas',take='xmas',clips=[
+ (5,165,0,{'bed':'winter','t':[[4,92,'One night, somebody drew a *tree.*',1350],[108,163,'Only a robin came to *look.*',1350]]}),
+ (214,105,0,{'bed':'winter','t':[[4,100,'Then a *ball.* And a bunny came.',1350]]}),
+ (333,105,0,{'bed':'winter','t':[[4,100,'A *heart.* And a fox came.',1350]]}),
+ (452,150,0,{'bed':'winter','t':[[46,145,'A *smile.* And a bear came.',1350]]}),
+ (611,90,0,{'bed':'winter','t':[[4,86,'Then *lights,* all the way up.',1350]]}),
+ (738,90,0,{'bed':'winter','t':[[6,86,'And on the very top, a *star.*',1350]]}),
+ (832,255,0,{'bed':'winter','t':[[12,112,'And every drawing lit up the *sky.*',1350]]})],
+ drops=[105,405,525,705],breaks=[(165,225),(375,405),(615,705)],stops=[(645,705)],title=825,magic=[78,241,361,493,765]),
+'dress':dict(w='dress',take='dress',clips=[
+ (0,212,0,{'bed':'hall','t':[[3,56,'Tonight was the big *show.*',1400],[63,117,'But not in *pyjamas!*',1400],[126,204,'So, a *dress.*',1400]]}),
+ (215,153,0,{'bed':'hall','t':[[62,144,'Then *wings.*',1400]]}),
+ (368,115,0,{'bed':'hall','t':[[52,112,'And a *crown.*',1400]]}),
+ (511,555,0,{'bed':'hall','t':[[42,108,'Curtain *up!*',90],[150,226,'Everybody held their *breath.*',90],[246,350,'And the wings really *worked!*',90]]})],
+ drops=[120,420,720],breaks=[(212,270),(365,420),(480,720)],stops=[(660,720)],title=900,magic=[110,263,405])}
