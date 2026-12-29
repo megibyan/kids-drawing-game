@@ -44,4 +44,9 @@ notes each such take by the fingerprint of its sound in `owner-heard.json` besid
 Three French ones were not left to that: all three listeners had heard another word ("Tresses" as "treize", "Peau" as "fou", "Queue" as a gasp), so they are
 said with one more word (`FULLER`: "Des tresses", "La peau", "La queue"), were recorded anew and passed. Since then `left-out.json` is empty in all seven languages.
 
+**The start-time check needs a quiet Mac.** `voices/check.sh` asks that a sentence starts within 100 ms. On 2026-12-29 it failed with the old packs and the
+new ones alike (106 to 250 ms) while other work kept the load average above 100. To tell the packs from the load, the same texts were played from both
+sets turn by turn in one simulator process (two `Clips`, the old packs under another name): 300 plays each, median 55 against 54 ms, 90 of 100 within
+99 against 96 ms. A bigger pack does not start later: it is mapped, and opening it takes 2 to 10 ms. A failing start time under load says nothing.
+
 **Pack size:** with the star's deeper button names the seven packs are 40.1 MB. The owner raised the limit in `t_voices.mjs` from 30 to 45 MB on 2026-12-29; the limit is a guard against growth nobody noticed, not a rule of Apple.
