@@ -113,6 +113,9 @@ def audio():
         for m in J.get('magic',[]): # a drawing turns real: rising shimmer
             if c[0]<=m<c[0]+c[1]:
                 for z,p in enumerate((0,4,7,12,16,19,24)): tt=np.arange(int(1.1*SR))/SR; h=1046.5*2**(p/12); put(fx,(np.sin(2*np.pi*h*tt)+.3*np.sin(2*np.pi*2.76*h*tt)*np.exp(-9*tt))*np.exp(-5*tt)*np.minimum(1,tt/.003),(s0+m-c[0])/30+z*.045,.045,-.6+.2*z)
+    for m in J.get('thud',[]): # something heavy lands
+        for c,s0 in zip(clips,st):
+            if c[0]<=m<c[0]+c[1]: tt=np.arange(int(.9*SR))/SR; put(fx,np.sin(2*np.pi*(46*tt+5*(1-np.exp(-22*tt))))*np.exp(-5*tt)+.25*band(len(tt),60,500)*np.exp(-16*tt),(s0+m-c[0])/30,.55)
     mw=out.replace('.mp4','-m.wav'); beat2.make(J['w'],mw,N/30,[d/30 for d in J['drops']],[(a/30,b/30) for a,b in J['breaks']],title/30,[(a/30,b/30) for a,b in J['stops']])
     r=wave.open(mw); mu=np.frombuffer(r.readframes(r.getnframes()),'<i2').reshape(-1,2)[:M]/32767*1.0; mu=np.pad(mu,((0,M-len(mu)),(0,0)))
     # duck: up to 8 dB under game sound and effects, 50 ms in, 450 ms out
@@ -128,10 +131,11 @@ def audio():
 def main():
     for c in clips: assert 0<=c[0] and c[0]+c[1]*c[3].get('s',1)<=NF+1,(c[0],NF)
     x=audio(); v=out.replace('.mp4','-v.mp4')
-    p=sp.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','-','-c:v','libx264','-profile:v','high','-level','4.0','-crf','16','-maxrate','20M','-bufsize','25M','-preset','medium','-threads','4','-vf','scale=out_color_matrix=bt709:out_range=tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-pix_fmt','yuv420p',v],stdin=sp.PIPE)
-    with Pool(int(sys.argv[3]) if len(sys.argv)>3 else 7) as pool:
-        for b in pool.imap(frame,range(N),chunksize=4): p.stdin.write(b)
-    p.stdin.close(); assert p.wait()==0
+    if not os.environ.get('SOUND_ONLY'): # SOUND_ONLY=1 keeps the pictures of the last run
+        p=sp.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','-','-c:v','libx264','-profile:v','high','-level','4.0','-crf','16','-maxrate','20M','-bufsize','25M','-preset','medium','-threads','4','-vf','scale=out_color_matrix=bt709:out_range=tv','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-pix_fmt','yuv420p',v],stdin=sp.PIPE)
+        with Pool(int(sys.argv[3]) if len(sys.argv)>3 else 7) as pool:
+            for b in pool.imap(frame,range(N),chunksize=4): p.stdin.write(b)
+        p.stdin.close(); assert p.wait()==0
     # one steady gain, so the stop stays quiet; a limiter only catches peaks
     e=sp.run(['ffmpeg','-hide_banner','-i',x,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr; I=float(e[e.rindex('I:')+2:].split()[0])
     for _ in range(2):

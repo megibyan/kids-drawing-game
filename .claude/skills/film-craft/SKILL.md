@@ -17,6 +17,9 @@ description: Makes a promo film of this game feel directed instead of assembled 
 ## Rules
 
 **Story**
+- **A hook, not a fairy tale** (owner, 2026-12-29: calm "a hero looks for a friend" films were "still boring"). A funny claim and the drawing that proves it stand in the first picture; the first surprise comes by second 2.
+- Then a series with the same shape: claim, egg, reveal, joke; a new one every 4 seconds, so the viewer waits for the next. The last one breaks the pattern and grows. Surprise first, then several short joys: Teixeira ([sources](references/sources.md)).
+- The joke is in the gap between the words and the picture ("He is happy." under a grumpy face). A child's own wobbly drawing is the hero, not a neat one.
 - The first picture is already the game being played: the pencil is drawing. No logo, no empty view.
 - Problem quiet, solution full. The score drops out while something is in the way and returns when the drawing works.
 - Never cut away the moment a drawing becomes real. It is the promise of the game.

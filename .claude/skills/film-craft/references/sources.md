@@ -31,3 +31,8 @@ Against the rules: Gautam and DotanVG want a camera that never stops. The owner 
 | Vincentwei1021/video-shotcraft, Tejashmakwana/motionmaxxing, latent-spaces/brag, Leonxlnx/cinetic | Product and interface films made in code; only parts of them were read. Our picture is real play |
 | heygen-com/hyperframes, Remotion | A second renderer and a new dependency; the editor already renders a film in under a minute |
 | MastroMimmo/ffmpeg-skill, real-simple-labs/agentic-video-editing, LottieFiles/motion-design-skill, abundantbeing/matchcut, alchaincyf/huashu-motion | Downloaded, not read in full: general commands, talking heads or interface motion by their descriptions |
+
+## The hook (read 2026-12-29)
+
+- Teixeira, Harvard Business School: surprise catches attention best, joy keeps it; several short joys hold better than one long one. [HBS Working Knowledge](https://www.library.hbs.edu/working-knowledge/creating-online-ads-we-want-to-watch). Seen as a search summary, page not read. Tested on internet adverts, not on Shorts or Reels.
+- "Viewers decide in 1 to 3 seconds": only vendor blogs, no official YouTube figure found. Not relied on as a number.

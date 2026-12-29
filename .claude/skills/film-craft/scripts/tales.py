@@ -34,4 +34,17 @@ C={'dinos':dict(w='wild',take='dinos',clips=[
  (215,153,0,{'bed':'hall','t':[[62,144,'Then *wings.*',1400]]}),
  (368,115,0,{'bed':'hall','t':[[52,112,'And a *crown.*',1400]]}),
  (511,555,0,{'bed':'hall','t':[[42,108,'Curtain *up!*',90],[150,226,'Everybody held their *breath.*',90],[246,350,'And the wings really *worked!*',90]]})],
- drops=[120,420,720],breaks=[(212,270),(365,420),(480,720)],stops=[(660,720)],title=900,magic=[110,263,405])}
+ drops=[120,420,720],breaks=[(212,270),(365,420),(480,720)],stops=[(660,720)],title=900,magic=[110,263,405]),
+# five takes in one folder (mum 0, dad 281, dog 558, baby 895, family 1248). The game shows a new friend at full size for four pictures before it grows: they are cut out
+'fam':dict(w='wild',take='fam',clips=[
+ (36,36,0,{'bed':'glade','t':[[-20,58,'This is my *mum.*',190]]}),(148,24,0,{'bed':'glade','nopen':1}),
+ (176,60,0,{'bed':'glade','t':[[10,58,'She did her *hair.*',190]]}),
+ (286,36,0,{'s':1.72,'bed':'glade','t':[[1,58,'This is my *dad.*',190]]}),(425,24,0,{'bed':'glade'}),
+ (453,60,0,{'bed':'glade','t':[[12,58,'He is *happy.*',190]]}),
+ (563,36,0,{'s':1.72,'bed':'glade','t':[[1,58,'This is our *dog.*',190]]}),(702,24,0,{'bed':'glade'}),
+ (730,60,0,{'bed':'glade','t':[[12,58,'Or a *cat.*',190]]}),
+ (897,60,0,{'s':1.35,'bed':'glade','t':[[1,112,'And this is my baby *sister.*',110]]}),(1019,60,0,{'bed':'glade'}),
+ (1083,60,0,{'bed':'glade','t':[[10,58,'She is still *small.*',190]]}),
+ (1281,345,0,{'bed':'glade','t':[[2,46,'But she is *growing.*',1500],[96,156,'She is a bit *loud.*',1500],[158,232,'I love my *family.*',1500]]})],
+ drops=[60,180,300,480,600,720],breaks=[(120,180),(240,300),(360,480),(540,600),(750,780)],stops=[(450,480),(570,600),(750,780)],title=780,magic=[176,453,730,1083],thud=[1341,1514]),
+}

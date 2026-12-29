@@ -32,3 +32,11 @@ Made on 2026-12-29 on the Mac: four films of 24 to 27 s, one per world, from the
 The studio look has a fault at the hand-over of the dog's drawing in the garden: for about seven pictures the page stands off to the side with black edges. The film cuts around it; the game still has it.
 
 The edit itself now has a skill: `.claude/skills/film-craft/`.
+
+## The third version: a joke every four seconds (2026-12-29)
+
+The calm stories looked good but were "still boring". The film `fam` shows a child's drawings of the family hatching one after the other, each with a dry line. The free pencil ("Draw whoever you like") gives far funnier friends than the dotted pictures.
+
+- Strokes of legs that start inside the body run into the mouth in the finished skin. Start them just below the body.
+- Faults seen in the studio look: a hatched friend stands there at full size for about four pictures before it grows out of the egg. The film cuts them out; the game still has it.
+- Small speech bubbles over the friends were switched off in the filming copy only.
