@@ -32,8 +32,9 @@ for (const lang of LANGS) {
   ok(`${lang}: no two texts share a sound by mistake`, !twice);
   ok(`${lang}: no digit is left for a machine to read`, list.every((x) => !/\d/.test(x.say)));
 }
-// 28 MB were accepted on 2026-12-27: the 25 before was a round number, no rule of Apple, and below 16 kbit/s the high sounds are gone
-ok(`all packs together ${(all / 1e6).toFixed(1)} MB, 30 at most`, all <= 30e6);
+// 45 MB were accepted by the owner on 2026-12-29, when the star's deeper button names brought the packs to 40.1 MB:
+// the limits before (25, then 30) were round numbers, no rule of Apple, and below 16 kbit/s the high sounds are gone
+ok(`all packs together ${(all / 1e6).toFixed(1)} MB, 45 at most`, all <= 45e6);
 // the game speaks only from its own recordings: no code of it may name a voice of the device
 const code = ['./', '../ios/App/'].flatMap((d) => readdirSync(HERE + d).filter((f) => /^(?!t_|lab\.bundle).*\.(js|swift)$/.test(f)).map((f) => d + f)),
   device = code.filter((f) => /speechSynthesis|SpeechSynthesis|AVSpeechSynthesi|AVSpeechUtterance/.test(readFileSync(HERE + f, 'utf8')));

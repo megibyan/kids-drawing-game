@@ -38,4 +38,4 @@ for a name (Chinese: the same syllables; French and Russian: letters that sound 
 - A word nobody can tell alone is said with one more word (`FULLER` in `prototype/voices/numbers.mjs`); what is written stays.
 - Some failures were only spellings of the same sound (colour, color). They belong in `same.mjs`, and only if the sound really is the same.
 
-**Open:** `t_voices.mjs` allows 30 MB for all packs; with the names it is 34.6 MB. The limit was not changed; the owner decides.
+**Pack size:** with the star's deeper button names the seven packs are 40.1 MB. The owner raised the limit in `t_voices.mjs` from 30 to 45 MB on 2026-12-29; the limit is a guard against growth nobody noticed, not a rule of Apple.
