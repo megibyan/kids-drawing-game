@@ -177,9 +177,11 @@ const SCENES = ['places', 'price', 'rules', 'ask', 'get'];
 
 // every page's address, its alternates and what it says, for the sitemap
 const pages = [];
-// The domain lets browsers keep stylesheets and scripts for four hours, the pages themselves not at all. A new page with
-// an old stylesheet is a broken page, so each of these files is asked for with its content's fingerprint in the address:
-// a changed file is a new address. (Filled in below, once the files are written.)
+// Browsers do not keep the pages themselves at all, but they keep stylesheets and scripts. A new page with an old
+// stylesheet is a broken page, so each of these files carries its content's fingerprint in its name (style.1a2b3c4d.css):
+// a changed file is a new file, and an unchanged one may be kept for a year (see HEADERS). The fingerprint is in the name
+// and not behind a "?": a server answers "style.css?v=new" with whatever style.css it has at that moment, and a cache
+// in between would then keep the old words under the new address. (Filled in below, once the files are written.)
 const VER = {};
 const v = (f) => VER[f] ?? fail(`no fingerprint for ${f}`);
 const alternates = (key) => [...LANGS.map((c) => [LANG[c].tag, ORIGIN + T[c][key]]), ['x-default', ORIGIN + T.en[key]]];
@@ -618,7 +620,11 @@ writeFileSync(creature, read(creature).replace(/(?<![:\\/])\/\/[^\n\x60]*(?=\n)/
 // fingerprints: a module that names others is marked after them, with their names rewritten, and must name them exactly
 // as the page does (the same address is the same module; another address would run scenes.js twice)
 {
-  const mark = (f) => { VER[f] = `/${f}?v=${hash(readFileSync(join(out, f))).slice(0, 8)}`; };
+  const mark = (f) => {
+    const named = f.replace(/\.(\w+)$/, (_, ext) => `.${hash(readFileSync(join(out, f))).slice(0, 8)}.${ext}`);
+    renameSync(join(out, f), join(out, named));
+    VER[f] = `/${named}`;
+  };
   const naming = (file, names) => {
     let text = read(out, file);
     for (const f of names) {
@@ -893,14 +899,15 @@ ${alternates(p.key).map(([tag, url]) => `<xhtml:link rel="alternate" hreflang="$
 `);
 // "/e$": without the "$" the line would also shut out /es/
 writeFileSync(join(out, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /go/\nDisallow: /e$\n\nSitemap: ${ORIGIN}/sitemap.xml\n`);
-// Cloudflare Pages: a year for the font (its name changes with it); the *.pages.dev copies of the site stay out of search.
+// Cloudflare Pages: a year for the font and for every script and stylesheet (their names change with them, see VER);
+// the *.pages.dev copies of the site stay out of search.
 // Written as _headers and also handed to the worker, whose answers Cloudflare does not apply _headers to.
 // For every answer: browsers keep to https for a year; no other site may show this one in a frame (the policy in each
 // page's <meta> cannot say that); the site asks for no camera, microphone, place or payment; a window it did not open
 // cannot reach it. No "includeSubDomains": a later subdomain should not be bound by a promise made here.
 const HEADERS = [
   { url: '/*', set: [['Strict-Transport-Security', 'max-age=31536000'], ['X-Frame-Options', 'DENY'], ['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()'], ['Cross-Origin-Opener-Policy', 'same-origin']] },
-  { url: '/fonts/bricolage.*', drop: ['Cache-Control'], set: [['Cache-Control', 'public, max-age=31536000, immutable']] },
+  ...['/fonts/bricolage.*', ...Object.values(VER).sort()].map((url) => ({ url, drop: ['Cache-Control'], set: [['Cache-Control', 'public, max-age=31536000, immutable']] })),
   { url: 'https://:project.pages.dev/*', set: [['X-Robots-Tag', 'noindex']] },
   { url: 'https://:version.:project.pages.dev/*', set: [['X-Robots-Tag', 'noindex']] },
 ];

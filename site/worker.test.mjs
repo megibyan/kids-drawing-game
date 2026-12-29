@@ -3,9 +3,10 @@
 // The build tests need prototype/node_modules (as the build does) and use a made-up local file, never the owner's.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -322,6 +323,9 @@ test('count.js: a sendBeacon that throws or is missing does not reach the page',
 
 // ---------- the build ----------
 const LANGS = ['en', 'de', 'fr', 'it', 'es', 'ru', 'zh'];
+// the scripts and stylesheets of a built site, as addresses: each carries the fingerprint of its content in its name
+const stamped = (b) => readdirSync(b.out).filter((f) => /\.(js|css)$/.test(f) && f !== '_worker.js').sort().map((f) => `/${f}`);
+const hash8 = (bytes) => createHash('sha256').update(bytes).digest('hex').slice(0, 8);
 function build(t, { store = STORE, args = [] } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), 'wd-build-'));
   t.after(() => rmSync(tmp, { recursive: true, force: true }));
@@ -346,13 +350,14 @@ test('the built site', async (t) => {
     assert.ok(routes.include.length + routes.exclude.length <= 100);
     assert.equal(b.sitemap.length, 21);
     for (const p of [...b.sitemap, '/yt', '/yt/', '/ig', '/ig/', '/qr', '/qr/', '/e', '/go/appstore']) assert.ok(inWorker(routes, p), p);
-    const assets = new Set(['/robots.txt', '/sitemap.xml', '/licences.txt', '/impressum', '/impressum/', '/legal', '/legal/', '/creature.js', '/doodle.js']);
+    const assets = new Set(['/robots.txt', '/sitemap.xml', '/licences.txt', '/impressum', '/impressum/', '/legal', '/legal/', ...stamped(b)]);
     for (const p of b.sitemap) {
       const html = b.read(`${p}index.html`);
       for (const [, u] of html.matchAll(/(?:src|href)="(\/[^"#?]*\.[a-z0-9]+)(?:\?[^"]*)?"/g)) assets.add(u);
       for (const [, set] of html.matchAll(/srcset="([^"]+)"/g)) for (const c of set.split(',')) assets.add(c.trim().split(' ')[0]);
     }
-    assert.ok(assets.has('/count.js'));
+    assert.ok([...assets].some((a) => /^\/count\.[0-9a-f]{8}\.js$/.test(a)));
+    for (const name of ['creature', 'doodle']) assert.ok([...assets].some((a) => a.startsWith(`/${name}.`)), name);
     for (const p of assets) assert.ok(!inWorker(routes, p), p);
   });
   await t.test('the built worker runs with the build’s own settings', async () => {
@@ -367,10 +372,10 @@ test('the built site', async (t) => {
     for (const p of [...b.sitemap.map((s) => `${s}index.html`), '404.html']) {
       const html = b.read(p);
       assert.match(html, /default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'"/);
-      assert.match(html, /<script src="\/count\.js\?v=[0-9a-f]{8}" type="module"><\/script>/);
+      assert.match(html, /<script src="\/count\.[0-9a-f]{8}\.js" type="module"><\/script>/);
     }
     const home = b.read('index.html');
-    assert.ok(home.indexOf('/count.js') < home.indexOf('/stage.js'));
+    assert.ok(home.indexOf('src="/count.') > 0 && home.indexOf('src="/count.') < home.indexOf('src="/stage.'));
     assert.match(home, /class="badge" href="\/go\/appstore"/);
     assert.match(home, /href="https:\/\/wakeydoodle\.com\/go\/appstore"[^>]*data-qr/);
     assert.ok(!home.includes(STORE));
@@ -400,7 +405,20 @@ test('the built site', async (t) => {
   await t.test('fallbacks in _redirects, and the whole of _headers', () => {
     assert.match(b.read('_redirects'), new RegExp(`^/go/appstore ${STORE} 302$`, 'm'));
     assert.match(b.read('_redirects'), /^\/yt \/ 302$/m);
-    assert.equal(b.read('_headers'), '/*\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n  Cross-Origin-Opener-Policy: same-origin\n\n/fonts/bricolage.*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n');
+    const year = (url) => `${url}\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n\n`;
+    assert.equal(b.read('_headers'), `/*\n  Strict-Transport-Security: max-age=31536000\n  X-Frame-Options: DENY\n  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()\n  Cross-Origin-Opener-Policy: same-origin\n\n${year('/fonts/bricolage.*')}${stamped(b).map(year).join('')}https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n`);
+  });
+  await t.test('a script or stylesheet is kept for a year only because its name changes with its content', () => {
+    // every one of them carries its fingerprint in its name, and nothing asks for one without it
+    const all = readdirSync(b.out).filter((f) => /\.(js|css)$/.test(f) && f !== '_worker.js');
+    assert.ok(all.length >= 14, String(all.length));
+    for (const f of all) assert.match(f, /^[a-z-]+\.[0-9a-f]{8}\.(js|css)$/, f);
+    for (const f of all) assert.equal(hash8(readFileSync(join(b.out, f))), f.split('.')[1], f);
+    const texts = [...b.sitemap.map((s) => `${s}index.html`), '404.html', ...all].map((p) => b.read(p)).join('\n');
+    const asked = [...texts.matchAll(/(?:src|href)="\/([a-z-]+\.[^"]*?(?:js|css))[^"]*"|'\.\/([^']+\.js)'/g)].map((m) => m[1] ?? m[2]);
+    assert.ok(asked.length > 100, String(asked.length));
+    for (const name of asked) assert.ok(all.includes(name), name);
+    for (const f of all) assert.ok(asked.includes(f), `nothing asks for ${f}`);
   });
   await t.test('ten privacy sections in every language, and no more “no analytics”', () => {
     for (const code of LANGS) {
@@ -412,8 +430,8 @@ test('the built site', async (t) => {
   });
   await t.test('--no-events leaves layer 2 out', async (t2) => {
     const off = build(t2, { args: ['--no-events'] });
-    assert.ok(!existsSync(join(off.out, 'count.js')));
-    for (const p of [...off.sitemap.map((s) => `${s}index.html`), '404.html']) assert.doesNotMatch(off.read(p), /count\.js|connect-src/);
+    assert.ok(!readdirSync(off.out).some((f) => f.startsWith('count.')));
+    for (const p of [...off.sitemap.map((s) => `${s}index.html`), '404.html']) assert.doesNotMatch(off.read(p), /\/count\.|connect-src/);
     for (const code of LANGS) assert.equal(websiteParagraphs(privacy(off, code)), websiteParagraphs(privacy(b, code)) - 1, code);
     const built = (await importText(off.read('_worker.js'))).default;
     const e = env();
@@ -431,7 +449,7 @@ test('the built site', async (t) => {
     const client = (navigator) => {
       const sent = [], on = {};
       const document = { addEventListener: (type, f) => (on[type] ??= []).push(f) };
-      new Function('navigator', 'document', b.read('count.js'))({ sendBeacon: (u, body) => sent.push(`${u} ${body}`), ...navigator }, document);
+      new Function('navigator', 'document', b.read(stamped(b).find((f) => f.startsWith('/count.')).slice(1)))({ sendBeacon: (u, body) => sent.push(`${u} ${body}`), ...navigator }, document);
       const emit = (type, event) => (on[type] ?? []).forEach((f) => f(event));
       const count = (name, value) => emit('wd:count', { detail: { name, value } });
       const tap = (href, lang) => emit('click', { button: 0, target: { closest: () => ({ href, dataset: lang ? { lang } : {} }) } });
