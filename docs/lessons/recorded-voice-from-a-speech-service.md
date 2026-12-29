@@ -38,4 +38,9 @@ for a name (Chinese: the same syllables; French and Russian: letters that sound 
 - A word nobody can tell alone is said with one more word (`FULLER` in `prototype/voices/numbers.mjs`); what is written stays.
 - Some failures were only spellings of the same sound (colour, color). They belong in `same.mjs`, and only if the sound really is the same.
 
+**The owner's ear outweighs the listeners.** After three rounds 25 star names still failed, most because the listeners wrote another word that sounds the same
+("Mane" as "main", "Nez plus court" as "n'est plus court"). The owner listened to the 25 takes on 2026-12-29 and found them good. The tool's step `accept`
+notes each such take by the fingerprint of its sound in `owner-heard.json` beside the recordings; a new take of the same text has to be heard again.
+Since then `left-out.json` is empty in all seven languages.
+
 **Pack size:** with the star's deeper button names the seven packs are 40.1 MB. The owner raised the limit in `t_voices.mjs` from 30 to 45 MB on 2026-12-29; the limit is a guard against growth nobody noticed, not a rule of Apple.

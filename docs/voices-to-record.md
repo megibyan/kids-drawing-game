@@ -3,42 +3,24 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 
 489 English names (two that are alike in another language share one recording there).
 
-- en: 9 recordings missing (9 English names)
-- de: 4 recordings missing (4 English names)
-- fr: 8 recordings missing (8 English names)
-- it: 2 recordings missing (2 English names)
-- es: 1 recordings missing (1 English names)
-- ru: 1 recordings missing (1 English names)
+- en: 0 recordings missing (0 English names)
+- de: 0 recordings missing (0 English names)
+- fr: 0 recordings missing (0 English names)
+- it: 0 recordings missing (0 English names)
+- es: 0 recordings missing (0 English names)
+- ru: 0 recordings missing (0 English names)
 - zh: 0 recordings missing (0 English names)
 
 | Name | en | de | fr | it | es | ru | zh |
 |---|---|---|---|---|---|---|---|
-| Mane | no | no | yes | yes | no | yes | yes |
-| Locs | no | no | yes | yes | yes | yes | yes |
-| Plaits | no | yes | no | yes | yes | yes | yes |
-| Two buns | yes | no | yes | no | yes | yes | yes |
-| A banana | yes | yes | yes | yes | yes | no | yes |
-| A bun | yes | no | yes | yes | yes | yes | yes |
-| A laugh | no | yes | yes | yes | yes | yes | yes |
-| A mane | no | yes | yes | yes | yes | yes | yes |
-| Change snowflake 1 | yes | yes | no | yes | yes | yes | yes |
-| Moustache | no | yes | yes | yes | yes | yes | yes |
-| Needles | yes | yes | yes | no | yes | yes | yes |
-| No mane | no | yes | yes | yes | yes | yes | yes |
-| Shorter nose | yes | yes | no | yes | yes | yes | yes |
-| Skin | yes | yes | no | yes | yes | yes | yes |
-| Tail | yes | yes | no | yes | yes | yes | yes |
-| Toy 2 you made | no | yes | yes | yes | yes | yes | yes |
-| Toy 4 you made | no | yes | yes | yes | yes | yes | yes |
-| Toy 6 you made | yes | yes | no | yes | yes | yes | yes |
-| Toy 18 you made | yes | yes | no | yes | yes | yes | yes |
-| Toy you were making | yes | yes | no | yes | yes | yes | yes |
 | A ball for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A banana | yes | yes | yes | yes | yes | yes | yes |
 | A bellflower | yes | yes | yes | yes | yes | yes | yes |
 | A big-jaw | yes | yes | yes | yes | yes | yes | yes |
 | A blue butterfly | yes | yes | yes | yes | yes | yes | yes |
 | A boat for the animals | yes | yes | yes | yes | yes | yes | yes |
 | A bright butterfly | yes | yes | yes | yes | yes | yes | yes |
+| A bun | yes | yes | yes | yes | yes | yes | yes |
 | A bush | yes | yes | yes | yes | yes | yes | yes |
 | A bushy tail | yes | yes | yes | yes | yes | yes | yes |
 | A butterfly with hearts | yes | yes | yes | yes | yes | yes | yes |
@@ -62,12 +44,14 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | A hedgehog | yes | yes | yes | yes | yes | yes | yes |
 | A horse | yes | yes | yes | yes | yes | yes | yes |
 | A house for the animals | yes | yes | yes | yes | yes | yes | yes |
+| A laugh | yes | yes | yes | yes | yes | yes | yes |
 | A lion mane | yes | yes | yes | yes | yes | yes | yes |
 | A little dragon | yes | yes | yes | yes | yes | yes | yes |
 | A little help | yes | yes | yes | yes | yes | yes | yes |
 | A long tail | yes | yes | yes | yes | yes | yes | yes |
 | A long-neck | yes | yes | yes | yes | yes | yes | yes |
 | A magic wand | yes | yes | yes | yes | yes | yes | yes |
+| A mane | yes | yes | yes | yes | yes | yes | yes |
 | A mask | yes | yes | yes | yes | yes | yes | yes |
 | A new egg | yes | yes | yes | yes | yes | yes | yes |
 | A palm tree | yes | yes | yes | yes | yes | yes | yes |
@@ -129,6 +113,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Castle | yes | yes | yes | yes | yes | yes | yes |
 | Cat eyes | yes | yes | yes | yes | yes | yes | yes |
 | Change how this child looks | yes | yes | yes | yes | yes | yes | yes |
+| Change snowflake 1 | yes | yes | yes | yes | yes | yes | yes |
 | Change snowflake 2 | yes | yes | yes | yes | yes | yes | yes |
 | Change snowflake 3 | yes | yes | yes | yes | yes | yes | yes |
 | Change snowflake 4 | yes | yes | yes | yes | yes | yes | yes |
@@ -266,6 +251,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Little fangs | yes | yes | yes | yes | yes | yes | yes |
 | Little hearts instead of needles | yes | yes | yes | yes | yes | yes | yes |
 | Little stars instead of needles | yes | yes | yes | yes | yes | yes | yes |
+| Locs | yes | yes | yes | yes | yes | yes | yes |
 | Long beard | yes | yes | yes | yes | yes | yes | yes |
 | Long ears | yes | yes | yes | yes | yes | yes | yes |
 | Long hair | yes | yes | yes | yes | yes | yes | yes |
@@ -277,6 +263,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Lower eyebrows | yes | yes | yes | yes | yes | yes | yes |
 | Magic | yes | yes | yes | yes | yes | yes | yes |
 | Make it your own | yes | yes | yes | yes | yes | yes | yes |
+| Mane | yes | yes | yes | yes | yes | yes | yes |
 | Many colours | yes | yes | yes | yes | yes | yes | yes |
 | Me as a doll | yes | yes | yes | yes | yes | yes | yes |
 | Middle hair | yes | yes | yes | yes | yes | yes | yes |
@@ -288,15 +275,18 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | More pictures | yes | yes | yes | yes | yes | yes | yes |
 | More to choose | yes | yes | yes | yes | yes | yes | yes |
 | More to draw | yes | yes | yes | yes | yes | yes | yes |
+| Moustache | yes | yes | yes | yes | yes | yes | yes |
 | Mouth | yes | yes | yes | yes | yes | yes | yes |
 | Move its eyes and mouth | yes | yes | yes | yes | yes | yes | yes |
 | My own place | yes | yes | yes | yes | yes | yes | yes |
 | My own story | yes | yes | yes | yes | yes | yes | yes |
 | Narrower face | yes | yes | yes | yes | yes | yes | yes |
 | Narrower nose | yes | yes | yes | yes | yes | yes | yes |
+| Needles | yes | yes | yes | yes | yes | yes | yes |
 | Night | yes | yes | yes | yes | yes | yes | yes |
 | No beard | yes | yes | yes | yes | yes | yes | yes |
 | No ears | yes | yes | yes | yes | yes | yes | yes |
+| No mane | yes | yes | yes | yes | yes | yes | yes |
 | No pattern | yes | yes | yes | yes | yes | yes | yes |
 | No tail | yes | yes | yes | yes | yes | yes | yes |
 | Normal branches | yes | yes | yes | yes | yes | yes | yes |
@@ -332,6 +322,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Petals | yes | yes | yes | yes | yes | yes | yes |
 | Picture-perfect | yes | yes | yes | yes | yes | yes | yes |
 | Pink | yes | yes | yes | yes | yes | yes | yes |
+| Plaits | yes | yes | yes | yes | yes | yes | yes |
 | Plates | yes | yes | yes | yes | yes | yes | yes |
 | Play it anew | yes | yes | yes | yes | yes | yes | yes |
 | Play it now | yes | yes | yes | yes | yes | yes | yes |
@@ -372,6 +363,8 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Short beard | yes | yes | yes | yes | yes | yes | yes |
 | Short hair | yes | yes | yes | yes | yes | yes | yes |
 | Shorter face | yes | yes | yes | yes | yes | yes | yes |
+| Shorter nose | yes | yes | yes | yes | yes | yes | yes |
+| Skin | yes | yes | yes | yes | yes | yes | yes |
 | Sky: snowflakes, snow, fireworks, glowing lights | yes | yes | yes | yes | yes | yes | yes |
 | Sleepy eyes | yes | yes | yes | yes | yes | yes | yes |
 | Smaller | yes | yes | yes | yes | yes | yes | yes |
@@ -404,6 +397,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Summer comes | yes | yes | yes | yes | yes | yes | yes |
 | Sunset | yes | yes | yes | yes | yes | yes | yes |
 | Swept back | yes | yes | yes | yes | yes | yes | yes |
+| Tail | yes | yes | yes | yes | yes | yes | yes |
 | Tail feathers | yes | yes | yes | yes | yes | yes | yes |
 | Take a new picture | yes | yes | yes | yes | yes | yes | yes |
 | Take a picture | yes | yes | yes | yes | yes | yes | yes |
@@ -448,8 +442,11 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Tongue out | yes | yes | yes | yes | yes | yes | yes |
 | Tousled hair | yes | yes | yes | yes | yes | yes | yes |
 | Toy 1 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 2 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 3 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 4 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 5 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 6 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 7 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 8 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 9 you made | yes | yes | yes | yes | yes | yes | yes |
@@ -461,9 +458,11 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Toy 15 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 16 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 17 you made | yes | yes | yes | yes | yes | yes | yes |
+| Toy 18 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 19 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy 20 you made | yes | yes | yes | yes | yes | yes | yes |
 | Toy table | yes | yes | yes | yes | yes | yes | yes |
+| Toy you were making | yes | yes | yes | yes | yes | yes | yes |
 | Toys | yes | yes | yes | yes | yes | yes | yes |
 | Trace a ball | yes | yes | yes | yes | yes | yes | yes |
 | Trace a cat | yes | yes | yes | yes | yes | yes | yes |
@@ -475,6 +474,7 @@ Made by `node voices/names.mjs > ../docs/voices-to-record.md`, run in `prototype
 | Trousers | yes | yes | yes | yes | yes | yes | yes |
 | Turn round | yes | yes | yes | yes | yes | yes | yes |
 | Turquoise | yes | yes | yes | yes | yes | yes | yes |
+| Two buns | yes | yes | yes | yes | yes | yes | yes |
 | Two clouds of curls | yes | yes | yes | yes | yes | yes | yes |
 | Two teeth | yes | yes | yes | yes | yes | yes | yes |
 | Undo | yes | yes | yes | yes | yes | yes | yes |
