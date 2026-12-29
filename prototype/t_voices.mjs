@@ -22,6 +22,9 @@ for (const lang of LANGS) {
   const out = new Set(OUT[lang] || []), without = list.filter((x) => { const c = clip(x.text); return !c || c.byteLength < 500; });
   ok(`${lang}: none of the ${out.size} doubtful ones is in the pack`, [...out].every((t) => !clip(t)));
   ok(`${lang}: ${list.length} texts, ${without.length} without a clip (they stay silent): ${without.slice(0, 3).map((x) => x.text + (out.has(x.text) ? ' (left out)' : '')).join(' | ')}`, !without.length);
+  // the star shows the name of every button and can only say what was recorded (names.mjs)
+  const star = list.filter((x) => x.star), mute = without.filter((x) => x.star);
+  ok(`${lang}: ${star.length} names of the star, ${mute.length} without a clip: ${mute.slice(0, 5).map((x) => x.text).join(' | ')}`, star.length > 250 && !mute.length);
   // two different numbers must never share a clip
   const at = new Map();
   let twice = 0;

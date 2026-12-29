@@ -1,5 +1,5 @@
 // Every text the game can speak, taken from the game itself. node voices/list.mjs de -> JSON [{ text, say }]
-// text: exactly what say() hands on, the key in the pack. say: the same spelled out, what is recorded.
+// text: exactly what say() hands on, the key in the pack. say: the same spelled out, what is recorded. star: true if it is a name the star says (names.mjs).
 const lang = process.argv[2] || 'en';
 globalThis.window = { LANG_OVERRIDE: lang };
 globalThis.document = { documentElement: {} };
@@ -26,13 +26,16 @@ export function* tasks(each = 60000, seed = 7) {
         }
       }
 }
+/** The names the star says, as they stand in the pack. */
+export const starTexts = () => new Set(names().map((n) => plain(t(n))));
 export function texts(seed) {
   const all = new Set();
   for (const t of tasks(60000, seed)) for (const s of spoken(t)) all.add(plain(s));
-  for (const n of names()) all.add(plain(t(n)));
+  for (const n of starTexts()) all.add(n);
   return [...all].sort((a, b) => a.length - b.length || (a < b ? -1 : 1));
 }
 if (import.meta.url === new URL(process.argv[1], 'file://').href) {
-  const out = JSON.stringify(texts(+process.argv[3] || 7).map((text) => ({ text, say: aloud(text, lang) })));
+  const star = starTexts(),
+    out = JSON.stringify(texts(+process.argv[3] || 7).map((text) => ({ text, say: aloud(text, lang), star: star.has(text) || undefined })));
   process.stdout.write(out);
 }
